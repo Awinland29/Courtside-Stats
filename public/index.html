@@ -471,7 +471,7 @@ body{overflow-x:clip}
 .tap-opp-rebounds .tap-opponent button{font-size:14px;min-width:120px}
 #gameRateMetrics,#seasonRateMetrics{margin-top:10px}
 #gameRateNote,#seasonRateNote{font-size:12px;line-height:1.5;margin:8px 0}
-</style><link rel="stylesheet" href="collab.css"></head>
+.assisted-shot{border:2px solid #c9a14e!important;box-shadow:0 2px 8px #c7a34c22!important}.assisted-shot span{font-size:11px;font-weight:600} </style><link rel="stylesheet" href="collab.css"></head>
 <body>
 <header><div class="brand"><span class="brand-mark" aria-label="Heritage Hall Chargers logo"><img class="heritage-logo" src="https://production-gofan-assets.s3.amazonaws.com/uploads/school/logo/OK21060/ChargerHorse%20%282%29.png" alt="Heritage Hall Chargers horse logo" onerror="this.style.display='none';this.parentElement.classList.add('logo-fallback')"></span><div class="brand-copy"><span class="brand-overline">HERITAGE HALL <span class="brand-dot">/</span> ATHLETICS</span><h1>COURTSIDE <span>STATS</span></h1><p>BOYS BASKETBALL <span class="brand-dot">•</span> GAME + SEASON TRACKER</p></div></div>
 <div class="row" style="flex:0 1 auto"><button id="backupBtn">Backup</button><button id="restoreBtn" class="secondary">Restore</button><input id="restoreFile" type="file" accept=".json" hidden><button id="eventsCsv">Export Play-by-Play</button></div></header>
@@ -503,10 +503,12 @@ body{overflow-x:clip}
   <div class="tap-board" id="tapBoard">
     <div class="card tap-primary-card">
       <div class="tap-title"><h2>What happened?</h2><span class="pill">Tap a play → tap a player</span></div>
-      <p class="tap-kicker">No forms or typing required. Each entry automatically becomes a play-log row and updates the box score.</p>
+      <p class="tap-kicker">Each play becomes one row. For an assisted basket, tap <b>2 + AST</b> or <b>3 + AST</b>, then select the scorer and passer.</p>
       <div class="tap-group"><h3>Made shots</h3><div class="tap-buttons">
         <button class="made" data-tap-event="2PT Made">✓ Made 2 <span>2 points</span></button>
         <button class="made" data-tap-event="3PT Made">✓ Made 3 <span>3 points</span></button>
+        <button class="made assisted-shot" data-tap-assisted-shot="2PT Made" title="One play: scorer gets 2 points; teammate gets 1 assist">✓ 2 + AST <span>Scorer + passer</span></button>
+        <button class="made assisted-shot" data-tap-assisted-shot="3PT Made" title="One play: scorer gets 3 points; teammate gets 1 assist">✓ 3 + AST <span>Scorer + passer</span></button>
         <button class="made" data-tap-event="FT Made">✓ Free throw <span>1 point</span></button>
       </div></div>
       <div class="tap-group"><h3>Missed shots</h3><div class="tap-buttons">
@@ -517,7 +519,6 @@ body{overflow-x:clip}
       <div class="tap-group"><h3>Other plays</h3><div class="tap-buttons">
         <button class="rebound" data-tap-event="Defensive Rebound">Def. rebound</button>
         <button class="rebound" data-tap-event="Offensive Rebound">Off. rebound</button>
-        <button data-tap-event="Assist">Assist</button>
         <button data-tap-event="Turnover">Turnover</button>
         <button data-tap-event="Steal">Steal</button>
         <button data-tap-event="Block">Block</button>
@@ -960,10 +961,10 @@ $("saveSeason").addEventListener("click",saveSeason);$("seasonCsv").addEventList
 
 // v4 workflow: event-first, player popup, optional assist, and automatically created play rows.
 let tapMode="",tapType="",tapSearch="",tapEveryone=false,tapEditing=-1,tapCandidateFive=[],tapLastPlayer="";
-let tapAssistFor=null;
+let tapAssistFor=null,tapAssistedScorer="";
 const tapPoints={"2PT Made":2,"3PT Made":3,"FT Made":1,"Opponent 2PT Made":2,"Opponent 3PT Made":3,"Opponent FT Made":1};
 function tapShowDialog(mode,type="",index=-1){
- tapMode=mode;tapType=type;tapEditing=index;tapSearch="";tapEveryone=false;
+ tapMode=mode;tapType=type;tapEditing=index;tapSearch="";tapEveryone=false;tapAssistedScorer="";
  if(mode==="lineup")tapCandidateFive=[...getCurrentLineup()];
  $("tapDialogBackdrop").classList.remove("tap-hidden");document.body.classList.add("tap-lock");
  tapRenderDialog();
@@ -971,20 +972,21 @@ function tapShowDialog(mode,type="",index=-1){
 function tapClose(){tapMode="";$("tapDialogBackdrop").classList.add("tap-hidden");document.body.classList.remove("tap-lock");}
 function tapPlayers(){
  const on=getCurrentLineup(),hasFive=on.length===5;
- const use=(hasFive&&!tapEveryone)?roster.filter(r=>on.includes(r[0])):roster;
+ const assisted=tapMode==="assisted-scorer"||tapMode==="assisted-passer";
+ const use=(!assisted&&hasFive&&!tapEveryone)?roster.filter(r=>on.includes(r[0])):roster;
  const q=tapSearch.toLowerCase();
  const sorted=[...use].sort((a,b)=>Number(b[0]===tapLastPlayer)-Number(a[0]===tapLastPlayer)||Number(on.includes(b[0]))-Number(on.includes(a[0])));
- return sorted.filter(r=>(r[0]+" "+r[1]).toLowerCase().includes(q));
+ return sorted.filter(r=>(tapMode!=="assisted-passer"||r[0]!==tapAssistedScorer)&&(r[0]+" "+r[1]).toLowerCase().includes(q));
 }
 function tapChoosePlayerMarkup(r,attr,checked=false){
  return `<button type="button" ${attr}="${esc(r[0])}" class="${checked?'chosen':''}"><span class="num">${esc(r[1]==="—"?"–":"#"+r[1])}</span><span class="p">${esc(r[0])}</span></button>`;
 }
 function tapRenderDialog(){
- const edit=tapMode==="edit", lineup=tapMode==="lineup", assist=tapMode==="assist";
- const label=edit?"Edit play":lineup?"Set five players on court":assist?"Who assisted?":"Who made the play?";
+ const edit=tapMode==="edit", lineup=tapMode==="lineup", assist=tapMode==="assist",assistedScorer=tapMode==="assisted-scorer",assistedPasser=tapMode==="assisted-passer";
+ const label=edit?"Edit play":lineup?"Set five players on court":assistedScorer?"Who scored?":assistedPasser?"Who assisted the basket?":assist?"Who assisted?":"Who made the play?";
  $("tapDialogHeading").textContent=label;
- $("tapDialogSubtitle").textContent=edit?`Play #${tapEditing+1}`:lineup?"Select exactly five players; click Save five when done.":assist?"Optional — tap the assisting player, or close the pop-up.":`${tapType} · Period ${$("period").value} · ${$("clock").value||"Clock not set"}`;
- $("tapDialogCancel").textContent="Close";
+ $("tapDialogSubtitle").textContent=edit?`Play #${tapEditing+1}`:lineup?"Select exactly five players; click Save five when done.":assistedScorer?`${tapType} + assist · Select the scorer first.`:assistedPasser?`${tapAssistedScorer} made the basket · Now select the passer. One play will be saved.`:assist?"Optional — tap the assisting player, or close the pop-up.":`${tapType} · Period ${$("period").value} · ${$("clock").value||"Clock not set"}`;
+ $("tapDialogCancel").textContent=assistedPasser?"Back to scorer":"Close";
  $("tapDialogSave").classList.toggle("tap-hidden",!lineup&&!edit);
  $("tapDialogSave").textContent=lineup?"Save five":"Save changes";
  if(edit){
@@ -1009,23 +1011,24 @@ function tapRenderDialog(){
   return;
  }
  const on=getCurrentLineup(),hasFive=on.length===5;
- const showFilter=hasFive&&!lineup;
- $("tapDialogBody").innerHTML=`<div class="tap-dialog-toolbar">
+ const showFilter=hasFive&&!lineup&&!assistedScorer&&!assistedPasser;
+ $("tapDialogBody").innerHTML=`${assistedPasser?'<button class="secondary" type="button" data-tap-assisted-back>← Change scorer</button>':""}<div class="tap-dialog-toolbar">
     <input id="tapDialogSearch" type="search" placeholder="Search name or jersey #" value="${esc(tapSearch)}" aria-label="Find player" autofocus>
     ${showFilter?`<button class="${tapEveryone?'':'active'}" data-tap-scope="court">On court</button><button class="${tapEveryone?'active':''}" data-tap-scope="all">All</button>`:''}
    </div><div id="tapDialogPlayerGrid" class="tap-pick-grid"></div>`;
- const attrs=lineup?'data-tap-five':assist?'data-tap-assister':'data-tap-pick';
+ const attrs=lineup?'data-tap-five':assist?'data-tap-assister':assistedScorer?'data-tap-assisted-scorer':assistedPasser?'data-tap-assisted-passer':'data-tap-pick';
  const players=tapPlayers();
  $("tapDialogPlayerGrid").innerHTML=players.map(r=>tapChoosePlayerMarkup(r,attrs,lineup&&tapCandidateFive.includes(r[0]))).join("")||'<p class="muted">No matching players.</p>';
- $("tapDialogHint").textContent=lineup?`${tapCandidateFive.length} of 5 selected`:assist?"Assist will be added to the previous made shot.":"A tap records the play immediately. Use Play Log to correct mistakes.";
+ $("tapDialogHint").textContent=lineup?`${tapCandidateFive.length} of 5 selected`:assistedScorer?"Step 1 of 2 · Choose the scorer. Nothing is recorded yet.":assistedPasser?"Step 2 of 2 · Choose the assister. One combined event will be recorded.":assist?"Assist will be added to the previous made shot.":"A tap records the play immediately. Use Play Log to correct mistakes.";
  $("tapDialogSave").disabled=lineup&&tapCandidateFive.length!==5;
 }
-function tapRecord(type,player,team="Our Team"){
- const e={id:Date.now()+Math.random(),date:$("date").value,period:$("period").value,clock:$("clock").value,team,player,type,related:"",detail:"",tag:"",notes:"",points:tapPoints[type]||0};
+function tapRecord(type,player,team="Our Team",assister=""){
+ if(assister&&(team!=="Our Team"||!["2PT Made","3PT Made"].includes(type)||assister===player))return;
+ const e={id:Date.now()+Math.random(),date:$("date").value,period:$("period").value,clock:$("clock").value,team,player,type,related:assister,assistPlayer:assister,detail:"",tag:"",notes:"",points:tapPoints[type]||0};
  events.push(e);tapLastPlayer=team==="Our Team"?player:tapLastPlayer;
- tapAssistFor=(team==="Our Team"&&["2PT Made","3PT Made"].includes(type))?e.id:null;
+ tapAssistFor=(!assister&&team==="Our Team"&&["2PT Made","3PT Made"].includes(type))?e.id:null;
  tapClose();render();
- $("tapStatus").textContent=`✓ ${team==="Opponent"?"Opponent":player}: ${type}`;
+ $("tapStatus").textContent=`✓ ${team==="Opponent"?"Opponent":player}: ${type}${assister?" · AST: "+assister:""}`;
 }
 function tapOpenLog(){const b=document.querySelector('nav button[data-view="playlog"]');b?.click();}
 function tapRefresh(){
@@ -1044,17 +1047,21 @@ function tapRefresh(){
 }
 // Attach after all existing UI listeners; reused event data and calculation functions.
 $("tapBoard").addEventListener("click",e=>{
+ const assisted=e.target.closest("[data-tap-assisted-shot]");if(assisted){tapShowDialog("assisted-scorer",assisted.dataset.tapAssistedShot);return}
  const a=e.target.closest("[data-tap-event]");if(a){tapShowDialog("player",a.dataset.tapEvent);return}
  const o=e.target.closest("[data-tap-opp]");if(o){tapRecord(o.dataset.tapOpp,"Opponent","Opponent");return}
 });
 $("tapDialogBackdrop").addEventListener("click",e=>{if(e.target===$("tapDialogBackdrop"))tapClose()});
 $("tapDialogBody").addEventListener("click",e=>{
+ const back=e.target.closest("[data-tap-assisted-back]");if(back){tapMode="assisted-scorer";tapSearch="";tapRenderDialog();return;}
+ const scorer=e.target.closest("[data-tap-assisted-scorer]");if(scorer&&tapMode==="assisted-scorer"){tapAssistedScorer=scorer.dataset.tapAssistedScorer;tapMode="assisted-passer";tapSearch="";tapRenderDialog();return;}
+ const passer=e.target.closest("[data-tap-assisted-passer]");if(passer&&tapMode==="assisted-passer"){const name=passer.dataset.tapAssistedPasser;if(name!==tapAssistedScorer)tapRecord(tapType,tapAssistedScorer,"Our Team",name);return;}
  const scope=e.target.closest("[data-tap-scope]");if(scope){tapEveryone=scope.dataset.tapScope==="all";tapRenderDialog();return;}
  const five=e.target.closest("[data-tap-five]");if(five){const n=five.dataset.tapFive;tapCandidateFive=tapCandidateFive.includes(n)?tapCandidateFive.filter(x=>x!==n):tapCandidateFive.length<5?[...tapCandidateFive,n]:tapCandidateFive;tapRenderDialog();return}
  const a=e.target.closest("[data-tap-assister]");if(a){const shot=events.find(x=>x.id===tapAssistFor);if(shot){shot.assistPlayer=a.dataset.tapAssister;shot.related=a.dataset.tapAssister;tapAssistFor=null;tapClose();render();$("tapStatus").textContent=`✓ Assist: ${a.dataset.tapAssister}`;}else tapClose();return}
  const p=e.target.closest("[data-tap-pick]");if(p){tapRecord(tapType,p.dataset.tapPick);return}
 });
-$("tapDialogBody").addEventListener("input",e=>{if(e.target.id==="tapDialogSearch"){tapSearch=e.target.value;const attr=tapMode==="lineup"?"data-tap-five":tapMode==="assist"?"data-tap-assister":"data-tap-pick";const grid=$("tapDialogPlayerGrid");if(grid)grid.innerHTML=tapPlayers().map(r=>tapChoosePlayerMarkup(r,attr,tapMode==="lineup"&&tapCandidateFive.includes(r[0]))).join("")||'<p class="muted">No matching players.</p>';}});
+$("tapDialogBody").addEventListener("input",e=>{if(e.target.id==="tapDialogSearch"){tapSearch=e.target.value;const attr=tapMode==="lineup"?"data-tap-five":tapMode==="assist"?"data-tap-assister":tapMode==="assisted-scorer"?"data-tap-assisted-scorer":tapMode==="assisted-passer"?"data-tap-assisted-passer":"data-tap-pick";const grid=$("tapDialogPlayerGrid");if(grid)grid.innerHTML=tapPlayers().map(r=>tapChoosePlayerMarkup(r,attr,tapMode==="lineup"&&tapCandidateFive.includes(r[0]))).join("")||'<p class="muted">No matching players.</p>';}});
 $("tapDialogSave").addEventListener("click",()=>{
  if(tapMode==="lineup"){
   if(tapCandidateFive.length!==5)return;
@@ -1071,7 +1078,7 @@ $("tapDialogSave").addEventListener("click",()=>{
   tapClose();render();
  }
 });
-$("tapDialogCancel").addEventListener("click",tapClose);
+$("tapDialogCancel").addEventListener("click",()=>{if(tapMode==="assisted-passer"){tapMode="assisted-scorer";tapSearch="";tapRenderDialog()}else tapClose()});
 $("tapCloseDialog").addEventListener("click",tapClose);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&tapMode)tapClose()});
 $("tapSetFive").addEventListener("click",()=>tapShowDialog("lineup"));
