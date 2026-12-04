@@ -18,12 +18,127 @@ if(holder){holder.prepend(launch);holder.prepend(badge);}
 const panel = document.createElement('div');panel.className='collab-overlay';panel.id='collabOverlay';panel.hidden=true;
 panel.innerHTML=`<div class="collab-modal" role="dialog" aria-modal="true" aria-label="Live collaboration"><button class="collab-close" id="collabClose">✕</button><h2>Two-person game tracking</h2><p>Track the same game on two devices. You record <b>box-score stats</b> while another student records <b>coach stats</b>. Each person has their own live view.</p><div id="collabModalBody"></div></div>`;
 document.body.append(panel);
-const coachNav=document.createElement('button');coachNav.setAttribute('data-view','collabCoachView');coachNav.textContent='◎ Coach Live';coachNav.style.display='none';document.querySelector('nav')?.append(coachNav);
+const coachNav=document.createElement('button');coachNav.setAttribute('data-view','collabCoachView');coachNav.textContent='◎ Coach Live';coachNav.setAttribute('data-coach-nav','');coachNav.style.display='none';document.querySelector('nav')?.append(coachNav);
 // Existing nav handlers were installed earlier. Register only the new nav button.
 coachNav.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===coachNav));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='collabCoachView'));refreshCoach();});
 const coachView=document.createElement('section');coachView.id='collabCoachView';coachView.className='view';
 coachView.innerHTML=`<div class="coach-hero"><div><div style="font-size:10px;letter-spacing:.18em;color:#edcd83;font-weight:900">HERITAGE HALL · LIVE COACH TRACKING</div><h2 id="collabMatch">Waiting for game…</h2><p id="collabPeriod">Waiting for scoreboard sync</p></div><div class="coach-score" id="collabScore">0 – 0</div></div><div class="coach-layout"><div class="coach-main"><h2 class="coach-title">What happened?</h2><div class="coach-sub">Tap the type, then the player. No box-score entry required.</div><div class="coach-action-grid" id="collabActions"></div><div class="coach-pick" id="collabPicker" hidden><h3 id="collabPickLabel">Choose a player</h3><input id="collabSearch" type="search" placeholder="Search player or jersey"><div class="coach-player-grid" id="collabPlayers"></div></div><div class="coach-actionbar"><span class="coach-sync" id="collabStatus">Connected</span><button id="collabDownload">Download coach CSV</button></div></div><div class="coach-side"><h2 class="coach-title">Coach report</h2><div class="coach-sub">Current game's coaching notes · live</div><div class="coach-totals" id="collabTotals"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px"><h3 style="font-size:15px;margin:0">Recent tags</h3><button id="collabUndo" style="background:#f7e3de;color:#a63d35;border:0;border-radius:8px;padding:9px;font-weight:850;cursor:pointer">Undo latest</button></div><div id="collabEventList" class="coach-list"></div></div></div>`;
 document.querySelector('main').append(coachView);
+
+// Coach dashboard: all visualizations are read-only. The coach key cannot PUT /box.
+const coachDashNav=document.createElement('button');
+coachDashNav.type='button';coachDashNav.textContent='▦ Stats Dashboard';
+coachDashNav.setAttribute('data-view','collabCoachDashboard');
+coachDashNav.setAttribute('data-coach-nav','');
+coachDashNav.style.display='none';document.querySelector('nav')?.append(coachDashNav);
+const coachDash=document.createElement('section');
+coachDash.id='collabCoachDashboard';coachDash.className='view coach-watch';
+coachDash.innerHTML=[
+ '<div class="coach-watch-hero"><div><small>HERITAGE HALL · LIVE STATS</small><h2 id="coachWatchTitle">Live dashboard</h2><p id="coachWatchContext">Box score · Coach view</p></div><div class="coach-watch-score" id="coachWatchScore">0 – 0</div></div>',
+ '<div class="coach-watch-banner"><strong>View only</strong> Stats update as the box-score operator tracks them. Use Coach Live to record your coaching tags.</div>',
+ '<div class="coach-watch-tabs"><button type="button" data-watch-tab="game" class="active">Game box score</button><button type="button" data-watch-tab="season">Season stats</button><button type="button" data-watch-tab="log">Play-by-play</button></div>',
+ '<div class="coach-watch-panel" data-watch-panel="game">',
+ '<div class="coach-watch-heading"><h2>Game box score</h2><div><label for="coachWatchGame">Select game</label><select id="coachWatchGame"><option value="__current__">Current live game</option></select></div></div>',
+ '<div class="coach-watch-metrics" id="coachWatchGameMetrics"></div><div class="tablewrap"><table class="coach-watch-table"><thead><tr><th>Player</th><th>PTS</th><th>OREB</th><th>DREB</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th><th>FGM/A</th><th>3PM/A</th><th>FTM/A</th><th>FG%</th><th>3PT%</th><th>FT%</th><th>eFG%</th><th>TS%</th></tr></thead><tbody id="coachWatchGameRows"></tbody><tfoot id="coachWatchGameTotal"></tfoot></table></div>',
+ '<p class="coach-watch-note">Rebound percentages require the opponent rebound counts. A dash means not enough rebound data. Team totals include postgame box-score corrections.</p></div>',
+ '<div class="coach-watch-panel" data-watch-panel="season" hidden>',
+ '<div class="coach-watch-heading"><h2>Season team & player stats</h2><span id="coachWatchGameCount"></span></div>',
+ '<div class="coach-watch-metrics" id="coachWatchSeasonMetrics"></div>',
+ '<div class="tablewrap"><table class="coach-watch-table"><thead><tr><th>Player</th><th>GP</th><th>PTS</th><th>PPG</th><th>REB</th><th>RPG</th><th>AST</th><th>APG</th><th>STL</th><th>BLK</th><th>TO</th><th>FGM/A</th><th>FG%</th><th>3PM/A</th><th>3PT%</th><th>FTM/A</th><th>FT%</th></tr></thead><tbody id="coachWatchSeasonRows"></tbody><tfoot id="coachWatchSeasonTotal"></tfoot></table></div>',
+ '<div class="coach-watch-heading"><h3>Saved games</h3></div><div id="coachWatchGames"></div><p class="coach-watch-note">Season totals are weighted from all saved games, not averages of game percentages.</p></div>',
+ '<div class="coach-watch-panel" data-watch-panel="log" hidden>',
+ '<div class="coach-watch-heading"><h2>Play-by-play</h2><span id="coachWatchLogTitle">Current game</span></div>',
+ '<div class="tablewrap"><table class="coach-watch-table"><thead><tr><th>#</th><th>Q</th><th>Clock</th><th>Side</th><th>Player</th><th>Event</th><th>PTS</th><th>Passer / related</th></tr></thead><tbody id="coachWatchLogRows"></tbody></table></div></div>'
+].join('');
+document.querySelector('main').append(coachDash);
+let coachWatchGameId='__current__';
+let coachWatchTab='game';
+function showCoachDashboard(){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b===coachDashNav));
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v===coachDash));
+ refreshCoach();
+}
+coachDashNav.addEventListener('click',showCoachDashboard);
+coachDash.querySelector('.coach-watch-tabs').addEventListener('click',e=>{
+ const b=e.target.closest('[data-watch-tab]');
+ if(!b)return;
+ coachWatchTab=b.dataset.watchTab;
+ coachDash.querySelectorAll('[data-watch-tab]').forEach(x=>x.classList.toggle('active',x.dataset.watchTab===coachWatchTab));
+ coachDash.querySelectorAll('[data-watch-panel]').forEach(x=>x.hidden=x.dataset.watchPanel!==coachWatchTab);
+ renderCoachWatch();
+});
+$c('coachWatchGame').addEventListener('change',e=>{coachWatchGameId=e.target.value;renderCoachWatch();});
+$c('coachWatchGames').addEventListener('click',e=>{
+ const b=e.target.closest('[data-watch-game]');if(!b)return;
+ coachWatchGameId=b.dataset.watchGame;coachWatchTab='game';showCoachDashboard();
+ coachDash.querySelector('[data-watch-tab="game"]').click();
+});
+function watchPercent(n,d){return d>0?(100*n/d).toFixed(1)+'%':'—';}
+function watchStat(label,value,subtitle){
+ return '<div class="coach-watch-metric"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong>'+(subtitle?'<small>'+esc(subtitle)+'</small>':'')+'</div>';
+}
+function watchRow(values,total){
+ return '<tr'+(total?' class="coach-watch-total"':'')+'>'+values.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>';
+}
+function watchGame(){
+ const saved=coachWatchGameId==='__current__'?null:season.find(g=>g.id===coachWatchGameId&&g.rosterName===activeRosterName);
+ return saved?{...saved,isLive:false}:{id:activeGameId,events,roster,boxOverrides,score:calcScore(),ourName:$c('ourName').value,opponent:$c('oppName').value,period:$c('period').value,clock:$c('clock').value,date:$c('date').value,isLive:true};
+}
+function watchPlayerLine(p){
+ return [p.name,p.pts,p.oreb,p.dreb,p.reb,p.ast,p.stl,p.blk,p.to,p.pf,p.fgm+'/'+p.fga,p.tpm+'/'+p.tpa,p.ftm+'/'+p.fta,watchPercent(p.fgm,p.fga),watchPercent(p.tpm,p.tpa),watchPercent(p.ftm,p.fta),watchPercent(p.fgm+.5*p.tpm,p.fga),watchPercent(p.pts,2*(p.fga+.44*p.fta))];
+}
+function renderCoachWatch(){
+ if(shared?.role!=='coach')return;
+ const g=watchGame();
+ const playersByName=calculateStats(g.events||[],g.roster||roster,g.boxOverrides||{}).b;
+ const players=(g.roster||roster).map(r=>playersByName[r[0]]).filter(Boolean);
+ const team=teamFromPlayers(players);
+ const opp=opponentReboundCounts(g.events||[]);
+ const rates=teamRateData(team,opp);
+ const score=g.score||calcScore();
+ $c('coachWatchTitle').textContent=(g.ourName||activeRosterName)+' vs '+(g.opponent||'Opponent');
+ $c('coachWatchContext').textContent=(g.isLive?'Live · Q'+(g.period||$c('period').value)+' · '+(g.clock||'No clock'):'Saved game')+' · '+(g.date||'');
+ $c('coachWatchScore').textContent=score.our+' – '+score.opp;
+ const options=[['__current__','Current game · '+($c('oppName').value||'Opponent')]].concat(season.filter(x=>x.id!==activeGameId&&x.rosterName===activeRosterName).map(x=>[x.id,(x.date||'')+' · '+(x.opponent||x.label||'Opponent')]));
+ const picker=$c('coachWatchGame'),signature=JSON.stringify(options);
+ if(picker.dataset.signature!==signature){picker.replaceChildren(...options.map(x=>new Option(x[1],x[0])));picker.dataset.signature=signature;}
+ if(!options.some(x=>x[0]===coachWatchGameId))coachWatchGameId='__current__';
+ picker.value=coachWatchGameId;
+ $c('coachWatchGameMetrics').innerHTML=[
+  watchStat('Team points',team.pts,'From player box scores'),
+  watchStat('Rebounds',team.reb),watchStat('Assists',team.ast),
+  watchStat('FGM/A',team.fgm+'/'+team.fga),
+  watchStat('OREB%',rates.oreb,'Our OREB / (our OREB + opp DREB)'),
+  watchStat('DREB%',rates.dreb,'Our DREB / (our DREB + opp OREB)'),
+  watchStat('AST%',rates.ast,'Assists / made field goals')
+ ].join('');
+ $c('coachWatchGameRows').innerHTML=players.map(p=>watchRow(watchPlayerLine(p))).join('');
+ $c('coachWatchGameTotal').innerHTML=watchRow(watchPlayerLine({...team,name:'TEAM TOTALS'}),true);
+ const d=computeSeason(),total=teamFromPlayers(d.players),num=d.games.length;
+ const opponent=d.games.reduce((a,g)=>{const c=opponentReboundCounts(g.events||[]);a.oreb+=c.oreb;a.dreb+=c.dreb;return a;},{oreb:0,dreb:0});
+ const sRates=teamRateData(total,opponent);
+ if(d.games.some(g=>opponentReboundCounts(g.events||[]).dreb===0))sRates.oreb='—';
+ if(d.games.some(g=>opponentReboundCounts(g.events||[]).oreb===0))sRates.dreb='—';
+ $c('coachWatchGameCount').textContent=num+' games';
+ $c('coachWatchSeasonMetrics').innerHTML=[
+  watchStat('Games',num),watchStat('Total points',total.pts),
+  watchStat('Points/game',num?(total.pts/num).toFixed(1):'—'),
+  watchStat('Team assists',total.ast),
+  watchStat('OREB%',sRates.oreb),watchStat('DREB%',sRates.dreb),
+  watchStat('AST%',sRates.ast)
+ ].join('');
+ function seasonLine(p){
+  return [p.name,p.gp,p.pts,p.gp?(p.pts/p.gp).toFixed(1):'—',p.reb,p.gp?(p.reb/p.gp).toFixed(1):'—',p.ast,p.gp?(p.ast/p.gp).toFixed(1):'—',p.stl,p.blk,p.to,p.fgm+'/'+p.fga,watchPercent(p.fgm,p.fga),p.tpm+'/'+p.tpa,watchPercent(p.tpm,p.tpa),p.ftm+'/'+p.fta,watchPercent(p.ftm,p.fta)];
+ }
+ $c('coachWatchSeasonRows').innerHTML=d.players.filter(p=>p.gp>0).map(p=>watchRow(seasonLine(p))).join('')||'<tr><td colspan="17">No recorded season stats yet.</td></tr>';
+ $c('coachWatchSeasonTotal').innerHTML=watchRow(seasonLine({...total,name:'TEAM TOTALS',gp:num}),true);
+ $c('coachWatchGames').innerHTML=d.games.length?d.games.map(g=>{
+  const score=g.score||calculateStats(g.events||[],g.roster||roster,g.boxOverrides||{}).score;
+  return '<div class="coach-watch-game"><div><b>'+esc(g.opponent||g.label||'Opponent')+'</b><small>'+esc(g.date||'')+' · '+esc(g.status||'In progress')+'</small></div><strong>'+esc(score.our+' – '+score.opp)+'</strong><button data-watch-game="'+esc(g.id)+'" type="button">View box</button></div>';
+ }).join(''):'<p>No games recorded yet.</p>';
+ $c('coachWatchLogTitle').textContent=(g.opponent||'Current game')+' · '+(g.events||[]).length+' logged events';
+ $c('coachWatchLogRows').innerHTML=(g.events||[]).map((e,i)=>({e,i})).reverse().map(({e,i})=>watchRow([i+1,e.period||'—',e.clock||'—',e.team||'—',e.player||'—',e.type||'—',e.points||'—',e.assistPlayer||e.related||'—'])).join('')||'<tr><td colspan="8">No plays recorded yet.</td></tr>';
+}
 const coachDetails=document.createElement('details');coachDetails.className='card';coachDetails.style.marginTop='14px';coachDetails.innerHTML='<summary>Season coach stats</summary><div id="collabSeasonCoachOperator" style="margin-top:12px"></div>';coachView.append(coachDetails);
 const legacyCoachSection=$c('coach');if(legacyCoachSection){const wrapper=document.createElement('div');wrapper.className='card';wrapper.id='collabSeasonCoachBox';wrapper.style.marginTop='16px';legacyCoachSection.append(wrapper);}
 document.body.addEventListener('click',e=>{if(e.target.closest('.collabExportSeason'))seasonCoachExport();});
@@ -85,9 +200,9 @@ function startStream(){if(stream)stream.close();if(!shared)return;
 function activate(s){
  shared=s;hydrated=false;version=-1;lastSignature='';localStorage.setItem(sessionKey,JSON.stringify(s));badge.classList.add('show');
  if(s.role==='coach'){
-  document.body.classList.add('collab-coach');coachNav.style.display='block';coachNav.click();
+  document.body.classList.add('collab-coach');coachNav.style.display='block';coachDashNav.style.display='block';coachNav.click();
  }else{
-  document.body.classList.remove('collab-coach');coachNav.style.display='none';switchView('live');
+  document.body.classList.remove('collab-coach');coachNav.style.display='none';coachDashNav.style.display='none';switchView('live');
  }
  status('● Connecting…');
  try{queue=JSON.parse(localStorage.getItem(queueFileKey())||'[]');}catch{queue=[];}
@@ -142,7 +257,7 @@ function renderCoachSeason(){
  for(const root of [$c('collabSeasonCoachBox'),$c('collabSeasonCoachOperator')])if(root)root.innerHTML=`<div class="collab-season-heading"><b>Season coach stats</b><span>${all.length} tags recorded</span></div><div class="tablewrap"><table><thead><tr><th>Player</th>${countLabels.map(([t,l])=>`<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${table}</tbody></table></div><button type="button" class="secondary collabExportSeason" style="margin-top:12px">Export coach season CSV</button>`;
 }
 
-function refreshCoach(){renderCoachBoxReport();if(!shared)return;renderCoachSeason();
+function refreshCoach(){renderCoachBoxReport();if(!shared)return;renderCoachSeason();renderCoachWatch();
  const team=$c('ourName')?.value||activeRosterName,opp=$c('oppName')?.value||'Opponent';
  $c('collabMatch').textContent=team+' vs '+opp;
  $c('collabPeriod').textContent=`Period ${$c('period').value} · ${$c('clock').value||'No clock set'} · ${$c('date').value||''}`;
