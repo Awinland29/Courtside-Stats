@@ -461,12 +461,12 @@ input:focus,select:focus{border-color:#ccaa68;outline:2px solid #d7b77540}
 header .row{min-width:0;flex:0 1 auto}
 header .row button{white-space:normal;line-height:1.15}
 body{overflow-x:clip}
-</style><link rel="stylesheet" href="collab.css"></head>
+#tapSetFive,#tapQuickSub,#lineupLiveHint,#boxAdvancedQuality{display:none!important} #boxTeamTotalRow td,#seasonTeamTotalRow td{background:#fff1ce!important;color:#123352!important;font-weight:850;border-top:2px solid #cca34b!important} #boxTeamTotalRow td:first-child,#seasonTeamTotalRow td:first-child{min-width:130px} </style><link rel="stylesheet" href="collab.css"></head>
 <body>
 <header><div class="brand"><span class="brand-mark" aria-label="Heritage Hall Chargers logo"><img class="heritage-logo" src="https://production-gofan-assets.s3.amazonaws.com/uploads/school/logo/OK21060/ChargerHorse%20%282%29.png" alt="Heritage Hall Chargers horse logo" onerror="this.style.display='none';this.parentElement.classList.add('logo-fallback')"></span><div class="brand-copy"><span class="brand-overline">HERITAGE HALL <span class="brand-dot">/</span> ATHLETICS</span><h1>COURTSIDE <span>STATS</span></h1><p>BOYS BASKETBALL <span class="brand-dot">•</span> GAME + SEASON TRACKER</p></div></div>
 <div class="row" style="flex:0 1 auto"><button id="backupBtn">Backup</button><button id="restoreBtn" class="secondary">Restore</button><input id="restoreFile" type="file" accept=".json" hidden><button id="eventsCsv">Export Play-by-Play</button></div></header>
 <nav aria-label="Main dashboard navigation">
-<button class="active" data-view="live">◉ Live Game</button><button data-view="season">▦ Games & Season</button><button data-view="box">▥ Box Score</button><button data-view="playlog">≡ Play Log</button><button data-view="lineups">↔ Advanced</button><button data-view="coach">◎ Coach Report</button><button data-view="roster">⚙ Roster / Setup</button>
+<button class="active" data-view="live">◉ Live Game</button><button data-view="season">▦ Games & Season</button><button data-view="box">▥ Box Score</button><button data-view="playlog">≡ Play Log</button><button data-view="coach">◎ Coach Report</button><button data-view="roster">⚙ Roster / Setup</button>
 </nav>
 <main>
 
@@ -486,7 +486,7 @@ body{overflow-x:clip}
     </div>
     <div class="score-footer">
       <div class="score-mini"><span>FG <strong id="ourFG">0/0</strong></span><span>3PT <strong id="our3">0/0</strong></span><span>FT <strong id="ourFT">0/0</strong></span><span>Events <strong id="eventTotal">0</strong></span></div>
-      <details class="game-settings"><summary>Game settings</summary><div class="settings-content"><div class="grid"><div><label for="ourName">Our team</label><input id="ourName" value="Heritage Hall"></div><div><label for="oppName">Opponent</label><input id="oppName" placeholder="Opponent name"></div><div><label for="date">Game date</label><input id="date" type="date"></div><div><label for="finalOurScore">Correct our final score (optional)</label><input id="finalOurScore" type="number" min="0" placeholder="From play log"></div><div><label for="finalOppScore">Correct opponent final score (optional)</label><input id="finalOppScore" type="number" min="0" placeholder="From play log"></div></div><p class="muted">Manual final scores take priority over play-log scoring for the displayed result. On/off and +/- still use recorded scoring plays and lineups.</p></div></details>
+      <details class="game-settings"><summary>Game settings</summary><div class="settings-content"><div class="grid"><div><label for="ourName">Our team</label><input id="ourName" value="Heritage Hall"></div><div><label for="oppName">Opponent</label><input id="oppName" placeholder="Opponent name"></div><div><label for="date">Game date</label><input id="date" type="date"></div><div><label for="finalOurScore">Correct our final score (optional)</label><input id="finalOurScore" type="number" min="0" placeholder="From play log"></div><div><label for="finalOppScore">Correct opponent final score (optional)</label><input id="finalOppScore" type="number" min="0" placeholder="From play log"></div></div><p class="muted">The scoreboard can be corrected separately. Team box-score totals are the sum of player stats.</p></div></details>
     </div>
   </div>
 
@@ -534,10 +534,10 @@ body{overflow-x:clip}
       <div class="tap-side-title"><h2>Opponent</h2><span class="pill">One tap</span></div>
       <p class="tap-kicker" style="margin:4px 0 12px">Quick score updates (opponent player optional).</p>
       <div class="tap-opponent"><button data-tap-opp="Opponent FT Made">＋ 1</button><button data-tap-opp="Opponent 2PT Made">＋ 2</button><button data-tap-opp="Opponent 3PT Made">＋ 3</button></div>
-      <div class="tap-utility" style="margin-top:12px"><button id="tapSetFive">Set five</button><button id="tapQuickSub">⇄ Quick sub</button><button id="tapOpenLog">Play log</button></div><div class="lineup-live-hint" id="lineupLiveHint" aria-live="polite">Set five at tip-off to enable +/- and live usage.</div>
+      <div class="tap-utility" style="margin-top:12px"><button id="tapSetFive" hidden>Set five</button><button id="tapQuickSub" hidden>⇄ Quick sub</button><button id="tapOpenLog">Play log</button></div><div class="lineup-live-hint" id="lineupLiveHint" hidden aria-live="polite">Set five at tip-off to enable +/- and live usage.</div>
       <div class="tap-side-title" style="margin-top:22px"><h2>Recent plays</h2><span class="pill" id="tapEventCount">0 logged</span></div>
       <div class="tap-recent" id="tapRecent"></div>
-      <div class="tap-bottom"><button class="danger" id="tapUndo">↶ Undo last play</button><button id="tapLegacy" class="secondary">Advanced options</button></div>
+      <div class="tap-bottom"><button class="danger" id="tapUndo">↶ Undo last play</button><button id="tapLegacy" class="secondary">More play types</button></div>
       <div id="tapStatus" class="status" aria-live="polite"></div>
     </div>
   </div>
@@ -606,10 +606,10 @@ body{overflow-x:clip}
   <div class="box-edit-modal" role="dialog" aria-modal="true" aria-labelledby="boxEditTitle"><div class="box-edit-head"><div><span class="eyebrow">POSTGAME CORRECTIONS</span><h2 id="boxEditTitle">Edit game box score</h2><p>Blank fields use play-by-play values. Enter a value to replace that game stat.</p></div><button type="button" id="closeBoxEdit" class="secondary" aria-label="Close box score editor">✕</button></div><div id="boxEditFields" class="box-edit-fields"></div><div class="box-edit-foot"><button id="resetBoxEdit" class="secondary">Use play log for all</button><button id="cancelBoxEdit" class="secondary">Cancel</button><button id="saveBoxEdit">Save corrections</button></div></div>
 </div>
 <section id="box" class="view">
-<div class="card box-card"><div class="section-kicker">INDIVIDUAL GAME</div><h2 id="boxGameTitle">Player box score</h2><p class="muted">Auto-calculated from logged events. Live USG% uses the share of tracked shot attempts, free throws, and turnovers that a player finishes while on court. Set the five players at tip-off and update on substitutions. PER, BPM and VORP are not presented as official values without proper league-calibrated models.</p><div class="tablewrap"><table><thead><tr><th>Player</th><th>PTS</th><th>OREB</th><th>DREB</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th><th>FGM/A</th><th>3PM/A</th><th>FTM/A</th><th>eFG%</th><th>TS%</th><th>Live USG%†</th><th>+/-</th><th>On/Off swing†</th><th>GmScr</th><th>Correct</th></tr></thead><tbody id="boxRows"></tbody></table></div>
+<div class="card box-card"><div class="section-kicker">INDIVIDUAL GAME</div><h2 id="boxGameTitle">Player box score</h2><p class="muted">Your team stats sum automatically from all player box scores, including postgame corrections. No minutes or on/off needed.</p><div class="tablewrap"><table><thead><tr><th>Player</th><th>PTS</th><th>OREB</th><th>DREB</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th><th>FGM/A</th><th>3PM/A</th><th>FTM/A</th><th>eFG%</th><th>TS%</th><th>GmScr</th><th>Correct</th></tr></thead><tbody id="boxRows"></tbody><tfoot id="boxTeamTotalRow"></tfoot></table></div>
 <div class="actions"><button id="boxCsv">Export Box Score CSV</button><button class="secondary" id="boxGameSave">✓ Save this game</button></div>
-<p class="muted">Use <b>Edit</b> next to any player to add or correct stats after the game. Manual values override that player's play-log totals for the selected fields. The play log and lineup analytics remain unchanged.</p><p class="muted">† Live USG% is an event-based approximation, not the official minutes-adjusted Basketball-Reference USG%. On/off swing is the difference between raw point differentials with a player on and off the court; it is not possession- or time-adjusted.</p><div id="boxAdvancedQuality" class="advanced-quality"></div></div>
-<div class="card"><h2>Team summary</h2><div id="teamSummary" class="metrics"></div></div>
+<p class="muted">Use <b>Edit</b> next to any player to add or correct stats after the game. Manual values override that player's play-log totals for the selected fields. Team and season totals update automatically.</p><p class="muted">Team totals may differ from the scoreboard if a scoring play is missing or a player was corrected afterward.</p><div id="boxAdvancedQuality" class="advanced-quality" hidden></div></div>
+<div class="card"><h2>Team summary · sum of players</h2><div id="teamSummary" class="metrics"></div></div>
 </section>
 
 <section id="lineups" class="view">
@@ -626,8 +626,8 @@ body{overflow-x:clip}
   <div class="season-hero"><div><span class="eyebrow">THE FULL SEASON</span><h2><span id="seasonTeamName">Heritage Hall</span> <em>Season center</em></h2><p>Record each game once. Every saved matchup feeds the season totals automatically.</p></div><div class="hero-actions"><button id="seasonNewGame">＋ Start new game</button><button id="seasonBackup" class="secondary">Download backup</button></div></div>
   <div class="season-summary" id="seasonSummary"></div>
   <div class="card season-roster-card"><div class="section-header"><div><span class="section-kicker">SEASON PERFORMANCE</span><h2>Player season stats</h2><p class="muted">Combined totals and per-game averages. Select a player to see which games make up their season.</p></div><div class="inline-filter"><label for="seasonFilter">Find player</label><input type="search" id="seasonFilter" placeholder="Search roster..."></div></div>
-  <div class="tablewrap season-tablewrap"><table><thead><tr><th>Player</th><th>GP</th><th>PTS</th><th>PPG</th><th>REB</th><th>RPG</th><th>AST</th><th>APG</th><th>STL</th><th>BLK</th><th>TO</th><th>FG</th><th>FG%</th><th>3PT</th><th>3P%</th><th>FT</th><th>FT%</th><th>eFG%</th><th>TS%</th><th>GmScr</th><th>+/-†</th><th>On/Off†</th><th>USG%†</th></tr></thead><tbody id="seasonPlayerRows"></tbody></table></div>
-  <p class="muted" style="margin:10px 0 0">† Season +/- and on/off are based only on scoring plays with a recorded five-player lineup; on/off is the unadjusted scoring differential swing. USG% is an event-based approximation and requires complete shot, free-throw, turnover, and substitution tracking. Manual box-score corrections do not change these event-based metrics.</p><div id="seasonPlayerDetail" class="season-detail" hidden></div></div>
+  <div class="tablewrap season-tablewrap"><table><thead><tr><th>Player</th><th>GP</th><th>PTS</th><th>PPG</th><th>REB</th><th>RPG</th><th>AST</th><th>APG</th><th>STL</th><th>BLK</th><th>TO</th><th>FG</th><th>FG%</th><th>3PT</th><th>3P%</th><th>FT</th><th>FT%</th><th>eFG%</th><th>TS%</th><th>GmScr</th></tr></thead><tbody id="seasonPlayerRows"></tbody><tfoot id="seasonTeamTotalRow"></tfoot></table></div>
+  <p class="muted" style="margin:10px 0 0">Team season totals add together every player’s stats across saved games, including game corrections.</p><div id="seasonPlayerDetail" class="season-detail" hidden></div></div>
   <div class="card"><div class="section-header"><div><span class="section-kicker">GAME LIBRARY</span><h2>Saved games</h2><p class="muted">Mark a matchup Final when it's complete so the season win-loss record only counts finished games. Click Open to return to any game's box score, play log, or live entry. Changes automatically refresh your season stats.</p></div><span id="seasonGameCounter" class="count-pill">0 games</span></div>
     <div class="game-library" id="gameLibrary"></div>
     <details class="season-options"><summary>Export and game details</summary><div class="season-edit-controls"><div><label>Current game label</label><input id="gameLabel" placeholder="e.g. vs. rival · regular season"></div><div><label>Notes / result</label><input id="resultNote" placeholder="Optional note"></div></div><div class="actions"><button id="saveSeason">Save current game</button><button id="seasonCsv" class="secondary">Export all play logs CSV</button><button id="seasonBoxCsv" class="secondary">Export game box scores CSV</button><button id="seasonTotalsCsv" class="secondary">Export season totals CSV</button><button id="jsonBackup" class="secondary">Full JSON backup</button><button id="wipeSeason" class="danger">Delete all saved games</button></div>
@@ -638,8 +638,8 @@ body{overflow-x:clip}
 
 <section id="roster" class="view">
 <div class="card"><h2>Roster library</h2><p class="muted">Save Heritage Hall permanently, then switch to another roster to test other teams. Switching rosters automatically preserves the current game and keeps each team’s season separate.</p><div class="row"><div><label>Saved roster</label><select id="rosterProfile"></select></div><div><label>New roster name</label><input id="newRosterName" placeholder="e.g. Boston Celtics"></div></div><div class="actions"><button id="loadRosterProfile">Load selected roster</button><button id="saveRosterProfile" class="secondary">Save current roster</button><button id="saveAsRoster" class="secondary">Save as new roster</button><button id="newCelticsRoster" class="secondary">Create Celtics test roster</button><button id="addRosterPlayer" class="secondary">＋ Add player</button><button id="refreshHeritageRoster" class="secondary">Update Heritage Hall roster</button></div><div id="rosterProfileStatus" class="status"></div></div>
-<div class="card"><h2>Roster & starting five</h2><p class="muted">Jersey numbers can be duplicated; player names identify each player. Updated 29-player Heritage Hall roster. Duplicate jersey numbers are allowed. Edit details below; blank heights and weights mean not provided.</p><div class="tablewrap"><table><thead><tr><th>Name</th><th>#</th><th>Position</th><th>Grade</th><th>Height</th><th>Weight (lb)</th><th>Minutes</th><th>Starter</th></tr></thead><tbody id="rosterRows"></tbody></table></div><div class="actions"><button id="saveRoster">Save roster edits</button><button id="rosterCsv" class="secondary">Export roster CSV</button></div></div>
-<div class="card"><h2>Definitions & data quality</h2><p><b>Coach-defined stats:</b> “Kills” and “gaps” must match your coach's definitions. The tracker records the labels but does not assume what they mean.</p><p><b>Advanced metrics:</b> eFG%, TS%, Game Score, lineup-dependent +/-, raw on/off score swing, and event-based Live USG% are available. PER, BPM, VORP and Win Shares are not displayed as official stats because they require more complete data and calibrated models.</p><p><b>Hudl:</b> Hudl stat categories differ by workflow/team settings. Confirm the exact Hudl checklist your coach expects; this tracker includes a broad set of standard events and custom coaching tags but cannot claim a perfect replica of every Hudl configuration.</p></div>
+<div class="card"><h2>Roster</h2><p class="muted">Jersey numbers can be duplicated; player names identify each player. Updated 29-player Heritage Hall roster. Duplicate jersey numbers are allowed. Edit details below; blank heights and weights mean not provided.</p><div class="tablewrap"><table><thead><tr><th>Name</th><th>#</th><th>Position</th><th>Grade</th><th>Height</th><th>Weight (lb)</th></tr></thead><tbody id="rosterRows"></tbody></table></div><div class="actions"><button id="saveRoster">Save roster edits</button><button id="rosterCsv" class="secondary">Export roster CSV</button></div></div>
+<div class="card"><h2>Definitions & data quality</h2><p><b>Coach-defined stats:</b> “Kills” and “gaps” must match your coach's definitions. The tracker records the labels but does not assume what they mean.</p><p><b>Automatic stats:</b> We calculate shooting percentages, eFG%, TS%, and Game Score from each player. Minutes, substitutions, and on/off do not need to be tracked.</p><p><b>Hudl:</b> Hudl stat categories differ by workflow/team settings. Confirm the exact Hudl checklist your coach expects; this tracker includes a broad set of standard events and custom coaching tags but cannot claim a perfect replica of every Hudl configuration.</p></div>
 </section>
 </main>
 <script>
@@ -776,7 +776,7 @@ function renderLive(c){
  const stat=c.b[name]||{pts:0,reb:0,ast:0,fgm:0,fga:0};
  $("selectedStats").innerHTML=[["PTS",stat.pts],["REB",stat.reb],["AST",stat.ast],["FG",stat.fgm+"/"+stat.fga]].map(([label,v])=>`<div class="live-stat-item"><strong>${v}</strong><small>${label}</small></div>`).join("");
  const on=getCurrentLineup();
- $("onCourtInfo").textContent=on.length===5?"Five on court":"Full roster";
+ $("onCourtInfo").textContent="Full roster";
  renderPlayerTiles();
  const recent=events.slice(-6).reverse();
  $("recentLog").innerHTML=recent.length?recent.map(e=>{
@@ -849,7 +849,7 @@ let coach=events.filter(e=>["Missed Open Pass","Kill","Gap","Tag","Deflection","
 $("missedPasses").textContent=coach.filter(e=>e.type==="Missed Open Pass").length;$("kills").textContent=coach.filter(e=>e.type==="Kill").length;$("gaps").textContent=coach.filter(e=>e.type==="Gap").length;$("tagsCount").textContent=coach.filter(e=>e.type==="Tag").length;$("deflections").textContent=coach.filter(e=>e.type==="Deflection").length;$("charges").textContent=coach.filter(e=>e.type==="Charge Taken").length;
 $("lineupRows").innerHTML=lineups.slice().reverse().map(l=>`<tr><td>${esc(l.period)}</td><td>${esc(l.clock)}</td><td>${esc(l.players.join(", "))}</td><td>${l.scoreDiff}</td></tr>`).join("")||'<tr><td colspan="4">No lineup snapshots yet.</td></tr>';
 $("onoffRows").innerHTML=roster.map(r=>{let p=r[0],pf=0,pa=0,hasLineup=false;events.forEach((e,idx)=>{let snaps=lineups.filter(l=>(l.eventIndex??0)<=idx&&String(l.period)===String(e.period));let active=snaps.length?snaps[snaps.length-1].players:[];if(active.includes(p)){hasLineup=true;if(e.points>0){if(e.team==="Our Team")pf+=e.points;else if(e.team==="Opponent")pa+=e.points;}}});let diff=hasLineup?pf-pa:"—";return `<tr><td>${esc(p)}</td><td>${r[4]}</td><td>${diff}</td><td>${hasLineup?pf:"—"}</td><td>${hasLineup?pa:"—"}</td><td>${hasLineup?"Tracked":"Set lineup"}</td></tr>`}).join("");
-renderRosterProfiles();$("rosterRows").innerHTML=roster.map((r,i)=>`<tr><td><input data-r="${i}" data-c="0" value="${esc(r[0])}"></td><td><input data-r="${i}" data-c="1" value="${esc(r[1])}"></td><td><input data-r="${i}" data-c="2" value="${esc(r[2])}"></td><td><input data-r="${i}" data-c="3" value="${esc(r[3])}"></td><td><input data-r="${i}" data-c="6" placeholder="—" value="${esc(r[6]||"")}"></td><td><input type="number" min="0" data-r="${i}" data-c="7" placeholder="—" value="${esc(r[7]??"")}"></td><td><input type="number" min="0" data-r="${i}" data-c="4" value="${esc(r[4])}"></td><td><input type="checkbox" data-r="${i}" data-c="5" ${r[5]?"checked":""}></td></tr>`).join("");
+renderRosterProfiles();$("rosterRows").innerHTML=roster.map((r,i)=>`<tr><td><input data-r="${i}" data-c="0" value="${esc(r[0])}"></td><td><input data-r="${i}" data-c="1" value="${esc(r[1])}"></td><td><input data-r="${i}" data-c="2" value="${esc(r[2])}"></td><td><input data-r="${i}" data-c="3" value="${esc(r[3])}"></td><td><input data-r="${i}" data-c="6" placeholder="—" value="${esc(r[6]||"")}"></td><td><input type="number" min="0" data-r="${i}" data-c="7" placeholder="—" value="${esc(r[7]??"")}"></td></tr>`).join("");
 $("courtChecks").innerHTML=roster.map(r=>`<label class="check"><input type="checkbox" value="${esc(r[0])}" class="courtcheck" ${getCurrentLineup().includes(r[0])?"checked":""}>${esc(r[0])} (#${esc(r[1])})</label>`).join("");
 // Game library and season grid are rendered by renderSeasonCenter().
 persist();}
@@ -861,11 +861,10 @@ function download(name,data,type="text/csv;charset=utf-8"){let a=document.create
 function eventRows(list){return [["Date","Our Team","Opponent","Period","Clock","Team","Player","Event","Points","Related Player","Detail","Tag","Notes"],...list.map(e=>[e.date,$("ourName").value,$("oppName").value,e.period,e.clock,e.team,e.player,e.type,e.points,e.related,e.detail,e.tag,e.notes])]}
 function exportEvents(){download("play_by_play.csv",csv(eventRows(events)))}
 function exportBox(){
- const c=calc(), a=calcAdvanced();
- download("player_box_score.csv",csv([["Player","PTS","OREB","DREB","REB","AST","STL","BLK","TO","PF","FGM","FGA","3PM","3PA","FTM","FTA","eFG%","TS%","Live USG% (event approximation)","Plus/Minus (covered plays)","On Net","Off Net","Raw On/Off Swing","Game Score","Minutes (manual)","Scoring Coverage","Usage Coverage"],...roster.map(r=>{
-   const p=c.b[r[0]], v=a.players[r[0]];
-   return [p.name,p.pts,p.oreb,p.dreb,p.reb,p.ast,p.stl,p.blk,p.to,p.pf,p.fgm,p.fga,p.tpm,p.tpa,p.ftm,p.fta,p.efg,p.ts,v.usg==null?"":v.usg,v.pm==null?"":v.pm,v.pm==null?"":v.pm,v.offNet==null?"":v.offNet,v.swing==null?"":v.swing,p.gameScore,p.minutes,a.scoreCoverage,a.usageCoverage];
- })]));
+ const players=roster.map(r=>calc().b[r[0]]).filter(Boolean),team=teamFromPlayers(players);
+ const header=["Player","PTS","OREB","DREB","REB","AST","STL","BLK","TO","PF","FGM","FGA","3PM","3PA","FTM","FTA","eFG%","TS%","Game Score"];
+ const line=p=>[p.name,p.pts,p.oreb,p.dreb,p.reb,p.ast,p.stl,p.blk,p.to,p.pf,p.fgm,p.fga,p.tpm,p.tpa,p.ftm,p.fta,p.fga?(p.fgm+.5*p.tpm)/p.fga:"",(p.fga+.44*p.fta)?p.pts/(2*(p.fga+.44*p.fta)):"",p.gameScore??""];
+ download("player_box_score.csv",csv([header,...players.map(line),line({...team,name:"TEAM TOTALS",gameScore:""})]));
 }
 function backup(){persist();download("courtside_tracker_full_backup.json",JSON.stringify({version:6,events,lineups,boxOverrides,activeGameId,activeGameStatus,finalScoreOverride,roster,rosterProfiles,activeRosterName,season,setup:setupSnapshot(),gameLabel:$('gameLabel').value,resultNote:$('resultNote').value},null,2),"application/json")}
 function saveSeason(){
@@ -895,13 +894,19 @@ function deleteGame(id){const g=season.find(x=>x.id===id);if(!g)return;
 function seasonEvents(){persist();let rows=[["Game","Date","Team","Opponent","Period","Clock","Side","Player","Event","Points","Related","Detail","Tag","Notes"]];
  visibleGames().forEach(g=>g.events.forEach(e=>rows.push([g.label,g.date,g.rosterName,g.opponent,e.period,e.clock,e.team,e.player,e.type,e.points,e.related||e.assistPlayer||'',e.detail,e.tag,e.notes])));
  download("season_play_by_play.csv",csv(rows));}
-function seasonBox(){persist();let rows=[["Game","Date","Opponent","Player","PTS","OREB","DREB","REB","AST","STL","BLK","TO","PF","FGM","FGA","3PM","3PA","FTM","FTA","FG%","3P%","FT%","eFG%","TS%","Game Score"]];
- visibleGames().forEach(g=>{const box=calculateStats(g.events,g.roster||roster,g.boxOverrides||{});Object.values(box.b).filter(p=>gamePlayerActive(g,p.name)).forEach(p=>rows.push([g.label,g.date,g.opponent,p.name,p.pts,p.oreb,p.dreb,p.reb,p.ast,p.stl,p.blk,p.to,p.pf,p.fgm,p.fga,p.tpm,p.tpa,p.ftm,p.fta,p.fga?p.fgm/p.fga:'',p.tpa?p.tpm/p.tpa:'',p.fta?p.ftm/p.fta:'',p.efg,p.ts,p.gameScore]));});download("season_game_box_scores.csv",csv(rows));}
+function seasonBox(){
+ persist();const rows=[["Game","Date","Opponent","Player","PTS","OREB","DREB","REB","AST","STL","BLK","TO","PF","FGM","FGA","3PM","3PA","FTM","FTA","FG%","3P%","FT%","eFG%","TS%","Game Score"]];
+ visibleGames().forEach(g=>{const b=calculateStats(g.events,g.roster||roster,g.boxOverrides||{}).b,players=Object.values(b).filter(p=>gamePlayerActive(g,p.name));
+  const line=p=>[g.label,g.date,g.opponent,p.name,p.pts,p.oreb,p.dreb,p.reb,p.ast,p.stl,p.blk,p.to,p.pf,p.fgm,p.fga,p.tpm,p.tpa,p.ftm,p.fta,p.fga?p.fgm/p.fga:"",p.tpa?p.tpm/p.tpa:"",p.fta?p.ftm/p.fta:"",p.fga?(p.fgm+.5*p.tpm)/p.fga:"",(p.fga+.44*p.fta)?p.pts/(2*(p.fga+.44*p.fta)):"",p.gameScore??""];
+  players.forEach(p=>rows.push(line(p)));rows.push(line({...teamFromPlayers(players),name:"TEAM TOTALS",gameScore:""}));
+ });
+ download("season_game_box_scores.csv",csv(rows));
+}
 function seasonTotalsCsv(){
- persist();const d=computeSeason();
- const headers=["Player","GP","PTS","PPG","REB","RPG","AST","APG","STL","BLK","TO","FGM","FGA","FG%","3PM","3PA","3P%","FTM","FTA","FT%","eFG%","TS%","Game Score","Plus/Minus (covered)","Raw On/Off Swing","Live USG% estimate"];
- const rows=d.players.map(p=>[p.name,p.gp,p.pts,p.gp?p.pts/p.gp:0,p.reb,p.gp?p.reb/p.gp:0,p.ast,p.gp?p.ast/p.gp:0,p.stl,p.blk,p.to,p.fgm,p.fga,p.fga?p.fgm/p.fga:'',p.tpm,p.tpa,p.tpa?p.tpm/p.tpa:'',p.ftm,p.fta,p.fta?p.ftm/p.fta:'',p.fga?(p.fgm+.5*p.tpm)/p.fga:'',(p.fga+.44*p.fta)?p.pts/(2*(p.fga+.44*p.fta)):'',p.gameScore,p.pmSeen?p.pm:'',p.pmSeen&&p.offSeen?p.pm-p.offNet:'',p.usageOpps?100*p.usageUsed/p.usageOpps:'']);
- download('season_player_totals.csv',csv([headers,...rows]));
+ persist();const d=computeSeason(),t=teamFromPlayers(d.players);
+ const headers=["Player","GP","PTS","PPG","REB","RPG","AST","APG","STL","BLK","TO","FGM","FGA","FG%","3PM","3PA","3P%","FTM","FTA","FT%","eFG%","TS%","Game Score"];
+ const line=p=>[p.name,p.gp,p.pts,p.gp?p.pts/p.gp:0,p.reb,p.gp?p.reb/p.gp:0,p.ast,p.gp?p.ast/p.gp:0,p.stl,p.blk,p.to,p.fgm,p.fga,p.fga?p.fgm/p.fga:"",p.tpm,p.tpa,p.tpa?p.tpm/p.tpa:"",p.ftm,p.fta,p.fta?p.ftm/p.fta:"",p.fga?(p.fgm+.5*p.tpm)/p.fga:"",(p.fga+.44*p.fta)?p.pts/(2*(p.fga+.44*p.fta)):"",p.gameScore??""];
+ download("season_player_totals.csv",csv([headers,...d.players.map(line),line({...t,name:"TEAM TOTALS",gp:d.games.length,gameScore:""})]));
 }
 function switchView(view){const target=document.querySelector(`nav button[data-view="${view}"]`);if(target)target.click();}
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===b.dataset.view));render()}));
@@ -924,7 +929,7 @@ $("refreshHeritageRoster").addEventListener("click",()=>{
  setupForm();render();
  $("rosterProfileStatus").textContent=activeRosterName==="Heritage Hall"?"Heritage Hall updated: 29 players, including the new additions. Current game data preserved.":"Saved Heritage Hall roster updated; your active roster and game were not changed.";
 });
-$("rosterCsv").addEventListener("click",()=>download("roster.csv",csv([["Name","Jersey","Position","Grade","Height","Weight (lb)","Minutes","Starter"],...roster.map(r=>[r[0],r[1],r[2],r[3],r[6]||"",r[7]??"",r[4],r[5]])])));
+$("rosterCsv").addEventListener("click",()=>download("roster.csv",csv([["Name","Jersey","Position","Grade","Height","Weight (lb)"],...roster.map(r=>[r[0],r[1],r[2],r[3],r[6]||"",r[7]??""])])));
 $("eventsCsv").addEventListener("click",exportEvents);$("boxCsv").addEventListener("click",exportBox);$("coachCsv").addEventListener("click",()=>download("coach_report.csv",csv([["Period","Clock","Player","Event","Related","Detail","Tag","Notes"],...events.filter(e=>["Missed Open Pass","Kill","Gap","Tag","Deflection","Charge Taken"].includes(e.type)).map(e=>[e.period,e.clock,e.player,e.type,e.related,e.detail,e.tag,e.notes])])));
 $("backupBtn").addEventListener("click",backup);$("jsonBackup").addEventListener("click",backup);$("restoreBtn").addEventListener("click",()=>$("restoreFile").click());
 $('restoreFile').addEventListener('change',async e=>{
@@ -1062,7 +1067,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&tapMode)tapClose()}
 $("tapSetFive").addEventListener("click",()=>tapShowDialog("lineup"));
 $("tapOpenLog").addEventListener("click",tapOpenLog);
 $("tapUndo").addEventListener("click",()=>{if(!events.length)return;tapRemoveEvent(events.length-1);$("tapStatus").textContent="↶ Last play removed"});
-$("tapLegacy").addEventListener("click",()=>{const open=$("live").classList.toggle("show-advanced");$("tapLegacy").textContent=open?"Hide advanced":"Advanced options";});
+$("tapLegacy").addEventListener("click",()=>{const open=$("live").classList.toggle("show-advanced");$("tapLegacy").textContent=open?"Hide extra plays":"More play types";});
 $("tapAddAssist").addEventListener("click",()=>tapShowDialog("assist"));
 $("tapNoAssist").addEventListener("click",()=>{tapAssistFor=null;tapRefresh()});
 $("tapLogSearch").addEventListener("input",tapRefresh);
@@ -1344,6 +1349,35 @@ $('gameLabel').addEventListener('input',()=>{persist();});
 $('resultNote').addEventListener('input',()=>{persist();});
 
 // Extend original render without replacing its box score, lineup, backup or roster features.
+function teamFromPlayers(players){
+ const keys=["pts","oreb","dreb","reb","ast","stl","blk","to","pf","fgm","fga","tpm","tpa","ftm","fta"];
+ const out=Object.fromEntries(keys.map(k=>[k,0]));
+ for(const p of players)for(const k of keys)out[k]+=Number(p[k])||0;
+ return out;
+}
+renderAdvanced=function(){
+ const c=calc(),players=roster.map(r=>c.b[r[0]]).filter(Boolean),team=teamFromPlayers(players);
+ const pct=(n,d)=>d?(100*n/d).toFixed(1)+"%":"—";
+ const vals=p=>[p.name,p.pts,p.oreb,p.dreb,p.reb,p.ast,p.stl,p.blk,p.to,p.pf,p.fgm+"/"+p.fga,p.tpm+"/"+p.tpa,p.ftm+"/"+p.fta,pct(p.fgm+0.5*p.tpm,p.fga),pct(p.pts,2*(p.fga+0.44*p.fta)),p.gameScore==null?"—":p.gameScore.toFixed(1)];
+ const cells=(arr)=>"<tr>"+arr.map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>";
+ $("boxRows").innerHTML=players.map(p=>{const row=cells(vals(p));return row.replace("</tr>","<td><button class=\"small secondary edit-stat-btn\" data-edit-box=\""+esc(p.name)+"\">Edit</button></td></tr>");}).join("");
+ $("boxTeamTotalRow").innerHTML=cells([...vals({...team,name:"TEAM TOTALS",gameScore:null}),"—"]);
+ const cards=[["Points",team.pts],["Rebounds",team.reb],["Off. rebounds",team.oreb],["Def. rebounds",team.dreb],["Assists",team.ast],["Steals",team.stl],["Blocks",team.blk],["Turnovers",team.to],["Fouls",team.pf],["FG",team.fgm+"/"+team.fga],["FG%",pct(team.fgm,team.fga)],["3PT",team.tpm+"/"+team.tpa],["3PT%",pct(team.tpm,team.tpa)],["FT",team.ftm+"/"+team.fta],["FT%",pct(team.ftm,team.fta)],["eFG%",pct(team.fgm+.5*team.tpm,team.fga)],["TS%",pct(team.pts,2*(team.fga+.44*team.fta))]];
+ $("teamSummary").innerHTML=cards.map(c=>"<div class=\"metric\"><span>"+c[0]+"</span><strong>"+c[1]+"</strong></div>").join("");
+};
+const originalSeasonCenter=renderSeasonCenter;
+renderSeasonCenter=function(){
+ originalSeasonCenter();
+ const d=computeSeason(),t=teamFromPlayers(d.players),n=d.games.length;
+ for(const row of $("seasonPlayerRows").rows){for(let i=0;i<3;i++){if(row.cells.length>20)row.deleteCell(row.cells.length-1);}}
+ const pct=(v,den)=>den?(100*v/den).toFixed(1)+"%":"—";
+ const cells=["TEAM TOTALS",n,t.pts,n?(t.pts/n).toFixed(1):"—",t.reb,n?(t.reb/n).toFixed(1):"—",t.ast,n?(t.ast/n).toFixed(1):"—",t.stl,t.blk,t.to,t.fgm+"/"+t.fga,pct(t.fgm,t.fga),t.tpm+"/"+t.tpa,pct(t.tpm,t.tpa),t.ftm+"/"+t.fta,pct(t.ftm,t.fta),pct(t.fgm+.5*t.tpm,t.fga),pct(t.pts,2*(t.fga+.44*t.fta)),"—"];
+ $("seasonTeamTotalRow").innerHTML="<tr>"+cells.map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr>";
+ const k=$("seasonSummary").querySelectorAll(".season-kpi strong");
+ if(k[2])k[2].textContent=t.pts;
+ if(k[3])k[3].textContent=n?(t.pts/n).toFixed(1):"—";
+};
+
 const originalRender=render;
 render=function(){originalRender();tapRefresh();renderAdvanced();renderSeasonCenter();};
 
