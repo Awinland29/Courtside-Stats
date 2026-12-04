@@ -41,7 +41,51 @@
 .coach-count{border:1px solid #e5eaf0;background:#f8fafc;border-radius:11px;padding:10px;text-align:center}.coach-count strong{display:block;font-size:23px;color:#183653}.coach-count span{font-size:10px;color:#667e95;font-weight:750}
 .coach-sync{font-size:12px;font-weight:750;color:#568260}.coach-sync.bad{color:#be5147}
 body.collab-coach header .row:not(.brand),body.collab-coach .game-actions{display:none!important}
-body.collab-coach nav button:not([data-view="collabCoachView"]){display:none!important}
+body.collab-coach nav button:not([data-coach-nav]){display:none!important}
 body.collab-coach #collabLaunch{display:none}
 @media(max-width:780px){.coach-layout{grid-template-columns:1fr}.coach-action-grid{grid-template-columns:repeat(2,1fr)}.coach-player-grid{grid-template-columns:repeat(2,1fr)}.coach-main,.coach-side{padding:15px}.coach-hero{padding:20px}}
 @media(max-width:600px){header .row{gap:7px}#collabLaunch{padding:8px 10px;font-size:11px}#collabBadge{font-size:9px}.collab-modal{padding:19px}}
+
+/* Read-only full-stat dashboard for the coach operator. */
+.coach-watch{max-width:1250px;margin:0 auto 40px;gap:16px!important}
+.coach-watch [hidden]{display:none!important}
+.coach-watch-hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;border-radius:18px;padding:26px 30px;background:linear-gradient(115deg,#0b253e,#17446b);color:#f6f8fb;box-shadow:0 12px 30px #17304920}
+.coach-watch-hero h2{font-size:26px;color:#fff;margin:5px 0 6px}
+.coach-watch-hero small{letter-spacing:.16em;font-size:10px;font-weight:900;color:#edc56a}
+.coach-watch-hero p{margin:0;color:#b9ccdd;font-size:13px}
+.coach-watch-score{font-weight:950;font-size:38px;letter-spacing:-.04em;color:#efc86c;font-variant-numeric:tabular-nums}
+.coach-watch-banner{background:#f7f9fc;border:1px solid #dce6ee;border-radius:12px;padding:12px 17px;font-size:13px;color:#36526f;line-height:1.5}
+.coach-watch-banner strong{font-size:11px;text-transform:uppercase;letter-spacing:.06em;display:inline-block;background:#e8eef6;padding:5px 8px;border-radius:7px;color:#16365a;margin-right:7px}
+.coach-watch-tabs{display:flex;flex-wrap:wrap;gap:7px;border-bottom:1px solid #d9e4ed;padding-bottom:8px}
+.coach-watch-tabs button{border:1px solid #d3dfeb;background:#fff;color:#193a59;font-size:13px;font-weight:800;border-radius:9px;padding:11px 15px;cursor:pointer}
+.coach-watch-tabs button.active{background:#123654;color:#f9d285;border-color:#123654}
+.coach-watch-panel{min-width:0;background:#fff;border:1px solid #dce5ee;border-radius:16px;padding:20px;box-shadow:0 5px 22px #18385612}
+.coach-watch-heading{display:flex;justify-content:space-between;gap:15px;align-items:center;flex-wrap:wrap;margin-bottom:15px}
+.coach-watch-heading h2{margin:0;font-size:19px;color:#183552}
+.coach-watch-heading h3{margin:0;font-size:16px;color:#183552}
+.coach-watch-heading label{font-weight:800;font-size:11px;color:#526c85}
+.coach-watch-heading select{min-width:210px;max-width:300px;background:#f7f9fd;padding:8px;border:1px solid #ced8e5;border-radius:7px}
+.coach-watch-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:12px 0 20px}
+.coach-watch-metric{background:#f6f8fb;border:1px solid #e1e8ee;border-radius:13px;min-height:89px;padding:12px 13px;display:flex;flex-direction:column;justify-content:center}
+.coach-watch-metric span{font-size:11px;color:#627b92;font-weight:800}
+.coach-watch-metric strong{font-size:23px;color:#133350;margin-top:4px;font-variant-numeric:tabular-nums}
+.coach-watch-metric small{color:#8393a4;font-size:10px;margin-top:4px}
+.coach-watch-table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.coach-watch-table th{position:sticky;top:0;background:#f3f6fa;color:#385571;text-align:left;font-size:10px;white-space:nowrap;padding:11px 8px;border-bottom:1px solid #ccdce8}
+.coach-watch-table td{padding:10px 8px;border-bottom:1px solid #e5ebf0;white-space:nowrap;color:#173b58}
+.coach-watch-table tr:nth-child(even){background:#fbfcfe}
+.coach-watch-table .coach-watch-total td{background:#fff2ce;border-top:2px solid #cbad59;color:#18324d;font-weight:900}
+.coach-watch-table td:first-child,.coach-watch-table th:first-child{position:sticky;left:0;z-index:1;background:inherit;min-width:130px}
+.coach-watch-table th:first-child{z-index:2;background:#f3f6fa}
+.coach-watch-note{font-size:12px;line-height:1.6;color:#60778d;margin:14px 0 0}
+.coach-watch-game{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;padding:12px 0;border-bottom:1px solid #e4ebf3}
+.coach-watch-game b{font-size:14px;color:#123652;display:block}
+.coach-watch-game small{display:block;color:#7c8ca1;font-size:11px;margin-top:3px}
+.coach-watch-game strong{font-size:17px;color:#102e4d}
+.coach-watch-game button{border:1px solid #d5dfe9;background:#f6f8fb;color:#183b5e;border-radius:8px;padding:9px 12px;font-size:12px;font-weight:850;cursor:pointer}
+@media(max-width:720px){
+ .coach-watch-hero{padding:18px}.coach-watch-hero h2{font-size:20px}.coach-watch-score{font-size:30px}
+ .coach-watch-panel{padding:13px}.coach-watch-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .coach-watch-tabs button{flex:1;font-size:11px;padding:10px 7px}
+ .coach-watch-heading select{min-width:170px;width:100%}
+}
