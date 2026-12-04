@@ -1,0 +1,198 @@
+/* Courtside Live Collab - separate box-score snapshots and atomic coach events. */
+(() => {
+'use strict';
+const $c = id => document.getElementById(id);
+const deep = o => JSON.parse(JSON.stringify(o));
+const sessionKey = 'courtsideSharedSessionV8';
+const basePersist = persist;
+const baseRender = render;
+let shared = null, applying = false, dirty = false, busy = false, uploadTimer = null;
+let version = -1, coachEvents = {}, selectedCoachType = '', queue = [], stream = null, lastFetchAt = 0, hydrated = false, lastSignature = ''; 
+const fields = ['ourName','oppName','date','period','clock'];
+const labels = ['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other'];
+const countLabels = [['Missed Open Pass','Missed pass'],['Kill','Kills'],['Gap','Gaps'],['Tag','Tags'],['Deflection','Deflections'],['Charge Taken','Charges']];
+const holder = document.querySelector('header .row');
+const badge = document.createElement('div');badge.id='collabBadge';badge.textContent='Offline · Local only';
+const launch = document.createElement('button');launch.id='collabLaunch';launch.textContent='↗ Share live';
+if(holder){holder.prepend(launch);holder.prepend(badge);}
+const panel = document.createElement('div');panel.className='collab-overlay';panel.id='collabOverlay';panel.hidden=true;
+panel.innerHTML=`<div class="collab-modal" role="dialog" aria-modal="true" aria-label="Live collaboration"><button class="collab-close" id="collabClose">✕</button><h2>Two-person game tracking</h2><p>Track the same game on two devices. You record <b>box-score stats</b> while another student records <b>coach stats</b>. Each person has their own live view.</p><div id="collabModalBody"></div></div>`;
+document.body.append(panel);
+const coachNav=document.createElement('button');coachNav.setAttribute('data-view','collabCoachView');coachNav.textContent='◎ Coach Live';coachNav.style.display='none';document.querySelector('nav')?.append(coachNav);
+// Existing nav handlers were installed earlier. Register only the new nav button.
+coachNav.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===coachNav));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='collabCoachView'));refreshCoach();});
+const coachView=document.createElement('section');coachView.id='collabCoachView';coachView.className='view';
+coachView.innerHTML=`<div class="coach-hero"><div><div style="font-size:10px;letter-spacing:.18em;color:#edcd83;font-weight:900">HERITAGE HALL · LIVE COACH TRACKING</div><h2 id="collabMatch">Waiting for game…</h2><p id="collabPeriod">Waiting for scoreboard sync</p></div><div class="coach-score" id="collabScore">0 – 0</div></div><div class="coach-layout"><div class="coach-main"><h2 class="coach-title">What happened?</h2><div class="coach-sub">Tap the type, then the player. No box-score entry required.</div><div class="coach-action-grid" id="collabActions"></div><div class="coach-pick" id="collabPicker" hidden><h3 id="collabPickLabel">Choose a player</h3><input id="collabSearch" type="search" placeholder="Search player or jersey"><div class="coach-player-grid" id="collabPlayers"></div></div><div class="coach-actionbar"><span class="coach-sync" id="collabStatus">Connected</span><button id="collabDownload">Download coach CSV</button></div></div><div class="coach-side"><h2 class="coach-title">Coach report</h2><div class="coach-sub">Current game's coaching notes · live</div><div class="coach-totals" id="collabTotals"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px"><h3 style="font-size:15px;margin:0">Recent tags</h3><button id="collabUndo" style="background:#f7e3de;color:#a63d35;border:0;border-radius:8px;padding:9px;font-weight:850;cursor:pointer">Undo latest</button></div><div id="collabEventList" class="coach-list"></div></div></div>`;
+document.querySelector('main').append(coachView);
+const coachDetails=document.createElement('details');coachDetails.className='card';coachDetails.style.marginTop='14px';coachDetails.innerHTML='<summary>Season coach stats</summary><div id="collabSeasonCoachOperator" style="margin-top:12px"></div>';coachView.append(coachDetails);
+const legacyCoachSection=$c('coach');if(legacyCoachSection){const wrapper=document.createElement('div');wrapper.className='card';wrapper.id='collabSeasonCoachBox';wrapper.style.marginTop='16px';legacyCoachSection.append(wrapper);}
+document.body.addEventListener('click',e=>{if(e.target.closest('.collabExportSeason'))seasonCoachExport();});
+$c('collabActions').innerHTML=labels.map((a,i)=>`<button data-coach-type="${a}" type="button">${a}<span>${i<4?'Coach tag':'Optional'}</span></button>`).join('');
+function showModal(){panel.hidden=false;renderModal();}
+function closeModal(){panel.hidden=true;}
+function status(msg,offline=false){badge.classList.add('show');badge.classList.toggle('offline',offline);badge.textContent=msg;const s=$c('collabStatus');if(s){s.textContent=msg;s.classList.toggle('bad',offline);}}
+function boxSnapshot(){
+ basePersist();
+ return {events:deep(events),lineups:deep(lineups),boxOverrides:deep(boxOverrides),activeGameId,activeGameStatus,finalScoreOverride:deep(finalScoreOverride),roster:deep(roster),rosterProfiles:deep(rosterProfiles),activeRosterName,season:deep(season),setup:setupSnapshot(),gameLabel:$c('gameLabel').value,resultNote:$c('resultNote').value};
+}
+function queueFileKey(){return 'courtsideCoachPending:'+shared?.room;}
+function boxPendingKey(){return 'courtsideBoxPending:'+shared?.room;}
+function normalizedSnapshot(){const b=boxSnapshot();const stable=deep(b);for(const g of stable.season||[])delete g.updatedAt;return {b,signature:JSON.stringify(stable)};}
+function enqueueUpload(){if(!shared||shared.role!=='box'||applying)return;const {b,signature}=normalizedSnapshot();if(signature===lastSignature)return;lastSignature=signature;dirty=true;localStorage.setItem(boxPendingKey(),JSON.stringify(b));clearTimeout(uploadTimer);uploadTimer=setTimeout(sendBox,220);}
+async function request(endpoint,{method='GET',body=null}={}){
+ if(!shared)throw new Error('No shared game selected');
+ const r=await fetch('/api/rooms/'+shared.room+endpoint,{method,headers:{'Authorization':'Bearer '+shared.key,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+ const json=await r.json().catch(()=>({}));if(!r.ok)throw new Error(json.error||'Connection failed');return json;
+}
+async function sendBox(){
+ if(!shared||shared.role!=='box'||applying||busy||!dirty||!hydrated)return;
+ busy=true;dirty=false;const snap=boxSnapshot();
+ try{await request('/box',{method:'PUT',body:{box:snap}});if(!dirty)localStorage.removeItem(boxPendingKey());status('● Live sync · Box score');}
+ catch(e){dirty=true;status('● Offline · box score pending',true);}
+ finally{busy=false;if(dirty){clearTimeout(uploadTimer);uploadTimer=setTimeout(sendBox,1600);}}
+}
+function applyRemote(data){
+ if(!data||!data.box)return;
+ if(shared?.role==='box'&&hydrated)return; // Only hydrate from the server once; avoid overwriting unsent local edits.
+ const d=data.box;applying=true;
+ try{
+   events=deep(d.events||[]);lineups=deep(d.lineups||[]);boxOverrides=deep(d.boxOverrides||{});
+   season=deep(d.season||[]);activeGameId=d.activeGameId||activeGameId;
+   activeGameStatus=d.activeGameStatus||'In progress';finalScoreOverride=deep(d.finalScoreOverride||{our:null,opp:null});
+   roster=deep(d.roster||initialRoster);rosterProfiles=deep(d.rosterProfiles||{'Heritage Hall':roster});activeRosterName=d.activeRosterName||'Heritage Hall';
+   const s=d.setup||{};for(const id of fields)if(s[id]!=null && $c(id))$c(id).value=s[id];
+   $c('gameLabel').value=d.gameLabel||'';$c('resultNote').value=d.resultNote||'';
+   $c('finalOurScore').value=finalScoreOverride.our??'';$c('finalOppScore').value=finalScoreOverride.opp??'';
+   setupForm();baseRender();basePersist();
+ }finally{applying=false;hydrated=true;if(shared?.role==='box')lastSignature=normalizedSnapshot().signature;}
+}
+async function fetchState(force=false){
+ if(!shared)return;
+ // Coalesce overlapping SSE/poll requests.
+ if(!force&&Date.now()-lastFetchAt<400)return;
+ lastFetchAt=Date.now();
+ try{
+   const data=await request('/state');
+   if(force||data.revision!==version){version=data.revision;coachEvents=data.coach||{};if(shared.role==='box'&&!hydrated&&localStorage.getItem(boxPendingKey())){hydrated=true;dirty=true;sendBox();}else applyRemote(data);refreshCoach();}
+   status('● Live sync · '+(shared.role==='box'?'Box score':'Coach stats')+(queue.length&&shared.role==='coach'?' · '+queue.length+' pending':''));
+   if(shared.role==='coach'&&queue.length)flushQueue();
+ }catch(e){status('● Disconnected · Reconnecting',true);}
+}
+function startStream(){if(stream)stream.close();if(!shared)return;
+ const u=`/api/rooms/${shared.room}/stream?key=${encodeURIComponent(shared.key)}`;
+ try{stream=new EventSource(u);stream.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.revision!==version)fetchState(true);}catch{}};stream.onerror=()=>status('● Reconnecting…',true);}catch{stream=null;}
+}
+function activate(s){
+ shared=s;hydrated=false;version=-1;lastSignature='';localStorage.setItem(sessionKey,JSON.stringify(s));badge.classList.add('show');
+ if(s.role==='coach'){
+  document.body.classList.add('collab-coach');coachNav.style.display='block';coachNav.click();
+ }else{
+  document.body.classList.remove('collab-coach');coachNav.style.display='none';switchView('live');
+ }
+ status('● Connecting…');
+ try{queue=JSON.parse(localStorage.getItem(queueFileKey())||'[]');}catch{queue=[];}
+ startStream();fetchState(true);renderModal();
+}
+function persistOverride(){basePersist();enqueueUpload();}
+persist=persistOverride;
+render=function(){baseRender();refreshCoach();};
+async function createRoom(){
+ const b=$c('collabCreate');if(b){b.disabled=true;b.textContent='Creating…';}
+ try{
+  const ownerCode=($c('collabOwnerCode')?.value||'').trim();const r=await fetch('/api/rooms',{method:'POST',headers:{'Content-Type':'application/json',...(ownerCode?{'X-Admin-Setup-Key':ownerCode}:{})},body:JSON.stringify({box:boxSnapshot()})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'Cannot create shared game');
+  activate({room:d.room,key:d.boxKey,coachKey:d.coachKey,role:'box'});
+ }catch(e){$c('collabModalBody').innerHTML=`<p class="collab-err">${esc(e.message)}. Open the tracker through its running server address, not as a file.</p><button id="collabRetry">Try again</button>`;$c('collabRetry').onclick=renderModal;}
+}
+function coachInvite(){if(!shared?.coachKey)return '';return location.origin+location.pathname+'?room='+shared.room+'&role=coach&key='+encodeURIComponent(shared.coachKey);}
+function boxInvite(){if(!shared)return '';return location.origin+location.pathname+'?room='+shared.room+'&role=box&key='+encodeURIComponent(shared.key);}
+async function copy(text){try{await navigator.clipboard.writeText(text);return true;}catch{const a=document.createElement('textarea');a.value=text;document.body.append(a);a.select();document.execCommand('copy');a.remove();return true;}}
+function renderModal(){const body=$c('collabModalBody');if(!body)return;
+ if(!shared){body.innerHTML=`<div class="collab-form"><h3>Start a shared game</h3><p>Bring your existing roster, saved games, and season stats into the shared session. Your partner gets a dedicated coach-stats link.</p><input type="password" id="collabOwnerCode" placeholder="Owner setup code (online hosting)" autocomplete="off"><button id="collabCreate" class="gold">Start live session</button><p class="collab-muted">Both devices must access this app from the same running online server. A downloaded HTML file cannot sync by itself.</p></div>`;$c('collabCreate').onclick=createRoom;return;}
+ body.innerHTML=`<div class="collab-roleline">● Session connected · ${shared.role==='box'?'You: Box score':'You: Coach stats'}</div><div class="collab-form"><h3>Coach stats link</h3><p>Send this private invitation to the student tracking kills, gaps, tags, and missed open passes.</p><input id="collabCoachUrl" readonly value="${esc(shared.role==='box'?coachInvite():'This device is the coach view')}"><button id="collabCopyCoach" ${shared.role==='coach'?'disabled':''}>Copy coach link</button></div>${shared.role==='box'?`<div class="collab-form"><h3>Resume link for box-score operator</h3><input id="collabBoxUrl" readonly value="${esc(boxInvite())}"><button id="collabCopyBox">Copy box-score link</button></div>`:''}<div class="collab-form"><h3>Safety backup</h3><p>Download the room's full box-score and coaching data. Keep this file in case your hosting provider loses its storage.</p><button id="collabBackup">Download shared backup</button></div>${['localhost','127.0.0.1'].includes(location.hostname)?'<p class="collab-err">This link says localhost, which only works on your own device. To share on the same Wi-Fi, open this app using the computer LAN address (such as http://192.168.x.x:3000) before copying. For different networks, deploy the server online.</p>':''}<p class="collab-muted">Treat invite links like passwords. To reconnect, open the same link. Both views use the same saved game.</p>`;
+ $c('collabCopyCoach')?.addEventListener('click',()=>copy(coachInvite()).then(()=>{$c('collabCopyCoach').textContent='Copied!';}));
+ $c('collabCopyBox')?.addEventListener('click',()=>copy(boxInvite()).then(()=>{$c('collabCopyBox').textContent='Copied!';}));
+ $c('collabBackup')?.addEventListener('click',async()=>{try{const d=await request('/state');download('courtside_shared_backup_'+shared.room+'.json',JSON.stringify({exportedAt:new Date().toISOString(),box:d.box,coach:d.coach},null,2),'application/json');}catch(e){alert(e.message);}});
+}
+function renderCoachBoxReport(){
+ const list=coachEvents[activeGameId]||[];
+ const localTags=events.filter(e=>countLabels.some(x=>x[0]===e.type));
+ const all=[...localTags,...list];
+ const metricTargets=[['Missed Open Pass','missedPasses'],['Kill','kills'],['Gap','gaps'],['Tag','tagsCount'],['Deflection','deflections'],['Charge Taken','charges']];
+ for(const [type,id] of metricTargets){const el=$c(id);if(el)el.textContent=all.filter(e=>e.type===type).length;}
+ const t=$c('coachRows');if(t)t.innerHTML=all.map(e=>`<tr><td>${esc(e.period)}</td><td>${esc(e.clock)}</td><td>${esc(e.player)}</td><td>${esc(e.type)}</td><td>${esc(e.related||'—')}</td><td>${esc(e.detail||e.notes||'')}</td></tr>`).join('')||'<tr><td colspan="6">No coach tags yet.</td></tr>';
+}
+function currentEvents(){const byId=new Map();for(const e of (coachEvents[activeGameId]||[]))byId.set(e.id,e);for(const q of queue)if(q.type==='add'&&q.event.gameId===activeGameId)byId.set(q.event.id,q.event);return [...byId.values()].sort((a,b)=>a.ts-b.ts);}
+function seasonCoachEvents(){
+ const gameIds=new Set(season.filter(g=>g.rosterName===activeRosterName).map(g=>g.id));gameIds.add(activeGameId);
+ const combined=[];
+ for(const id of gameIds){
+  const game=season.find(g=>g.id===id);
+  const label=game?.label||($c('ourName').value+' vs '+($c('oppName').value||'Opponent'));
+  for(const e of coachEvents[id]||[])combined.push({...e,gameLabel:label});
+  const legacy=(id===activeGameId?events:(game?.events||[])).filter(e=>countLabels.some(([t])=>t===e.type));
+  for(const e of legacy)combined.push({...e,gameLabel:label});
+ }
+ return combined;
+}
+function seasonCoachExport(){const list=seasonCoachEvents();download('season_coach_stats.csv',csv([['Game','Date','Period','Clock','Player','Stat','Notes'],...list.map(e=>[e.gameLabel,e.date,e.period,e.clock,e.player,e.type,e.notes])]))}
+function renderCoachSeason(){
+ const all=seasonCoachEvents();const players=[...new Set(all.map(e=>e.player||'Team'))].sort();
+ const table=players.map(p=>`<tr><td>${esc(p)}</td>${countLabels.map(([t])=>`<td>${all.filter(e=>e.player===p&&e.type===t).length}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="7">No coach events for this season yet.</td></tr>';
+ for(const root of [$c('collabSeasonCoachBox'),$c('collabSeasonCoachOperator')])if(root)root.innerHTML=`<div class="collab-season-heading"><b>Season coach stats</b><span>${all.length} tags recorded</span></div><div class="tablewrap"><table><thead><tr><th>Player</th>${countLabels.map(([t,l])=>`<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${table}</tbody></table></div><button type="button" class="secondary collabExportSeason" style="margin-top:12px">Export coach season CSV</button>`;
+}
+
+function refreshCoach(){renderCoachBoxReport();if(!shared)return;renderCoachSeason();
+ const team=$c('ourName')?.value||activeRosterName,opp=$c('oppName')?.value||'Opponent';
+ $c('collabMatch').textContent=team+' vs '+opp;
+ $c('collabPeriod').textContent=`Period ${$c('period').value} · ${$c('clock').value||'No clock set'} · ${$c('date').value||''}`;
+ const score=calcScore();$c('collabScore').innerHTML=`${score.our} <span>–</span> ${score.opp}`;
+ const list=currentEvents();
+ $c('collabTotals').innerHTML=countLabels.map(([type,label])=>`<div class="coach-count"><strong>${list.filter(e=>e.type===type).length}</strong><span>${esc(label)}</span></div>`).join('');
+ $c('collabEventList').innerHTML=list.length?list.slice(-35).reverse().map(e=>`<div class="coach-event"><div><b>${esc(e.type)} · ${esc(e.player||'Team')}</b><small>Q${esc(e.period)} ${esc(e.clock||'')} ${esc(e.notes||'')}</small></div><button data-coach-delete="${esc(e.id)}" aria-label="Undo coach event">✕</button></div>`).join(''):'<p class="collab-muted">No coaching events recorded yet.</p>';
+}
+function renderPicker(){
+ const q=$c('collabSearch').value.trim().toLowerCase();
+ $c('collabPlayers').innerHTML=`<button class="coach-team-button" data-coach-player="Team" type="button">Team / no player</button>`+
+ roster.filter(r=>(r[0]+' '+r[1]).toLowerCase().includes(q)).map(r=>`<button data-coach-player="${esc(r[0])}" type="button">#${esc(r[1])} ${esc(r[0])}</button>`).join('');
+}
+function selectType(type){selectedCoachType=type;$c('collabPicker').hidden=false;$c('collabPickLabel').textContent=type+' · select player';
+ document.querySelectorAll('[data-coach-type]').forEach(b=>b.classList.toggle('active',b.dataset.coachType===type));
+ $c('collabSearch').value='';renderPicker();}
+function addCoach(player){
+ if(!shared||shared.role!=='coach'){alert('Open the coach invite link to record coach stats.');return;}
+ const ev={id:'coach-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random()),gameId:activeGameId,ts:Date.now(),date:$c('date').value,period:$c('period').value,clock:$c('clock').value,player,type:selectedCoachType,related:'',detail:'',notes:''};
+ queue.push({type:'add',event:ev});localStorage.setItem(queueFileKey(),JSON.stringify(queue));
+ $c('collabPicker').hidden=true;selectedCoachType='';document.querySelectorAll('[data-coach-type]').forEach(b=>b.classList.remove('active'));
+ refreshCoach();flushQueue();
+}
+let sending=false;
+async function flushQueue(){if(sending||!shared||shared.role!=='coach'||!queue.length)return;
+ sending=true;
+ while(queue.length){const op=queue[0];try{
+  if(op.type==='add')await request('/coach',{method:'POST',body:{event:op.event}});
+  else if(op.type==='delete')await request('/coach-event/'+encodeURIComponent(op.id),{method:'DELETE',body:{gameId:op.gameId}});
+  queue.shift();localStorage.setItem(queueFileKey(),JSON.stringify(queue));status('● Live sync · Coach stats');
+ }catch(e){status('● Offline · '+queue.length+' coach events pending',true);break;}}
+ sending=false;fetchState(true);
+}
+function deleteCoach(id){const pendingIdx=queue.findIndex(q=>q.type==='add'&&q.event.id===id);
+ if(pendingIdx>=0){queue.splice(pendingIdx,1);localStorage.setItem(queueFileKey(),JSON.stringify(queue));refreshCoach();return;}
+ queue.push({type:'delete',id,gameId:activeGameId});localStorage.setItem(queueFileKey(),JSON.stringify(queue));
+ coachEvents[activeGameId]=(coachEvents[activeGameId]||[]).filter(e=>e.id!==id);refreshCoach();flushQueue();
+}
+$c('coachCsv')?.addEventListener('click',e=>{if(!shared)return;e.stopImmediatePropagation();download('coach_current_game.csv',csv([['Period','Clock','Player','Stat','Detail','Notes'],...currentEvents().map(e=>[e.period,e.clock,e.player,e.type,e.detail,e.notes])]));},true);
+launch.onclick=showModal;$c('collabClose').onclick=closeModal;panel.addEventListener('click',e=>{if(e.target===panel)closeModal();});
+$c('collabActions').addEventListener('click',e=>{const b=e.target.closest('[data-coach-type]');if(b)selectType(b.dataset.coachType);});
+$c('collabPlayers').addEventListener('click',e=>{const b=e.target.closest('[data-coach-player]');if(b)addCoach(b.dataset.coachPlayer);});
+$c('collabSearch').addEventListener('input',renderPicker);
+$c('collabEventList').addEventListener('click',e=>{const b=e.target.closest('[data-coach-delete]');if(b)deleteCoach(b.dataset.coachDelete);});
+$c('collabUndo').onclick=()=>{const e=currentEvents().at(-1);if(e)deleteCoach(e.id);};
+$c('collabDownload').onclick=()=>{const list=currentEvents();download('coach_stats_'+activeGameId+'.csv',csv([['Game ID','Date','Period','Clock','Player','Stat','Notes'],...list.map(e=>[e.gameId,e.date,e.period,e.clock,e.player,e.type,e.notes])]));};
+// Distinguish a browser opened directly from the disk: no real-time sync is possible with file://.
+const url=new URL(location.href);const room=url.searchParams.get('room'),role=url.searchParams.get('role'),key=url.searchParams.get('key');
+if(room&&role&&key){history.replaceState({},'',location.pathname);activate({room,role,key});}
+else{try{const remembered=JSON.parse(localStorage.getItem(sessionKey)||'null');if(remembered?.room&&remembered?.key)activate(remembered);}catch{}}
+setInterval(()=>{if(shared){fetchState();if(shared.role==='box'&&dirty)sendBox();if(shared.role==='coach'&&queue.length)flushQueue();}},2500);
+window.addEventListener('online',()=>{fetchState(true);if(dirty)sendBox();if(queue.length)flushQueue();});
+})();
