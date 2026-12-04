@@ -1,0 +1,47 @@
+/* Two-person, synchronized Courtside dashboard */
+#collabLaunch{background:#dcb35e;color:#10233b;border:0;font-weight:850;padding:11px 17px;border-radius:10px;cursor:pointer;white-space:nowrap}
+#collabBadge{display:none;color:#f5d888;font-size:11px;font-weight:800;letter-spacing:.04em;align-self:center}
+#collabBadge.show{display:block}
+#collabBadge.offline{color:#ffaaaa}
+.collab-overlay[hidden],#collabCoachView[hidden]{display:none!important}
+.collab-overlay{position:fixed;inset:0;z-index:20000;background:#04162bbb;display:flex;align-items:center;justify-content:center;padding:15px;backdrop-filter:blur(7px)}
+.collab-modal{width:min(600px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;box-shadow:0 26px 90px #031020aa;color:#122946;padding:27px;position:relative}
+.collab-modal h2{font-size:26px;margin:0 0 6px;font-weight:950}.collab-modal p{color:#627489;font-size:14px;line-height:1.6}
+.collab-modal .collab-close{position:absolute;right:15px;top:15px;background:#f0f3f6;color:#334;padding:7px 11px;border:0;border-radius:9px;cursor:pointer}
+.collab-form{margin-top:17px;border:1px solid #dce5ef;background:#f9fbfd;border-radius:13px;padding:17px}
+.collab-form h3{font-size:15px;margin:0 0 5px}.collab-form label{display:block;font-size:12px;font-weight:850;color:#304563;margin-top:12px}
+.collab-form input{width:100%;border:1px solid #c8d7e7;border-radius:9px;padding:11px;font-size:12px;color:#243f5d;background:white}
+.collab-form button{background:#112b4b;color:white;border:0;padding:12px 15px;border-radius:9px;font-weight:800;margin-top:13px;cursor:pointer}
+.collab-form button.gold{background:#dfb65e;color:#152c49}.collab-form button:disabled{opacity:.5;cursor:wait}
+.collab-muted{color:#6d8195;font-size:12px}.collab-err{color:#b33d2d;font-weight:750}.collab-roleline{padding:10px 14px;background:#e9f5ee;border-radius:10px;color:#23794b;font-weight:850;margin:15px 0}
+#collabCoachView{max-width:1160px;margin:auto;padding-bottom:35px}
+.coach-hero{background:linear-gradient(105deg,#0d263f,#1b456b);color:#fff;border-radius:19px;padding:24px 29px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;box-shadow:0 12px 35px #122f4b26}
+.coach-hero h2{margin:5px 0;font-size:25px;color:#fff}.coach-hero p{margin:0;color:#bcd0e3;font-size:12px}
+.coach-hero .coach-score{font-size:35px;font-weight:950;color:#f4ca77;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.coach-hero .coach-score span{font-size:14px;color:#c8d4e3}
+.coach-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(265px,1fr);gap:16px;margin-top:16px}
+.coach-main,.coach-side{background:#fff;border:1px solid #e3e9f0;box-shadow:0 9px 30px #0b223411;border-radius:17px;padding:22px}
+.coach-title{font-size:20px;font-weight:950;margin:0;color:#142e4b}.coach-sub{color:#708397;font-size:13px;margin:5px 0 18px}
+.coach-action-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.coach-action-grid button{min-height:86px;background:#f4f7fa;color:#173756;border:1px solid #dce5eb;border-radius:13px;font-size:15px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px}
+.coach-action-grid button span{font-size:10px;font-weight:750;color:#8393a5}
+.coach-action-grid button:hover,.coach-action-grid button.active{background:#102d4c;color:#f5ce7d;border-color:#102d4c}
+.coach-action-grid button.active span,.coach-action-grid button:hover span{color:#c6d1db}
+.coach-pick{margin-top:15px;background:#f7f9fc;border:1px solid #dce5ec;border-radius:13px;padding:14px}
+.coach-pick[hidden]{display:none}.coach-pick h3{margin:0 0 10px;font-size:15px}.coach-pick input{width:100%;padding:11px;border:1px solid #cbd6e2;border-radius:9px;margin-bottom:11px}
+.coach-player-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-height:280px;overflow:auto}
+.coach-player-grid button{min-height:48px;text-align:left;background:white;border:1px solid #dce5eb;border-radius:8px;padding:8px;color:#1c3654;cursor:pointer;font-size:12px;font-weight:800}
+.coach-player-grid button:hover{background:#fff1cc}.coach-player-grid .coach-team-button{color:#995f11;border-color:#ebcf86}
+.coach-actionbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:14px 0 0}
+.coach-actionbar button{padding:10px 12px;border-radius:9px;background:#eaf0f6;color:#143353;font-weight:800;border:0;cursor:pointer}
+.coach-list{display:flex;flex-direction:column;gap:7px;margin-top:10px;max-height:440px;overflow:auto}
+.coach-event{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid #e3eaf1;border-radius:10px;color:#213e59;font-size:12px}
+.coach-event b{display:block;font-size:13px}.coach-event small{color:#8291a1}.coach-event button{border:0;border-radius:7px;background:#fff0ed;color:#a44b3b;padding:8px;cursor:pointer}
+.coach-totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}
+.coach-count{border:1px solid #e5eaf0;background:#f8fafc;border-radius:11px;padding:10px;text-align:center}.coach-count strong{display:block;font-size:23px;color:#183653}.coach-count span{font-size:10px;color:#667e95;font-weight:750}
+.coach-sync{font-size:12px;font-weight:750;color:#568260}.coach-sync.bad{color:#be5147}
+body.collab-coach header .row:not(.brand),body.collab-coach .game-actions{display:none!important}
+body.collab-coach nav button:not([data-view="collabCoachView"]){display:none!important}
+body.collab-coach #collabLaunch{display:none}
+@media(max-width:780px){.coach-layout{grid-template-columns:1fr}.coach-action-grid{grid-template-columns:repeat(2,1fr)}.coach-player-grid{grid-template-columns:repeat(2,1fr)}.coach-main,.coach-side{padding:15px}.coach-hero{padding:20px}}
+@media(max-width:600px){header .row{gap:7px}#collabLaunch{padding:8px 10px;font-size:11px}#collabBadge{font-size:9px}.collab-modal{padding:19px}}
