@@ -461,7 +461,17 @@ input:focus,select:focus{border-color:#ccaa68;outline:2px solid #d7b77540}
 header .row{min-width:0;flex:0 1 auto}
 header .row button{white-space:normal;line-height:1.15}
 body{overflow-x:clip}
-#tapSetFive,#tapQuickSub,#lineupLiveHint,#boxAdvancedQuality{display:none!important} #boxTeamTotalRow td,#seasonTeamTotalRow td{background:#fff1ce!important;color:#123352!important;font-weight:850;border-top:2px solid #cca34b!important} #boxTeamTotalRow td:first-child,#seasonTeamTotalRow td:first-child{min-width:130px} </style><link rel="stylesheet" href="collab.css"></head>
+#tapSetFive,#tapQuickSub,#lineupLiveHint,#boxAdvancedQuality{display:none!important} #boxTeamTotalRow td,#seasonTeamTotalRow td{background:#fff1ce!important;color:#123352!important;font-weight:850;border-top:2px solid #cca34b!important} #boxTeamTotalRow td:first-child,#seasonTeamTotalRow td:first-child{min-width:130px} 
+/* Simple, readable coach-requested team percentages */
+.team-rate-live{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.team-rate-live>span{display:flex;align-items:center;gap:6px;border:1px solid #d1b66a88;border-radius:8px;background:#f4e9ca;color:#173454;padding:5px 9px;font-size:13px}
+.team-rate-live small{font-weight:700;letter-spacing:.03em}.team-rate-live strong{font-size:16px;color:#1a3b5d}
+.tap-opp-rebounds{border-top:1px solid #cfb56c77;margin-top:18px;padding-top:14px}
+.tap-opp-rebounds h3{margin:0 0 7px;color:inherit;font-size:16px}
+.tap-opp-rebounds .tap-opponent button{font-size:14px;min-width:120px}
+#gameRateMetrics,#seasonRateMetrics{margin-top:10px}
+#gameRateNote,#seasonRateNote{font-size:12px;line-height:1.5;margin:8px 0}
+</style><link rel="stylesheet" href="collab.css"></head>
 <body>
 <header><div class="brand"><span class="brand-mark" aria-label="Heritage Hall Chargers logo"><img class="heritage-logo" src="https://production-gofan-assets.s3.amazonaws.com/uploads/school/logo/OK21060/ChargerHorse%20%282%29.png" alt="Heritage Hall Chargers horse logo" onerror="this.style.display='none';this.parentElement.classList.add('logo-fallback')"></span><div class="brand-copy"><span class="brand-overline">HERITAGE HALL <span class="brand-dot">/</span> ATHLETICS</span><h1>COURTSIDE <span>STATS</span></h1><p>BOYS BASKETBALL <span class="brand-dot">•</span> GAME + SEASON TRACKER</p></div></div>
 <div class="row" style="flex:0 1 auto"><button id="backupBtn">Backup</button><button id="restoreBtn" class="secondary">Restore</button><input id="restoreFile" type="file" accept=".json" hidden><button id="eventsCsv">Export Play-by-Play</button></div></header>
@@ -485,7 +495,7 @@ body{overflow-x:clip}
       <div class="score-side"><span class="score-team" id="sbOppName">Opponent</span><strong id="scoreOpp">0</strong></div>
     </div>
     <div class="score-footer">
-      <div class="score-mini"><span>FG <strong id="ourFG">0/0</strong></span><span>3PT <strong id="our3">0/0</strong></span><span>FT <strong id="ourFT">0/0</strong></span><span>Events <strong id="eventTotal">0</strong></span></div>
+      <div class="score-mini"><span>FG <strong id="ourFG">0/0</strong></span><span>3PT <strong id="our3">0/0</strong></span><span>FT <strong id="ourFT">0/0</strong></span><span>Events <strong id="eventTotal">0</strong></span></div><div class="team-rate-live" aria-label="Live team rebound and assist percentages"><span><small>OREB%</small><strong id="liveOrebRate">—</strong></span><span><small>DREB%</small><strong id="liveDrebRate">—</strong></span><span><small>AST%</small><strong id="liveAssistRate">—</strong></span></div>
       <details class="game-settings"><summary>Game settings</summary><div class="settings-content"><div class="grid"><div><label for="ourName">Our team</label><input id="ourName" value="Heritage Hall"></div><div><label for="oppName">Opponent</label><input id="oppName" placeholder="Opponent name"></div><div><label for="date">Game date</label><input id="date" type="date"></div><div><label for="finalOurScore">Correct our final score (optional)</label><input id="finalOurScore" type="number" min="0" placeholder="From play log"></div><div><label for="finalOppScore">Correct opponent final score (optional)</label><input id="finalOppScore" type="number" min="0" placeholder="From play log"></div></div><p class="muted">The scoreboard can be corrected separately. Team box-score totals are the sum of player stats.</p></div></details>
     </div>
   </div>
@@ -533,7 +543,7 @@ body{overflow-x:clip}
     <div class="card">
       <div class="tap-side-title"><h2>Opponent</h2><span class="pill">One tap</span></div>
       <p class="tap-kicker" style="margin:4px 0 12px">Quick score updates (opponent player optional).</p>
-      <div class="tap-opponent"><button data-tap-opp="Opponent FT Made">＋ 1</button><button data-tap-opp="Opponent 2PT Made">＋ 2</button><button data-tap-opp="Opponent 3PT Made">＋ 3</button></div>
+      <div class="tap-opponent"><button data-tap-opp="Opponent FT Made">＋ 1</button><button data-tap-opp="Opponent 2PT Made">＋ 2</button><button data-tap-opp="Opponent 3PT Made">＋ 3</button></div><div class="tap-opp-rebounds"><h3>Opponent rebounds <span class="pill">One tap</span></h3><p class="tap-kicker">Needed for accurate team OREB% and DREB% — no opponent player tracking.</p><div class="tap-opponent"><button data-tap-opp="Opponent Offensive Rebound">Opp. OREB +1</button><button data-tap-opp="Opponent Defensive Rebound">Opp. DREB +1</button></div><p class="tap-kicker" id="oppReboundsLogged">Opponent OREB: 0 · DREB: 0</p></div>
       <div class="tap-utility" style="margin-top:12px"><button id="tapSetFive" hidden>Set five</button><button id="tapQuickSub" hidden>⇄ Quick sub</button><button id="tapOpenLog">Play log</button></div><div class="lineup-live-hint" id="lineupLiveHint" hidden aria-live="polite">Set five at tip-off to enable +/- and live usage.</div>
       <div class="tap-side-title" style="margin-top:22px"><h2>Recent plays</h2><span class="pill" id="tapEventCount">0 logged</span></div>
       <div class="tap-recent" id="tapRecent"></div>
@@ -609,7 +619,7 @@ body{overflow-x:clip}
 <div class="card box-card"><div class="section-kicker">INDIVIDUAL GAME</div><h2 id="boxGameTitle">Player box score</h2><p class="muted">Your team stats sum automatically from all player box scores, including postgame corrections. No minutes or on/off needed.</p><div class="tablewrap"><table><thead><tr><th>Player</th><th>PTS</th><th>OREB</th><th>DREB</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th><th>FGM/A</th><th>3PM/A</th><th>FTM/A</th><th>eFG%</th><th>TS%</th><th>GmScr</th><th>Correct</th></tr></thead><tbody id="boxRows"></tbody><tfoot id="boxTeamTotalRow"></tfoot></table></div>
 <div class="actions"><button id="boxCsv">Export Box Score CSV</button><button class="secondary" id="boxGameSave">✓ Save this game</button></div>
 <p class="muted">Use <b>Edit</b> next to any player to add or correct stats after the game. Manual values override that player's play-log totals for the selected fields. Team and season totals update automatically.</p><p class="muted">Team totals may differ from the scoreboard if a scoring play is missing or a player was corrected afterward.</p><div id="boxAdvancedQuality" class="advanced-quality" hidden></div></div>
-<div class="card"><h2>Team summary · sum of players</h2><div id="teamSummary" class="metrics"></div></div>
+<div class="card"><h2>Team summary · sum of players</h2><div id="teamSummary" class="metrics"></div><h3>Rebound and assisted-shot rates</h3><div id="gameRateMetrics" class="metrics"></div><p id="gameRateNote" class="muted"></p><p class="muted">OREB% = our offensive rebounds ÷ (our OREB + opponent defensive rebounds). DREB% = our defensive rebounds ÷ (our DREB + opponent offensive rebounds). AST% = assists ÷ made field goals.</p></div>
 </section>
 
 <section id="lineups" class="view">
@@ -624,7 +634,7 @@ body{overflow-x:clip}
 
 <section id="season" class="view">
   <div class="season-hero"><div><span class="eyebrow">THE FULL SEASON</span><h2><span id="seasonTeamName">Heritage Hall</span> <em>Season center</em></h2><p>Record each game once. Every saved matchup feeds the season totals automatically.</p></div><div class="hero-actions"><button id="seasonNewGame">＋ Start new game</button><button id="seasonBackup" class="secondary">Download backup</button></div></div>
-  <div class="season-summary" id="seasonSummary"></div>
+  <div class="season-summary" id="seasonSummary"></div><div class="card"><div class="section-header"><div><span class="section-kicker">TEAM EFFICIENCY</span><h2>Season rebound and assist rates</h2></div></div><div id="seasonRateMetrics" class="metrics"></div><p id="seasonRateNote" class="muted"></p><p class="muted">These are weighted from season totals (not averages of each game’s percentages). They include postgame player corrections.</p></div>
   <div class="card season-roster-card"><div class="section-header"><div><span class="section-kicker">SEASON PERFORMANCE</span><h2>Player season stats</h2><p class="muted">Combined totals and per-game averages. Select a player to see which games make up their season.</p></div><div class="inline-filter"><label for="seasonFilter">Find player</label><input type="search" id="seasonFilter" placeholder="Search roster..."></div></div>
   <div class="tablewrap season-tablewrap"><table><thead><tr><th>Player</th><th>GP</th><th>PTS</th><th>PPG</th><th>REB</th><th>RPG</th><th>AST</th><th>APG</th><th>STL</th><th>BLK</th><th>TO</th><th>FG</th><th>FG%</th><th>3PT</th><th>3P%</th><th>FT</th><th>FT%</th><th>eFG%</th><th>TS%</th><th>GmScr</th></tr></thead><tbody id="seasonPlayerRows"></tbody><tfoot id="seasonTeamTotalRow"></tfoot></table></div>
   <p class="muted" style="margin:10px 0 0">Team season totals add together every player’s stats across saved games, including game corrections.</p><div id="seasonPlayerDetail" class="season-detail" hidden></div></div>
@@ -645,7 +655,7 @@ body{overflow-x:clip}
 <script>
 const initialRoster=
 [["Kingston Rivers",0,"SG","Senior",0,false,"",""],["Josiah Wilks",2,"—","Freshman",0,false,"",""],["Bennett Richardson",3,"SG","Junior",0,false,"6'3\"",165],["Gabe Calderon",4,"SG","Sophomore",0,false,"",""],["Vincent Oliver",4,"PG","Sophomore",0,false,"6'2\"",170],["Rohan Narotam",5,"—","Freshman",0,false,"",""],["Preston Banks",10,"SG","Senior",0,false,"6'0\"",""],["Colton Burch",10,"C","Sophomore",0,false,"",""],["Timothy Young",11,"PG","Sophomore",0,false,"",""],["Ayden Birch",12,"PG","Freshman",0,false,"",""],["Blaine Kirk",13,"SF","Senior",0,false,"",""],["Aiden Newin",15,"PG","Sophomore",0,false,"",""],["Ben Whitworth",15,"SG","Senior",0,false,"",""],["Harvey Gray-Adams",22,"PF","Sophomore",0,false,"",""],["Nate Seres",24,"PG","Senior",0,false,"",""],["Kobe White",24,"SF","Junior",0,false,"6'2\"",180],["Sohum Poludasu",30,"C","Junior",0,false,"",""],["Rastin Mazroei",31,"—","Junior",0,false,"",""],["Porter Gillispie",33,"PG","Senior",0,false,"6'1\"",175],["Luke Belisle",40,"PF","Senior",0,false,"6'5\"",227],["Zach Harvey",41,"C","Junior",0,false,"",""],["Austin King",44,"SF","Senior",0,false,"6'2\"",205],["Carson Phelps",50,"PF","Senior",0,false,"6'3\"",225],["Yahya Latif",55,"—","Junior",0,false,"",""],["Bennett Burns","—","—","Junior",0,false,"6'4\"",170],["Desmond Dixon","—","—","Freshman",0,false,"",""],["Charley Long","—","—","Freshman",0,false,"",""],["Knight Schroeder","—","—","Freshman",0,false,"",""],["Boone Travis","—","—","Unknown",0,false,"",""]];
-const eventTypes=["2PT Made","2PT Missed","3PT Made","3PT Missed","FT Made","FT Missed","Offensive Rebound","Defensive Rebound","Assist","Potential Assist","Steal","Block","Deflection","Charge Taken","Turnover","Foul","Opponent 2PT Made","Opponent 2PT Missed","Opponent 3PT Made","Opponent 3PT Missed","Opponent FT Made","Opponent FT Missed","Missed Open Pass","Kill","Gap","Tag","Screen Assist","Box Out","Contested Shot","Forced Pickup","Paint Touch","Drive","Post Touch","Transition Chance","Substitution","Timeout","Other"];
+const eventTypes=["Opponent Offensive Rebound","Opponent Defensive Rebound","2PT Made","2PT Missed","3PT Made","3PT Missed","FT Made","FT Missed","Offensive Rebound","Defensive Rebound","Assist","Potential Assist","Steal","Block","Deflection","Charge Taken","Turnover","Foul","Opponent 2PT Made","Opponent 2PT Missed","Opponent 3PT Made","Opponent 3PT Missed","Opponent FT Made","Opponent FT Missed","Missed Open Pass","Kill","Gap","Tag","Screen Assist","Box Out","Contested Shot","Forced Pickup","Paint Touch","Drive","Post Touch","Transition Chance","Substitution","Timeout","Other"];
 const details=["—","Rim / Paint","Short Midrange","Long Midrange","Left Corner 3","Right Corner 3","Left Wing 3","Right Wing 3","Top of Key 3","Free Throw Line","Transition","Half Court","Pick-and-Roll","Post-up","Catch-and-Shoot","Pull-up","Pass / Read","Help Defense","Closeout","Ball Screen","Weak Side","Other"];
 let roster=JSON.parse(localStorage.getItem("hhTrackerRoster")||"null")||initialRoster;
 let rosterProfiles=JSON.parse(localStorage.getItem("hhTrackerRosterProfiles")||"null")||{"Heritage Hall":JSON.parse(JSON.stringify(roster))};
@@ -1378,8 +1388,63 @@ renderSeasonCenter=function(){
  if(k[3])k[3].textContent=n?(t.pts/n).toFixed(1):"—";
 };
 
+
+/* Team rebound opportunity and assisted-FG rates use the same saved play events
+   and corrected player box scores as the existing team totals. */
+function opponentReboundCounts(gameEvents){
+ let oreb=0,dreb=0;
+ for(const e of gameEvents||[]){
+  if(e.team!=="Opponent")continue;
+  if(e.type==="Opponent Offensive Rebound")oreb++;
+  if(e.type==="Opponent Defensive Rebound")dreb++;
+ }
+ return {oreb,dreb};
+}
+function teamRateData(team,opponentCounts){
+ const percent=(numerator,denominator)=>denominator>0?(100*numerator/denominator).toFixed(1)+"%":"—";
+ return {
+  oreb:opponentCounts.dreb>0?percent(team.oreb,team.oreb+opponentCounts.dreb):"—",
+  dreb:opponentCounts.oreb>0?percent(team.dreb,team.dreb+opponentCounts.oreb):"—",
+  ast:percent(team.ast,team.fgm)
+ };
+}
+function renderReboundAssistRates(){
+ const currentTeam=teamFromPlayers(roster.map(r=>calc().b[r[0]]).filter(Boolean));
+ const currentOpp=opponentReboundCounts(events);
+ const live=teamRateData(currentTeam,currentOpp);
+ $("liveOrebRate").textContent=live.oreb;
+ $("liveDrebRate").textContent=live.dreb;
+ $("liveAssistRate").textContent=live.ast;
+ $("oppReboundsLogged").textContent="Opponent OREB: "+currentOpp.oreb+" · DREB: "+currentOpp.dreb;
+ const metric=(label,value,desc)=>'<div class="metric" title="'+esc(desc)+'"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';
+ $("gameRateMetrics").innerHTML=[
+  metric("Offensive rebound %",live.oreb,currentTeam.oreb+" our OREB / ("+currentTeam.oreb+" our OREB + "+currentOpp.dreb+" opp DREB)"),
+  metric("Defensive rebound %",live.dreb,currentTeam.dreb+" our DREB / ("+currentTeam.dreb+" our DREB + "+currentOpp.oreb+" opp OREB)"),
+  metric("Assisted FG %",live.ast,currentTeam.ast+" AST / "+currentTeam.fgm+" made FGs")
+ ].join("");
+ const currentMissing=[];
+ if(!currentOpp.dreb)currentMissing.push("opponent defensive rebounds");
+ if(!currentOpp.oreb)currentMissing.push("opponent offensive rebounds");
+ $("gameRateNote").textContent=(currentMissing.length?"Record "+currentMissing.join(" and ")+" to calculate the corresponding rebound percentage. ":"")+(currentTeam.ast>currentTeam.fgm?"Check assist entries: there are more assists than made field goals. ":"")+"Log an assist only once per made field goal.";
+ const d=computeSeason(),totalTeam=teamFromPlayers(d.players);
+ const totalOpp=d.games.reduce((acc,g)=>{const opp=opponentReboundCounts(g.events);acc.oreb+=opp.oreb;acc.dreb+=opp.dreb;return acc;},{oreb:0,dreb:0});
+ const missingOrbs=d.games.filter(g=>opponentReboundCounts(g.events).dreb===0).length;
+ const missingDrbs=d.games.filter(g=>opponentReboundCounts(g.events).oreb===0).length;
+ const seasonRates=teamRateData(totalTeam,totalOpp);
+ // Only publish a season rebound percentage if opponent rebound data is available
+ // for every counted game; otherwise an aggregate would silently overstate it.
+ if(missingOrbs)seasonRates.oreb="—";
+ if(missingDrbs)seasonRates.dreb="—";
+ $("seasonRateMetrics").innerHTML=[
+  metric("Season OREB%",seasonRates.oreb,totalTeam.oreb+" our OREB / ("+totalTeam.oreb+" our OREB + "+totalOpp.dreb+" opp DREB)"),
+  metric("Season DREB%",seasonRates.dreb,totalTeam.dreb+" our DREB / ("+totalTeam.dreb+" our DREB + "+totalOpp.oreb+" opp OREB)"),
+  metric("Season AST%",seasonRates.ast,totalTeam.ast+" AST / "+totalTeam.fgm+" made FGs")
+ ].join("");
+ $("seasonRateNote").textContent=(missingOrbs?"OREB% unavailable: "+missingOrbs+" saved game(s) have no opponent defensive rebounds logged. ":"")+(missingDrbs?"DREB% unavailable: "+missingDrbs+" saved game(s) have no opponent offensive rebounds logged. ":"")+(totalTeam.ast>totalTeam.fgm?"Check assists: season assists exceed made field goals. ":"")+"A dash means data is missing; 0% means the chance was tracked but not secured.";
+}
+
 const originalRender=render;
-render=function(){originalRender();tapRefresh();renderAdvanced();renderSeasonCenter();};
+render=function(){originalRender();tapRefresh();renderAdvanced();renderSeasonCenter();renderReboundAssistRates();};
 
 setupForm();load();renderRosterProfiles();if(!$("date").value)$("date").value=localToday();setupForm();render();
 </script><script src="collab.js"></script></body></html>
