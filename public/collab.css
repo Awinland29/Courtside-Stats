@@ -93,7 +93,8 @@ body.collab-coach #collabLaunch{display:none}
 
 /* Split workflow: offense operator only records shooting, assists and turnovers;
    coach operator tracks rebounds, defensive plays and opponent scoring. */
-body.collab-box-split [data-tap-opp],
+body.collab-box-split [data-tap-opp="Opponent Offensive Rebound"],
+body.collab-box-split [data-tap-opp="Opponent Defensive Rebound"],
 body.collab-box-split [data-tap-event="Offensive Rebound"],
 body.collab-box-split [data-tap-event="Defensive Rebound"],
 body.collab-box-split [data-tap-event="Steal"],
@@ -133,8 +134,6 @@ body.collab-box-split .collab-box-split-notice{display:block}
 @media(max-width:520px){.coach-support-panel{padding:14px}.coach-support-groups{grid-template-columns:1fr}.coach-support-group:last-child{grid-column:auto}.coach-support-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}#collabSupportLog{grid-template-columns:1fr}}
 
 
-body.collab-box-split #tapBoard>.card:nth-child(2)>.tap-side-title:first-child,
-body.collab-box-split #tapBoard>.card:nth-child(2)>.tap-kicker:first-of-type{display:none!important}
 .collab-box-workload{display:none}
 body.collab-box-split .collab-box-workload{display:block;padding:8px 11px;margin:5px 0 12px;background:#edf4fb;color:#214f72;border-radius:10px;font-size:11px;font-weight:850;line-height:1.5}
 
