@@ -160,6 +160,17 @@ supportPanel.innerHTML=[
  '<div class="coach-support-log"><div class="coach-watch-heading"><h3>Recent support plays</h3><button type="button" id="collabSupportUndo">↶ Undo latest</button></div><div id="collabSupportLog"></div></div>'
 ].join('');
 coachView.append(supportPanel);
+const supportQuick=document.createElement('div');
+supportQuick.className='coach-support-quick';
+supportQuick.innerHTML='<h3>Rebounds & defense <span class="coach-support-quick-help">Opponent points stay with box score</span></h3>';
+supportQuick.append($c('collabSupportGroups'));
+$c('collabActions').before(supportQuick);
+const tagHeading=document.createElement('h3');
+tagHeading.className='coach-tags-heading';
+tagHeading.textContent='Coaching tags';
+$c('collabActions').before(tagHeading);
+supportPanel.querySelector('.coach-support-top h2').textContent='Support play log';
+supportPanel.querySelector('.coach-support-top p').textContent='Review, undo, and reconcile the rebound and defensive plays you recorded for the current game.';
 $c('collabSupportGroups').innerHTML=['Rebounds','Defense'].map(group=>
  '<div class="coach-support-group"><h3>'+esc(group)+'</h3><div class="coach-support-buttons">'+
  supportConfig.filter(x=>x[3]===group).map(([type,label,who])=>
@@ -216,6 +227,7 @@ function selectSupport(type){
  selectedSupportType=type;selectedCoachType='';
  document.querySelectorAll('[data-coach-type]').forEach(b=>b.classList.remove('active'));
  $c('collabPicker').hidden=false;
+ supportQuick.after($c('collabPicker'));
  $c('collabPickLabel').textContent=info.label+' · select player';
  $c('collabSearch').value='';renderPicker();
  $c('collabPicker').scrollIntoView({block:'nearest',behavior:'smooth'});
@@ -430,7 +442,7 @@ function renderPicker(){
  $c('collabPlayers').innerHTML=`<button class="coach-team-button" data-coach-player="Team" type="button">Team / no player</button>`+
  roster.filter(r=>(r[0]+' '+r[1]).toLowerCase().includes(q)).map(r=>`<button data-coach-player="${esc(r[0])}" type="button">#${esc(r[1])} ${esc(r[0])}</button>`).join('');
 }
-function selectType(type){selectedSupportType='';selectedCoachType=type;$c('collabPicker').hidden=false;$c('collabPickLabel').textContent=type+' · select player';
+function selectType(type){selectedSupportType='';selectedCoachType=type;$c('collabPicker').hidden=false;$c('collabActions').after($c('collabPicker'));$c('collabPickLabel').textContent=type+' · select player';
  document.querySelectorAll('[data-coach-type]').forEach(b=>b.classList.toggle('active',b.dataset.coachType===type));
  $c('collabSearch').value='';renderPicker();}
 function addCoach(player){
