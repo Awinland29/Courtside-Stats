@@ -343,6 +343,55 @@ const coachDetails=document.createElement('details');coachDetails.className='car
 const legacyCoachSection=$c('coach');if(legacyCoachSection){const wrapper=document.createElement('div');wrapper.className='card';wrapper.id='collabSeasonCoachBox';wrapper.style.marginTop='16px';legacyCoachSection.append(wrapper);}
 document.body.addEventListener('click',e=>{if(e.target.closest('.collabExportSeason'))seasonCoachExport();});
 $c('collabActions').innerHTML=labels.map((a,i)=>`<button data-coach-type="${a}" type="button">${a}<span>${i<4?'Coach tag':'Optional'}</span></button>`).join('');
+
+// Give the coach role the same dashboard tabs and full statistical visibility.
+// Changes made through Coach Live use isolated atomic events rather than a
+// second box-score snapshot that could overwrite the operator's live work.
+const coachDashboardExportIds=new Set([
+ 'boxCsv','tapLogDownload','coachCsv','seasonEventsCsv','seasonBoxCsv',
+ 'seasonTotalsCsv','seasonBackup','boxGameCsv'
+]);
+function configureCoachFullDashboard(){
+ const hint=document.createElement('div');
+ hint.id='coachFullDashboardHint';
+ hint.className='coach-full-access-hint';
+ hint.textContent='Shared stats · Live synchronized viewing. To log any player or team stat, use Coach Live. Your partner continues managing game setup and postgame corrections.';
+ document.querySelector('#box .box-card')?.prepend(hint);
+ const other=document.createElement('div');
+ other.className='coach-full-access-hint';
+ other.textContent='Shared season stats · All saved games and team totals. Use Coach Live to enter plays.';
+ document.querySelector('#season .season-hero')?.after(other);
+ for(const id of ['live','roster']){
+  const root=$c(id);if(!root)continue;
+  for(const control of root.querySelectorAll('input,select,textarea')){
+   control.disabled=true;
+   control.setAttribute('aria-label',(control.getAttribute('aria-label')||control.id||'View only')+' (view only)');
+  }
+ }
+}
+document.addEventListener('click',e=>{
+ if(shared?.role!=='coach')return;
+ const root=e.target.closest('section.view');
+ if(!root||root===coachView||root===coachDash)return;
+ const button=e.target.closest('button,a,[role="button"]');
+ if(!button)return;
+ const id=button.id||'';
+ const gameButton=button.closest('[data-open-game]');
+ if(gameButton){
+  e.preventDefault();e.stopImmediatePropagation();
+  coachWatchGameId=gameButton.dataset.openGame;
+  coachWatchTab='game';
+  showCoachDashboard();
+  coachDash.querySelector('[data-watch-tab="game"]').click();
+  return;
+ }
+ if(root.id==='season'&&button.closest('[data-season-player]'))return; // Player detail is just a report.
+ if(coachDashboardExportIds.has(id)||root.id==='coach'&&id==='coachCsv')return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(id==='boxGameSave'||id==='gameSaveLive')
+  status('● Already saved live · Only the box operator can change game setup');
+},true);
+
 function showModal(){panel.hidden=false;renderModal();}
 function closeModal(){panel.hidden=true;}
 function status(msg,offline=false){badge.classList.add('show');badge.classList.toggle('offline',offline);badge.textContent=msg;const s=$c('collabStatus');if(s){s.textContent=msg;s.classList.toggle('bad',offline);}}
@@ -404,7 +453,7 @@ function startStream(){if(stream)stream.close();if(!shared)return;
 function activate(s){
  shared=s;hydrated=false;version=-1;lastSignature='';supportEvents={};supportQueue=[];localStorage.setItem(sessionKey,JSON.stringify(s));badge.classList.add('show');
  if(s.role==='coach'){
-  document.body.classList.add('collab-coach');document.body.classList.remove('collab-box-split');coachNav.style.display='block';coachDashNav.style.display='block';coachNav.click();
+  document.body.classList.add('collab-coach');document.body.classList.remove('collab-box-split');coachNav.style.display='block';coachDashNav.style.display='block';configureCoachFullDashboard();coachNav.click();
  }else{
   document.body.classList.remove('collab-coach');document.body.classList.add('collab-box-split');$c('tapUndo').textContent='↶ Undo my last play';coachNav.style.display='none';coachDashNav.style.display='none';switchView('live');
  }
