@@ -7,10 +7,25 @@ const sessionKey = 'courtsideSharedSessionV8';
 const basePersist = persist;
 const baseRender = render;
 let shared = null, applying = false, dirty = false, busy = false, uploadTimer = null;
-let version = -1, coachEvents = {}, selectedCoachType = '', queue = [], stream = null, lastFetchAt = 0, hydrated = false, lastSignature = ''; 
+let version = -1, coachEvents = {}, selectedCoachType = '', queue = [], stream = null, lastFetchAt = 0, hydrated = false, lastSignature = '';
+let supportEvents={},supportQueue=[],selectedSupportType='',sendingSupport=false; 
 const fields = ['ourName','oppName','date','period','clock'];
 const labels = ['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other'];
 const countLabels = [['Missed Open Pass','Missed pass'],['Kill','Kills'],['Gap','Gaps'],['Tag','Tags'],['Deflection','Deflections'],['Charge Taken','Charges']];
+const supportConfig=[
+ ['Offensive Rebound','Our offensive rebound','ours','Rebounds'],
+ ['Defensive Rebound','Our defensive rebound','ours','Rebounds'],
+ ['Opponent Offensive Rebound','Opp. offensive rebound','opp','Rebounds'],
+ ['Opponent Defensive Rebound','Opp. defensive rebound','opp','Rebounds'],
+ ['Steal','Steal','ours','Defense'],
+ ['Block','Block','ours','Defense'],
+ ['Foul','Personal foul','ours','Defense'],
+ ['Opponent FT Made','Opponent +1','opp','Opponent score'],
+ ['Opponent 2PT Made','Opponent +2','opp','Opponent score'],
+ ['Opponent 3PT Made','Opponent +3','opp','Opponent score']
+];
+const supportTypeMeta=Object.fromEntries(supportConfig.map(([type,label,who,group])=>[type,{label,who,group}]));
+const supportPoints={'Opponent FT Made':1,'Opponent 2PT Made':2,'Opponent 3PT Made':3};
 const holder = document.querySelector('header .row');
 const badge = document.createElement('div');badge.id='collabBadge';badge.textContent='Offline · Local only';
 const launch = document.createElement('button');launch.id='collabLaunch';launch.textContent='↗ Share live';
@@ -139,6 +154,133 @@ function renderCoachWatch(){
  $c('coachWatchLogTitle').textContent=(g.opponent||'Current game')+' · '+(g.events||[]).length+' logged events';
  $c('coachWatchLogRows').innerHTML=(g.events||[]).map((e,i)=>({e,i})).reverse().map(({e,i})=>watchRow([i+1,e.period||'—',e.clock||'—',e.team||'—',e.player||'—',e.type||'—',e.points||'—',e.assistPlayer||e.related||'—'])).join('')||'<tr><td colspan="8">No plays recorded yet.</td></tr>';
 }
+// Shared support events appear in the full box score, not as duplicate coach tags.
+const supportPanel=document.createElement('div');
+supportPanel.className='coach-support-panel';
+supportPanel.innerHTML=[
+ '<div class="coach-support-top"><div><span class="coach-support-eyebrow">WORKLOAD SPLIT</span><h2>Rebounds, defense & opponent score</h2><p>These entries go straight into the shared box score and scoreboard. Your partner handles shooting, assists and turnovers.</p></div><span id="collabSupportCount" class="coach-support-count">0 entries</span></div>',
+ '<div class="coach-support-groups" id="collabSupportGroups"></div>',
+ '<div class="coach-support-log"><div class="coach-watch-heading"><h3>Recent support plays</h3><button type="button" id="collabSupportUndo">↶ Undo latest</button></div><div id="collabSupportLog"></div></div>'
+].join('');
+coachView.append(supportPanel);
+$c('collabSupportGroups').innerHTML=['Rebounds','Defense','Opponent score'].map(group=>
+ '<div class="coach-support-group"><h3>'+esc(group)+'</h3><div class="coach-support-buttons">'+
+ supportConfig.filter(x=>x[3]===group).map(([type,label,who])=>
+ '<button type="button" data-support-type="'+esc(type)+'" class="'+(who==='opp'?'opp':'')+'">'+esc(label)+'</button>').join('')+
+ '</div></div>').join('');
+function supportQueueKey(){return 'courtsideSupportPending:'+shared?.room;}
+function supportRows(gameId){
+ const m=new Map((supportEvents[gameId]||[]).map(e=>[e.id,e]));
+ for(const q of supportQueue){
+  if(q.type==='add'&&q.event.gameId===gameId)m.set(q.event.id,q.event);
+  if(q.type==='delete'&&q.gameId===gameId)m.delete(q.id);
+ }
+ return [...m.values()].sort((a,b)=>(Number(a.ts)||0)-(Number(b.ts)||0));
+}
+function combineWithSupport(original,gameId){
+ const base=(original||[]).filter(e=>e.source!=='coach-support');
+ const extra=supportRows(gameId);
+ return [...base,...extra].sort((a,b)=>{
+  const ta=Number(a.ts)||Number(a.id)||0,tb=Number(b.ts)||Number(b.id)||0;
+  return ta-tb;
+ });
+}
+function mergeSupport(){
+ events=combineWithSupport(events,activeGameId);
+ season=season.map(g=>({...g,events:combineWithSupport(g.events,g.id)}));
+}
+function clearSupportFromSnapshot(){
+ return {events:deep(events.filter(e=>e.source!=='coach-support')),
+         season:deep(season).map(g=>({...g,events:(g.events||[]).filter(e=>e.source!=='coach-support')}))};
+}
+function renderSupport(){
+ if(shared?.role!=='coach')return;
+ const list=supportRows(activeGameId);
+ $c('collabSupportCount').textContent=list.length+' box-score entries';
+ $c('collabSupportLog').innerHTML=list.length?list.slice(-24).reverse().map(e=>
+  '<div class="coach-support-entry"><div><b>'+esc(e.type==='Opponent FT Made'?'Opponent +1':e.type==='Opponent 2PT Made'?'Opponent +2':e.type==='Opponent 3PT Made'?'Opponent +3':e.type)+'</b><small>'+esc(e.player||'Opponent')+' · Q'+esc(e.period||'—')+(e.clock?' · '+esc(e.clock):'')+'</small></div><button type="button" data-support-delete="'+esc(e.id)+'">Undo</button></div>').join(''):'<p class="collab-muted">No support plays logged yet.</p>';
+}
+function selectSupport(type){
+ if(shared?.role!=='coach')return;
+ const info=supportTypeMeta[type];if(!info)return;
+ if(info.who==='opp'){addSupport(type,'Opponent');return;}
+ selectedSupportType=type;selectedCoachType='';
+ $c('collabPicker').hidden=false;
+ $c('collabPickLabel').textContent=info.label+' · select player';
+ $c('collabSearch').value='';renderPicker();
+ $c('collabPicker').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function addSupport(type,player){
+ if(shared?.role!=='coach')return;
+ const info=supportTypeMeta[type];if(!info)return;
+ const id='support-'+(crypto.randomUUID?.()||(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)));
+ const ev={id,gameId:activeGameId,ts:Date.now(),date:$c('date').value,period:$c('period').value,clock:$c('clock').value,
+  team:info.who==='opp'?'Opponent':'Our Team',player,type,points:supportPoints[type]||0,related:'',detail:'',tag:'',notes:'',source:'coach-support'};
+ supportQueue.push({type:'add',event:ev});
+ localStorage.setItem(supportQueueKey(),JSON.stringify(supportQueue));
+ selectedSupportType='';$c('collabPicker').hidden=true;
+ mergeSupport();baseRender();refreshCoach();flushSupportQueue();
+}
+function undoSupport(id){
+ const pending=supportQueue.findIndex(q=>q.type==='add'&&q.event.id===id);
+ if(pending>=0){supportQueue.splice(pending,1);}
+ else{
+  const existing=supportRows(activeGameId).find(e=>e.id===id);
+  if(!existing)return;
+  supportQueue.push({type:'delete',id,gameId:activeGameId});
+ }
+ localStorage.setItem(supportQueueKey(),JSON.stringify(supportQueue));
+ mergeSupport();baseRender();refreshCoach();flushSupportQueue();
+}
+async function flushSupportQueue(){
+ if(sendingSupport||shared?.role!=='coach'||!supportQueue.length)return;
+ sendingSupport=true;
+ while(supportQueue.length){
+  const op=supportQueue[0];
+  try{
+   if(op.type==='add')await request('/support',{method:'POST',body:{event:op.event}});
+   else await request('/support-event/'+encodeURIComponent(op.id),{method:'DELETE',body:{gameId:op.gameId}});
+   if(op.type==='add'){
+    supportEvents[op.event.gameId] ||= [];
+    if(!supportEvents[op.event.gameId].some(e=>e.id===op.event.id))supportEvents[op.event.gameId].push(op.event);
+   }else supportEvents[op.gameId]=(supportEvents[op.gameId]||[]).filter(e=>e.id!==op.id);
+   supportQueue.shift();localStorage.setItem(supportQueueKey(),JSON.stringify(supportQueue));
+  }catch(e){status('● Support entries waiting to sync',true);break;}
+ }
+ sendingSupport=false;
+ fetchState(true);
+}
+$c('collabSupportGroups').addEventListener('click',e=>{
+ const b=e.target.closest('[data-support-type]');if(b)selectSupport(b.dataset.supportType);
+});
+$c('collabSupportLog').addEventListener('click',e=>{
+ const b=e.target.closest('[data-support-delete]');if(b)undoSupport(b.dataset.supportDelete);
+});
+$c('collabSupportUndo').addEventListener('click',()=>{
+ const last=supportRows(activeGameId).at(-1);if(last)undoSupport(last.id);
+});
+const splitNotice=document.createElement('p');splitNotice.className='collab-box-split-notice';
+splitNotice.textContent='Your partner handles opponent scoring, all rebounds, steals, blocks and fouls from Coach Live. They update this game automatically.';
+document.querySelector('#tapBoard .tap-opp-rebounds')?.after(splitNotice);
+function preventSupportEventEditing(e){
+ if(shared?.role!=='box')return;
+ const button=e.target.closest('[data-tap-edit],[data-tap-delete],button[onclick]');
+ if(!button)return;
+ let index=Number(button.dataset.tapEdit??button.dataset.tapDelete);
+ if(!Number.isInteger(index)){const m=(button.getAttribute('onclick')||'').match(/delEvent\((\d+)\)/);index=m?Number(m[1]):-1;}
+ if(events[index]?.source!=='coach-support')return;
+ e.preventDefault();e.stopImmediatePropagation();
+ alert('This rebound, defense, or opponent score was recorded by your Coach Live partner. They can undo and re-enter it there.');
+}
+$c('tapLogRows')?.addEventListener('click',preventSupportEventEditing,true);
+$c('log')?.addEventListener('click',preventSupportEventEditing,true);
+$c('tapUndo')?.addEventListener('click',e=>{
+ if(shared?.role==='box'&&events.at(-1)?.source==='coach-support'){
+  e.preventDefault();e.stopImmediatePropagation();
+  $c('tapStatus').textContent='The latest play is from your partner. Ask them to undo it on Coach Live.';
+ }
+},true);
+
 const coachDetails=document.createElement('details');coachDetails.className='card';coachDetails.style.marginTop='14px';coachDetails.innerHTML='<summary>Season coach stats</summary><div id="collabSeasonCoachOperator" style="margin-top:12px"></div>';coachView.append(coachDetails);
 const legacyCoachSection=$c('coach');if(legacyCoachSection){const wrapper=document.createElement('div');wrapper.className='card';wrapper.id='collabSeasonCoachBox';wrapper.style.marginTop='16px';legacyCoachSection.append(wrapper);}
 document.body.addEventListener('click',e=>{if(e.target.closest('.collabExportSeason'))seasonCoachExport();});
@@ -148,7 +290,8 @@ function closeModal(){panel.hidden=true;}
 function status(msg,offline=false){badge.classList.add('show');badge.classList.toggle('offline',offline);badge.textContent=msg;const s=$c('collabStatus');if(s){s.textContent=msg;s.classList.toggle('bad',offline);}}
 function boxSnapshot(){
  basePersist();
- return {events:deep(events),lineups:deep(lineups),boxOverrides:deep(boxOverrides),activeGameId,activeGameStatus,finalScoreOverride:deep(finalScoreOverride),roster:deep(roster),rosterProfiles:deep(rosterProfiles),activeRosterName,season:deep(season),setup:setupSnapshot(),gameLabel:$c('gameLabel').value,resultNote:$c('resultNote').value};
+ const clean=clearSupportFromSnapshot();
+ return {events:clean.events,lineups:deep(lineups),boxOverrides:deep(boxOverrides),activeGameId,activeGameStatus,finalScoreOverride:deep(finalScoreOverride),roster:deep(roster),rosterProfiles:deep(rosterProfiles),activeRosterName,season:clean.season,setup:setupSnapshot(),gameLabel:$c('gameLabel').value,resultNote:$c('resultNote').value};
 }
 function queueFileKey(){return 'courtsideCoachPending:'+shared?.room;}
 function boxPendingKey(){return 'courtsideBoxPending:'+shared?.room;}
@@ -168,7 +311,10 @@ async function sendBox(){
 }
 function applyRemote(data){
  if(!data||!data.box)return;
- if(shared?.role==='box'&&hydrated)return; // Only hydrate from the server once; avoid overwriting unsent local edits.
+ if(shared?.role==='box'&&hydrated){ // Keep box edits local while merging only the coach's separately persisted events.
+  applying=true;try{mergeSupport();baseRender();basePersist();}finally{applying=false;}
+  return;
+ }
  const d=data.box;applying=true;
  try{
    events=deep(d.events||[]);lineups=deep(d.lineups||[]);boxOverrides=deep(d.boxOverrides||{});
@@ -178,7 +324,7 @@ function applyRemote(data){
    const s=d.setup||{};for(const id of fields)if(s[id]!=null && $c(id))$c(id).value=s[id];
    $c('gameLabel').value=d.gameLabel||'';$c('resultNote').value=d.resultNote||'';
    $c('finalOurScore').value=finalScoreOverride.our??'';$c('finalOppScore').value=finalScoreOverride.opp??'';
-   setupForm();baseRender();basePersist();
+   setupForm();mergeSupport();baseRender();basePersist();
  }finally{applying=false;hydrated=true;if(shared?.role==='box')lastSignature=normalizedSnapshot().signature;}
 }
 async function fetchState(force=false){
@@ -188,7 +334,7 @@ async function fetchState(force=false){
  lastFetchAt=Date.now();
  try{
    const data=await request('/state');
-   if(force||data.revision!==version){version=data.revision;coachEvents=data.coach||{};if(shared.role==='box'&&!hydrated&&localStorage.getItem(boxPendingKey())){hydrated=true;dirty=true;sendBox();}else applyRemote(data);refreshCoach();}
+   if(force||data.revision!==version){version=data.revision;coachEvents=data.coach||{};supportEvents=data.support||{};if(shared.role==='box'&&!hydrated&&localStorage.getItem(boxPendingKey())){hydrated=true;dirty=true;mergeSupport();baseRender();sendBox();}else applyRemote(data);refreshCoach();}
    status('● Live sync · '+(shared.role==='box'?'Box score':'Coach stats')+(queue.length&&shared.role==='coach'?' · '+queue.length+' pending':''));
    if(shared.role==='coach'&&queue.length)flushQueue();
  }catch(e){status('● Disconnected · Reconnecting',true);}
@@ -198,14 +344,15 @@ function startStream(){if(stream)stream.close();if(!shared)return;
  try{stream=new EventSource(u);stream.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.revision!==version)fetchState(true);}catch{}};stream.onerror=()=>status('● Reconnecting…',true);}catch{stream=null;}
 }
 function activate(s){
- shared=s;hydrated=false;version=-1;lastSignature='';localStorage.setItem(sessionKey,JSON.stringify(s));badge.classList.add('show');
+ shared=s;hydrated=false;version=-1;lastSignature='';supportEvents={};supportQueue=[];localStorage.setItem(sessionKey,JSON.stringify(s));badge.classList.add('show');
  if(s.role==='coach'){
-  document.body.classList.add('collab-coach');coachNav.style.display='block';coachDashNav.style.display='block';coachNav.click();
+  document.body.classList.add('collab-coach');document.body.classList.remove('collab-box-split');coachNav.style.display='block';coachDashNav.style.display='block';coachNav.click();
  }else{
-  document.body.classList.remove('collab-coach');coachNav.style.display='none';coachDashNav.style.display='none';switchView('live');
+  document.body.classList.remove('collab-coach');document.body.classList.add('collab-box-split');coachNav.style.display='none';coachDashNav.style.display='none';switchView('live');
  }
  status('● Connecting…');
  try{queue=JSON.parse(localStorage.getItem(queueFileKey())||'[]');}catch{queue=[];}
+ try{supportQueue=JSON.parse(localStorage.getItem(supportQueueKey())||'[]');}catch{supportQueue=[];}
  startStream();fetchState(true);renderModal();
 }
 function persistOverride(){basePersist();enqueueUpload();}
@@ -257,7 +404,7 @@ function renderCoachSeason(){
  for(const root of [$c('collabSeasonCoachBox'),$c('collabSeasonCoachOperator')])if(root)root.innerHTML=`<div class="collab-season-heading"><b>Season coach stats</b><span>${all.length} tags recorded</span></div><div class="tablewrap"><table><thead><tr><th>Player</th>${countLabels.map(([t,l])=>`<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${table}</tbody></table></div><button type="button" class="secondary collabExportSeason" style="margin-top:12px">Export coach season CSV</button>`;
 }
 
-function refreshCoach(){renderCoachBoxReport();if(!shared)return;renderCoachSeason();renderCoachWatch();
+function refreshCoach(){renderCoachBoxReport();if(!shared)return;renderCoachSeason();renderCoachWatch();renderSupport();
  const team=$c('ourName')?.value||activeRosterName,opp=$c('oppName')?.value||'Opponent';
  $c('collabMatch').textContent=team+' vs '+opp;
  $c('collabPeriod').textContent=`Period ${$c('period').value} · ${$c('clock').value||'No clock set'} · ${$c('date').value||''}`;
@@ -271,10 +418,11 @@ function renderPicker(){
  $c('collabPlayers').innerHTML=`<button class="coach-team-button" data-coach-player="Team" type="button">Team / no player</button>`+
  roster.filter(r=>(r[0]+' '+r[1]).toLowerCase().includes(q)).map(r=>`<button data-coach-player="${esc(r[0])}" type="button">#${esc(r[1])} ${esc(r[0])}</button>`).join('');
 }
-function selectType(type){selectedCoachType=type;$c('collabPicker').hidden=false;$c('collabPickLabel').textContent=type+' · select player';
+function selectType(type){selectedSupportType='';selectedCoachType=type;$c('collabPicker').hidden=false;$c('collabPickLabel').textContent=type+' · select player';
  document.querySelectorAll('[data-coach-type]').forEach(b=>b.classList.toggle('active',b.dataset.coachType===type));
  $c('collabSearch').value='';renderPicker();}
 function addCoach(player){
+ if(selectedSupportType){addSupport(selectedSupportType,player);return;}
  if(!shared||shared.role!=='coach'){alert('Open the coach invite link to record coach stats.');return;}
  const ev={id:'coach-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random()),gameId:activeGameId,ts:Date.now(),date:$c('date').value,period:$c('period').value,clock:$c('clock').value,player,type:selectedCoachType,related:'',detail:'',notes:''};
  queue.push({type:'add',event:ev});localStorage.setItem(queueFileKey(),JSON.stringify(queue));
@@ -308,6 +456,6 @@ $c('collabDownload').onclick=()=>{const list=currentEvents();download('coach_sta
 const url=new URL(location.href);const room=url.searchParams.get('room'),role=url.searchParams.get('role'),key=url.searchParams.get('key');
 if(room&&role&&key){history.replaceState({},'',location.pathname);activate({room,role,key});}
 else{try{const remembered=JSON.parse(localStorage.getItem(sessionKey)||'null');if(remembered?.room&&remembered?.key)activate(remembered);}catch{}}
-setInterval(()=>{if(shared){fetchState();if(shared.role==='box'&&dirty)sendBox();if(shared.role==='coach'&&queue.length)flushQueue();}},2500);
-window.addEventListener('online',()=>{fetchState(true);if(dirty)sendBox();if(queue.length)flushQueue();});
+setInterval(()=>{if(shared){fetchState();if(shared.role==='box'&&dirty)sendBox();if(shared.role==='coach'&&queue.length)flushQueue();if(shared.role==='coach'&&supportQueue.length)flushSupportQueue();}},2500);
+window.addEventListener('online',()=>{fetchState(true);if(dirty)sendBox();if(queue.length)flushQueue();if(supportQueue.length)flushSupportQueue();});
 })();
