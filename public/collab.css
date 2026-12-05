@@ -41,7 +41,7 @@
 .coach-count{border:1px solid #e5eaf0;background:#f8fafc;border-radius:11px;padding:10px;text-align:center}.coach-count strong{display:block;font-size:23px;color:#183653}.coach-count span{font-size:10px;color:#667e95;font-weight:750}
 .coach-sync{font-size:12px;font-weight:750;color:#568260}.coach-sync.bad{color:#be5147}
 body.collab-coach header .row:not(.brand),body.collab-coach .game-actions{display:none!important}
-body.collab-coach nav button:not([data-coach-nav]){display:none!important}
+/* Coach may open every main dashboard tab, in addition to Coach Live. */
 body.collab-coach #collabLaunch{display:none}
 @media(max-width:780px){.coach-layout{grid-template-columns:1fr}.coach-action-grid{grid-template-columns:repeat(2,1fr)}.coach-player-grid{grid-template-columns:repeat(2,1fr)}.coach-main,.coach-side{padding:15px}.coach-hero{padding:20px}}
 @media(max-width:600px){header .row{gap:7px}#collabLaunch{padding:8px 10px;font-size:11px}#collabBadge{font-size:9px}.collab-modal{padding:19px}}
@@ -160,4 +160,42 @@ body.collab-box-split #tapBoard>.card:first-child details.log-details{display:no
  .coach-support-quick .coach-support-groups{grid-template-columns:1fr}
  .coach-support-quick .coach-support-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
  .coach-support-quick .coach-support-group{padding:9px}
+}
+
+
+/* Coach role sees the complete original stats dashboard; game management
+   and player-score corrections stay assigned to the box operator. */
+body.collab-coach #live .tap-board,
+body.collab-coach #live .live-board,
+body.collab-coach #live .game-actions,
+body.collab-coach #live .game-settings,
+body.collab-coach #box .edit-stat-btn,
+body.collab-coach #box #boxGameSave,
+body.collab-coach #season #seasonNewGame,
+body.collab-coach #season [data-delete-game],
+body.collab-coach #season [data-toggle-final],
+body.collab-coach #roster .actions,
+body.collab-coach #roster button,
+body.collab-coach #playlog [data-tap-edit],
+body.collab-coach #playlog [data-tap-delete],
+body.collab-coach #boxEditBackdrop{display:none!important}
+body.collab-coach #roster input,body.collab-coach #roster select,
+body.collab-coach #live .score-shell input,body.collab-coach #live .score-shell select{
+ opacity:.8;cursor:not-allowed
+}
+.coach-full-access-hint{display:none}
+body.collab-coach .coach-full-access-hint{
+ display:block;padding:12px 15px;border:1px solid #d9e3ee;
+ background:#f7f9fc;border-radius:10px;color:#284d69;
+ font-size:12px;line-height:1.5;margin:7px 0 14px
+}
+.coach-all-stats-options{margin:15px 0 0;background:#ffffff;border:1px solid #d5e1ec;padding:12px 14px;border-radius:12px}
+.coach-all-stats-options summary{cursor:pointer;color:#1f496c;font-weight:850;font-size:13px}
+.coach-all-stats-options p{font-size:12px;line-height:1.5;color:#66819c;margin:9px 0}
+.coach-support-quick .coach-all-stats-options .coach-support-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.coach-support-quick .coach-all-stats-options .coach-support-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+.coach-all-stats-options .coach-support-group{background:#f6f9fc}
+@media(max-width:680px){
+ .coach-support-quick .coach-all-stats-options .coach-support-groups{grid-template-columns:1fr}
+ .coach-support-quick .coach-all-stats-options .coach-support-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
