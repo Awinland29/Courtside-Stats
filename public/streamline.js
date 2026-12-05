@@ -8,6 +8,8 @@ const VARSITY_NAME='Heritage Hall Varsity';
 function sameSchoolSeasonProfile(name){
  return (name==='Heritage Hall'||name===VARSITY_NAME)?'Heritage Hall':name;
 }
+// Shared with the collaboration screens and saved-game season filtering.
+window.sameSchoolSeasonProfile=sameSchoolSeasonProfile;
 const oldVisibleGames=visibleGames;
 visibleGames=function(){
  if(sameSchoolSeasonProfile(activeRosterName)!=='Heritage Hall')return oldVisibleGames();
