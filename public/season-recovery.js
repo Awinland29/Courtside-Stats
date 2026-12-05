@@ -65,8 +65,8 @@ panel.innerHTML=[
  '<div class="season-recovery-actions"><button type="button" id="recoverScan">Find saved games on this device</button>',
  '<label class="season-recovery-file">Import previous backup <input type="file" id="recoverFile" accept=".json,application/json"></label></div>',
  '<details id="recoverOldSession"><summary>Tracked the first game through an older live link?</summary>',
- '<p class="muted">Paste your original <b>private Box Score link</b> here. The link is used only by this browser to read that old session. Do not post it in this chat.</p>',
- '<div class="season-recovery-link"><input type="password" id="recoverOldLink" placeholder="Paste original private Box Score link" autocomplete="off"><button type="button" id="recoverFetch">Find games</button></div></details>',
+ '<p class="muted">Paste either original <b>private Box Score or Coach Live link</b>. This browser reads the old session without changing it. Keep the link private and do not post it in this chat.</p>',
+ '<div class="season-recovery-link"><input type="password" id="recoverOldLink" placeholder="Paste original private session link" autocomplete="off"><button type="button" id="recoverFetch">Find games</button></div></details>',
  '<div id="recoverStatus" class="season-recovery-status" role="status"></div>',
  '<div id="recoverCandidates"></div>',
  '<button type="button" id="recoverImport" hidden>Add selected games to Varsity</button>'
@@ -183,7 +183,7 @@ el('recoverFetch').onclick=async()=>{
  catch{report('That link is not a valid URL.',true);return;}
  if(u.origin!==location.origin){report('Use an original Courtside link from this website.',true);return;}
  const id=u.searchParams.get('room'),key=u.searchParams.get('key');
- if(!/^[a-f0-9]{16}$/.test(id||'')||!key){report('The old link must include a room and key. Copy the original invitation link, not the plain homepage.',true);return;}
+ if(!/^[a-f0-9]{16}$/.test(id||'')||!key){report('The old link needs a room and key. Copy the original private invitation, not the plain homepage.',true);return;}
  const button=el('recoverFetch');button.disabled=true;button.textContent='Checking…';
  try{
   const response=await fetch('/api/rooms/'+id+'/state',{
