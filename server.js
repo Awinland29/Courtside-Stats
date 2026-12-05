@@ -49,9 +49,12 @@ function supportEvent(raw,room){
  const type=String(raw.type||'').slice(0,60),def=SUPPORT_TYPES[type];
  if(!def)return null;
  const gameId=String(raw.gameId||'').slice(0,120);
- if(gameId!==room.box?.activeGameId)return null;
+ const isCurrent=gameId===room.box?.activeGameId;
+ const savedGame=(room.box?.season||[]).find(g=>g.id===gameId);
+ if(!isCurrent&&!savedGame)return null;
+ const gameRoster=(isCurrent?room.box?.roster:savedGame?.roster)||room.box?.roster||[];
  const player=def.needsPlayer?String(raw.player||'').slice(0,120):'Opponent';
- if(def.needsPlayer&&!(room.box?.roster||[]).some(r=>r[0]===player))return null;
+ if(def.needsPlayer&&!gameRoster.some(r=>r[0]===player))return null;
  const id=String(raw.id||'').slice(0,120);
  if(!/^support-[a-zA-Z0-9_-]{10,110}$/.test(id))return null;
  const clock=String(raw.clock||'').slice(0,20),period=String(raw.period||'').slice(0,20),date=String(raw.date||'').slice(0,30);
