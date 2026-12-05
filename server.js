@@ -30,6 +30,34 @@ async function bump(id){rooms[id].revision=(rooms[id].revision||0)+1;rooms[id].u
 function token(){return crypto.randomBytes(24).toString('base64url');}
 function sanitizeEvent(e){if(!e || typeof e!=='object')return null;const trim=(v,max=180)=>String(v??'').slice(0,max);return {id:trim(e.id,120),gameId:trim(e.gameId,120),ts:Number(e.ts)||Date.now(),date:trim(e.date,30),period:trim(e.period,20),clock:trim(e.clock,20),player:trim(e.player,120),type:trim(e.type,50),related:trim(e.related,120),detail:trim(e.detail,250),notes:trim(e.notes,300)};}
 const ALLOWED=new Set(['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other']);
+// Dedicated, limited box-score support permissions for the coach role.
+// Never allow the coach key to write full box-score snapshots.
+const SUPPORT_TYPES={
+ 'Offensive Rebound':{team:'Our Team',points:0,needsPlayer:true},
+ 'Defensive Rebound':{team:'Our Team',points:0,needsPlayer:true},
+ 'Steal':{team:'Our Team',points:0,needsPlayer:true},
+ 'Block':{team:'Our Team',points:0,needsPlayer:true},
+ 'Foul':{team:'Our Team',points:0,needsPlayer:true},
+ 'Opponent Offensive Rebound':{team:'Opponent',points:0,needsPlayer:false},
+ 'Opponent Defensive Rebound':{team:'Opponent',points:0,needsPlayer:false},
+ 'Opponent FT Made':{team:'Opponent',points:1,needsPlayer:false},
+ 'Opponent 2PT Made':{team:'Opponent',points:2,needsPlayer:false},
+ 'Opponent 3PT Made':{team:'Opponent',points:3,needsPlayer:false}
+};
+function supportEvent(raw,room){
+ if(!raw||typeof raw!=='object')return null;
+ const type=String(raw.type||'').slice(0,60),def=SUPPORT_TYPES[type];
+ if(!def)return null;
+ const gameId=String(raw.gameId||'').slice(0,120);
+ if(gameId!==room.box?.activeGameId)return null;
+ const player=def.needsPlayer?String(raw.player||'').slice(0,120):'Opponent';
+ if(def.needsPlayer&&!(room.box?.roster||[]).some(r=>r[0]===player))return null;
+ const id=String(raw.id||'').slice(0,120);
+ if(!/^support-[a-zA-Z0-9_-]{10,110}$/.test(id))return null;
+ const clock=String(raw.clock||'').slice(0,20),period=String(raw.period||'').slice(0,20),date=String(raw.date||'').slice(0,30);
+ const ts=Number.isFinite(Number(raw.ts))?Math.min(Date.now()+86400000,Math.max(0,Number(raw.ts))):Date.now();
+ return {id,gameId,ts,date,period,clock,team:def.team,player,type,points:def.points,related:'',detail:'',tag:'',notes:'',source:'coach-support'};
+}
 function auth(req,room,role,url){const key=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||url.searchParams.get('key')||'';if(!key)return false;const expected=role==='box'?room.boxKey:role==='coach'?room.coachKey:'';try{return key.length===expected.length && crypto.timingSafeEqual(Buffer.from(key),Buffer.from(expected));}catch{return false;}}
 function readJson(req){return new Promise((resolve,reject)=>{let size=0;let body='';req.on('data',part=>{size+=part.length;if(size>3_000_000){reject(new Error('Request too large'));req.destroy();return;}body+=part;});req.on('end',()=>{try{resolve(JSON.parse(body||'{}'));}catch{reject(new Error('Invalid JSON'));}});req.on('error',reject);});}
 const err=(res,status,msg)=>json(res,status,{error:msg});
@@ -42,15 +70,15 @@ async function api(req,res,url){
    if(!provided||provided.length!==setupKey.length||!crypto.timingSafeEqual(Buffer.from(provided),Buffer.from(setupKey)))return err(res,403,'Owner setup code required');
   }
   let id;do{id=crypto.randomBytes(8).toString('hex');}while(rooms[id]);
-  rooms[id]={boxKey:token(),coachKey:token(),box:b.box,coach:{},revision:1,createdAt:Date.now(),updatedAt:Date.now()};await save();
+  rooms[id]={boxKey:token(),coachKey:token(),box:b.box,coach:{},support:{},revision:1,createdAt:Date.now(),updatedAt:Date.now()};await save();
   return json(res,201,{room:id,boxKey:rooms[id].boxKey,coachKey:rooms[id].coachKey});
  }
- const match=url.pathname.match(/^\/api\/rooms\/([a-f0-9]{16})(?:\/(state|box|coach|stream|coach-event)(?:\/([^/]+))?)?$/);
+ const match=url.pathname.match(/^\/api\/rooms\/([a-f0-9]{16})(?:\/(state|box|coach|stream|coach-event|support|support-event)(?:\/([^/]+))?)?$/);
  if(!match)return err(res,404,'Not found');
  const [_,id,action='state',eventId] = match;const room=rooms[id];if(!room)return err(res,404,'Session not found');
  const role=auth(req,room,'box',url)?'box':auth(req,room,'coach',url)?'coach':null;
  if(!role)return err(res,403,'Invalid or missing invite link');
- if(action==='state'&&req.method==='GET')return json(res,200,{revision:room.revision,box:room.box,coach:room.coach,role});
+ if(action==='state'&&req.method==='GET')return json(res,200,{revision:room.revision,box:room.box,coach:room.coach,support:room.support||{},role});
  if(action==='stream'&&req.method==='GET'){
   res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});
   res.write(`data: ${JSON.stringify({revision:room.revision})}\n\n`);
@@ -62,6 +90,25 @@ async function api(req,res,url){
   if(role!=='box')return err(res,403,'Only the box-score operator can update game data');
   const b=await readJson(req);if(!b.box||typeof b.box!=='object')return err(res,400,'Invalid game data');
   room.box=b.box;await bump(id);return json(res,200,{revision:room.revision});
+ }
+ if(action==='support'&&req.method==='POST'){
+  if(role!=='coach')return err(res,403,'Only the coach operator can add supported box-score events');
+  const b=await readJson(req),e=supportEvent(b.event,room);
+  if(!e)return err(res,400,'Invalid support event or wrong active game');
+  room.support ||= {};
+  room.support[e.gameId] ||= [];
+  if(!room.support[e.gameId].some(x=>x.id===e.id)){room.support[e.gameId].push(e);await bump(id);}
+  return json(res,200,{revision:room.revision});
+ }
+ if(action==='support-event'&&req.method==='DELETE'){
+  if(role!=='coach')return err(res,403,'Only the coach operator can undo support events');
+  const b=await readJson(req),gameId=String(b.gameId||'');
+  room.support ||= {};
+  if(!Array.isArray(room.support[gameId]))return err(res,404,'No support events for this game');
+  const before=room.support[gameId].length;
+  room.support[gameId]=room.support[gameId].filter(e=>e.id!==eventId);
+  if(room.support[gameId].length!==before)await bump(id);
+  return json(res,200,{revision:room.revision});
  }
  if(action==='coach'&&req.method==='POST'){
   if(role!=='coach')return err(res,403,'Only the coach operator can record coaching tags');
