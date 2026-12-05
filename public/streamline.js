@@ -18,6 +18,24 @@ visibleGames=function(){
   Array.isArray(g.events)&&(g.events.length||Object.keys(g.boxOverrides||{}).length)
  ).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.updatedAt||0)-(a.updatedAt||0));
 };
+// Every game tracked under either Heritage Hall roster is a varsity game.
+// Keep the original game's roster and player stats untouched; only unify
+// season grouping and make the varsity classification clear in the UI.
+const originalVarsitySeasonRender=renderSeasonCenter;
+renderSeasonCenter=function(){
+ originalVarsitySeasonRender();
+ if(sameSchoolSeasonProfile(activeRosterName)!=='Heritage Hall')return;
+ const heading=$v('seasonTeamName');
+ if(heading)heading.textContent='Heritage Hall Varsity';
+ document.querySelectorAll('#gameLibrary .game-card-note').forEach(el=>{
+  if(!el.querySelector('.varsity-game-label')){
+   const label=document.createElement('strong');
+   label.className='varsity-game-label';
+   label.textContent='VARSITY · ';
+   el.prepend(label);
+  }
+ });
+};
 // Keep the school name on the scoreboard; the varsity profile is just a
 // shorter player picker, not a different team.
 const oldResetNewGame=resetNewGame;
@@ -151,4 +169,6 @@ $v('varsitySave').onclick=()=>{
 };
 // New records use a totals-only display. Old event timestamps stay intact.
 document.body.classList.add('totals-only');
+// Refresh the initial season screen after the varsity grouping becomes active.
+renderSeasonCenter();
 })();
