@@ -105,7 +105,7 @@ function watchRow(values,total){
  return '<tr'+(total?' class="coach-watch-total"':'')+'>'+values.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>';
 }
 function watchGame(){
- const saved=coachWatchGameId==='__current__'?null:season.find(g=>g.id===coachWatchGameId&&g.rosterName===activeRosterName);
+ const saved=coachWatchGameId==='__current__'?null:season.find(g=>g.id===coachWatchGameId&&sameSchoolSeasonProfile(g.rosterName)===sameSchoolSeasonProfile(activeRosterName));
  return saved?{...saved,isLive:false}:{id:activeGameId,events,roster,boxOverrides,score:calcScore(),ourName:$c('ourName').value,opponent:$c('oppName').value,period:$c('period').value,clock:$c('clock').value,date:$c('date').value,isLive:true};
 }
 function watchPlayerLine(p){
@@ -121,9 +121,9 @@ function renderCoachWatch(){
  const rates=teamRateData(team,opp);
  const score=g.score||calcScore();
  $c('coachWatchTitle').textContent=(g.ourName||activeRosterName)+' vs '+(g.opponent||'Opponent');
- $c('coachWatchContext').textContent=(g.isLive?'Live · Q'+(g.period||$c('period').value)+' · '+(g.clock||'No clock'):'Saved game')+' · '+(g.date||'');
+ $c('coachWatchContext').textContent=(g.isLive?'Live game totals':'Saved game totals')+' · '+(g.date||'');
  $c('coachWatchScore').textContent=score.our+' – '+score.opp;
- const options=[['__current__','Current game · '+($c('oppName').value||'Opponent')]].concat(season.filter(x=>x.id!==activeGameId&&x.rosterName===activeRosterName).map(x=>[x.id,(x.date||'')+' · '+(x.opponent||x.label||'Opponent')]));
+ const options=[['__current__','Current game · '+($c('oppName').value||'Opponent')]].concat(season.filter(x=>x.id!==activeGameId&&sameSchoolSeasonProfile(x.rosterName)===sameSchoolSeasonProfile(activeRosterName)).map(x=>[x.id,(x.date||'')+' · '+(x.opponent||x.label||'Opponent')]));
  const picker=$c('coachWatchGame'),signature=JSON.stringify(options);
  if(picker.dataset.signature!==signature){picker.replaceChildren(...options.map(x=>new Option(x[1],x[0])));picker.dataset.signature=signature;}
  if(!options.some(x=>x[0]===coachWatchGameId))coachWatchGameId='__current__';
@@ -240,7 +240,7 @@ function renderSupport(){
  const list=supportRows(activeGameId);
  refreshWorkload();
  $c('collabSupportLog').innerHTML=list.length?list.slice(-24).reverse().map(e=>
-  '<div class="coach-support-entry"><div><b>'+esc(e.type==='Opponent FT Made'?'Opponent +1':e.type==='Opponent 2PT Made'?'Opponent +2':e.type==='Opponent 3PT Made'?'Opponent +3':e.type)+'</b><small>'+esc(e.player||'Opponent')+' · Q'+esc(e.period||'—')+(e.clock?' · '+esc(e.clock):'')+'</small></div><button type="button" data-support-delete="'+esc(e.id)+'">Undo</button></div>').join(''):'<p class="collab-muted">No support plays logged yet.</p>';
+  '<div class="coach-support-entry"><div><b>'+esc(e.type==='Opponent FT Made'?'Opponent +1':e.type==='Opponent 2PT Made'?'Opponent +2':e.type==='Opponent 3PT Made'?'Opponent +3':e.type)+'</b><small>'+esc(e.player||'Opponent')+'</small></div><button type="button" data-support-delete="'+esc(e.id)+'">Undo</button></div>').join(''):'<p class="collab-muted">No support plays logged yet.</p>';
 }
 function selectSupport(type){
  if(shared?.role!=='coach')return;
@@ -503,7 +503,7 @@ function renderCoachBoxReport(){
 }
 function currentEvents(){const byId=new Map();for(const e of (coachEvents[activeGameId]||[]))byId.set(e.id,e);for(const q of queue)if(q.type==='add'&&q.event.gameId===activeGameId)byId.set(q.event.id,q.event);return [...byId.values()].sort((a,b)=>a.ts-b.ts);}
 function seasonCoachEvents(){
- const gameIds=new Set(season.filter(g=>g.rosterName===activeRosterName).map(g=>g.id));gameIds.add(activeGameId);
+ const gameIds=new Set(season.filter(g=>sameSchoolSeasonProfile(g.rosterName)===sameSchoolSeasonProfile(activeRosterName)).map(g=>g.id));gameIds.add(activeGameId);
  const combined=[];
  for(const id of gameIds){
   const game=season.find(g=>g.id===id);
@@ -524,11 +524,11 @@ function renderCoachSeason(){
 function refreshCoach(){renderCoachBoxReport();if(!shared)return;lockCoachDashboardEditing();renderCoachSeason();renderCoachWatch();renderSupport();refreshWorkload();
  const team=$c('ourName')?.value||activeRosterName,opp=$c('oppName')?.value||'Opponent';
  $c('collabMatch').textContent=team+' vs '+opp;
- $c('collabPeriod').textContent=`Period ${$c('period').value} · ${$c('clock').value||'No clock set'} · ${$c('date').value||''}`;
+ $c('collabPeriod').textContent=`Game totals · ${$c('date').value||''}`;
  const score=calcScore();$c('collabScore').innerHTML=`${score.our} <span>–</span> ${score.opp}`;
  const list=currentEvents();
  $c('collabTotals').innerHTML=countLabels.map(([type,label])=>`<div class="coach-count"><strong>${list.filter(e=>e.type===type).length}</strong><span>${esc(label)}</span></div>`).join('');
- $c('collabEventList').innerHTML=list.length?list.slice(-35).reverse().map(e=>`<div class="coach-event"><div><b>${esc(e.type)} · ${esc(e.player||'Team')}</b><small>Q${esc(e.period)} ${esc(e.clock||'')} ${esc(e.notes||'')}</small></div><button data-coach-delete="${esc(e.id)}" aria-label="Undo coach event">✕</button></div>`).join(''):'<p class="collab-muted">No coaching events recorded yet.</p>';
+ $c('collabEventList').innerHTML=list.length?list.slice(-35).reverse().map(e=>`<div class="coach-event"><div><b>${esc(e.type)} · ${esc(e.player||'Team')}</b><small>${esc(e.notes||'')}</small></div><button data-coach-delete="${esc(e.id)}" aria-label="Undo coach event">✕</button></div>`).join(''):'<p class="collab-muted">No coaching events recorded yet.</p>';
 }
 function renderPicker(){
  const q=$c('collabSearch').value.trim().toLowerCase();
