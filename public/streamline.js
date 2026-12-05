@@ -18,6 +18,14 @@ visibleGames=function(){
   Array.isArray(g.events)&&(g.events.length||Object.keys(g.boxOverrides||{}).length)
  ).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.updatedAt||0)-(a.updatedAt||0));
 };
+// Keep the school name on the scoreboard; the varsity profile is just a
+// shorter player picker, not a different team.
+const oldResetNewGame=resetNewGame;
+resetNewGame=function(){
+ oldResetNewGame();
+ if(activeRosterName===VARSITY_NAME)$v('ourName').value='Heritage Hall';
+};
+
 // Switching between full-school and varsity presets must not split the season.
 const previousSwitchRoster=switchRoster;
 switchRoster=function(name){
