@@ -89,3 +89,45 @@ body.collab-coach #collabLaunch{display:none}
  .coach-watch-tabs button{flex:1;font-size:11px;padding:10px 7px}
  .coach-watch-heading select{min-width:170px;width:100%}
 }
+
+
+/* Split workflow: offense operator only records shooting, assists and turnovers;
+   coach operator tracks rebounds, defensive plays and opponent scoring. */
+body.collab-box-split [data-tap-opp],
+body.collab-box-split [data-tap-event="Offensive Rebound"],
+body.collab-box-split [data-tap-event="Defensive Rebound"],
+body.collab-box-split [data-tap-event="Steal"],
+body.collab-box-split [data-tap-event="Block"],
+body.collab-box-split [data-tap-event="Foul"],
+body.collab-box-split [data-type="Offensive Rebound"],
+body.collab-box-split [data-type="Defensive Rebound"],
+body.collab-box-split [data-type="Steal"],
+body.collab-box-split [data-type="Block"],
+body.collab-box-split [data-type="Foul"]{display:none!important}
+body.collab-box-split .tap-opp-rebounds{display:none!important}
+.collab-box-split-notice{display:none;margin:6px 0 15px;padding:11px 13px;background:#fff5d8;border:1px solid #dec073;border-radius:10px;font-size:12px;line-height:1.5;color:#183a59}
+body.collab-box-split .collab-box-split-notice{display:block}
+.coach-support-panel{margin-top:17px;border:1px solid #d8e4f0;background:#fff;border-radius:17px;padding:23px;box-shadow:0 9px 30px #0b223411}
+.coach-support-top{display:flex;justify-content:space-between;align-items:start;gap:13px;flex-wrap:wrap}
+.coach-support-eyebrow{font-size:10px;letter-spacing:.14em;color:#ac7d29;font-weight:900}
+.coach-support-top h2{font-size:21px;color:#142e4b;margin:5px 0}
+.coach-support-top p{margin:5px 0 9px;font-size:13px;color:#617b91;line-height:1.6;max-width:670px}
+.coach-support-count{border-radius:999px;background:#eaf0f7;border:1px solid #d7e3ef;color:#1e4463;font-weight:850;font-size:11px;padding:8px 13px;white-space:nowrap}
+.coach-support-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.coach-support-group{border:1px solid #e0e8f0;background:#f9fbfd;border-radius:12px;padding:13px}
+.coach-support-group h3{font-size:13px;margin:0 0 10px;color:#3c5772}
+.coach-support-buttons{display:grid;grid-template-columns:1fr;gap:7px}
+.coach-support-buttons button{border:1px solid #d0dfec;background:#e9f0f8;border-radius:9px;font-size:12px;font-weight:850;padding:12px;color:#173a58;cursor:pointer;text-align:center;min-height:44px}
+.coach-support-buttons button:hover,.coach-support-buttons button:focus-visible{background:#173d60;color:#f4ce82;border-color:#173d60}
+.coach-support-buttons button.opp{background:#fff4d8;border-color:#e7cb82;color:#825b16}
+.coach-support-buttons button.opp:hover{background:#977027;color:#fff}
+.coach-support-log{margin-top:20px;border-top:1px solid #e0e8ed;padding-top:15px}
+.coach-support-log h3{font-size:16px;color:#183753;margin:0}
+#collabSupportUndo{font-size:12px;background:#eef1f6;color:#1a3e62;border:1px solid #d7e1eb;border-radius:8px;padding:8px 11px;cursor:pointer;font-weight:800}
+#collabSupportLog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.coach-support-entry{padding:10px 12px;background:#f8fafc;border:1px solid #e3ebf3;border-radius:9px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.coach-support-entry b{font-size:12px;color:#244967;display:block}
+.coach-support-entry small{display:block;font-size:10px;color:#8194a5;margin-top:3px}
+.coach-support-entry button{padding:7px 9px;background:#ffefec;color:#a04736;border:0;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer}
+@media(max-width:800px){.coach-support-groups{grid-template-columns:1fr 1fr}.coach-support-group:last-child{grid-column:span 2}.coach-support-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.coach-support-panel{padding:14px}.coach-support-groups{grid-template-columns:1fr}.coach-support-group:last-child{grid-column:auto}.coach-support-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}#collabSupportLog{grid-template-columns:1fr}}
