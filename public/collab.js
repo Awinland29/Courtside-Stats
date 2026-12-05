@@ -34,7 +34,7 @@ const supportConfig=[
  ['Opponent 3PT Made','Opponent +3','opp','Opponent score (optional)']
 ];
 const supportTypeMeta=Object.fromEntries(supportConfig.map(([type,label,who,group])=>[type,{label,who,group}]));
-const supportPoints={'Opponent FT Made':1,'Opponent 2PT Made':2,'Opponent 3PT Made':3};
+const supportPoints={'2PT Made':2,'3PT Made':3,'FT Made':1,'Opponent FT Made':1,'Opponent 2PT Made':2,'Opponent 3PT Made':3};
 const holder = document.querySelector('header .row');
 const badge = document.createElement('div');badge.id='collabBadge';badge.textContent='Offline · Local only';
 const launch = document.createElement('button');launch.id='collabLaunch';launch.textContent='↗ Share live';
@@ -351,6 +351,16 @@ const coachDashboardExportIds=new Set([
  'boxCsv','tapLogDownload','coachCsv','seasonEventsCsv','seasonBoxCsv',
  'seasonTotalsCsv','seasonBackup','boxGameCsv'
 ]);
+function lockCoachDashboardEditing(){
+ if(shared?.role!=='coach')return;
+ for(const id of ['roster','live','season']){
+  const root=$c(id);if(!root)continue;
+  for(const el of root.querySelectorAll('input,select,textarea')){
+   if(el.id==='seasonFilter')continue;
+   el.disabled=true;
+  }
+ }
+}
 function configureCoachFullDashboard(){
  const hint=document.createElement('div');
  hint.id='coachFullDashboardHint';
@@ -511,7 +521,7 @@ function renderCoachSeason(){
  for(const root of [$c('collabSeasonCoachBox'),$c('collabSeasonCoachOperator')])if(root)root.innerHTML=`<div class="collab-season-heading"><b>Season coach stats</b><span>${all.length} tags recorded</span></div><div class="tablewrap"><table><thead><tr><th>Player</th>${countLabels.map(([t,l])=>`<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${table}</tbody></table></div><button type="button" class="secondary collabExportSeason" style="margin-top:12px">Export coach season CSV</button>`;
 }
 
-function refreshCoach(){renderCoachBoxReport();if(!shared)return;renderCoachSeason();renderCoachWatch();renderSupport();refreshWorkload();
+function refreshCoach(){renderCoachBoxReport();if(!shared)return;lockCoachDashboardEditing();renderCoachSeason();renderCoachWatch();renderSupport();refreshWorkload();
  const team=$c('ourName')?.value||activeRosterName,opp=$c('oppName')?.value||'Opponent';
  $c('collabMatch').textContent=team+' vs '+opp;
  $c('collabPeriod').textContent=`Period ${$c('period').value} · ${$c('clock').value||'No clock set'} · ${$c('date').value||''}`;
