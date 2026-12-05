@@ -214,6 +214,7 @@ function selectSupport(type){
  const info=supportTypeMeta[type];if(!info)return;
  if(info.who==='opp'){addSupport(type,'Opponent');return;}
  selectedSupportType=type;selectedCoachType='';
+ document.querySelectorAll('[data-coach-type]').forEach(b=>b.classList.remove('active'));
  $c('collabPicker').hidden=false;
  $c('collabPickLabel').textContent=info.label+' · select player';
  $c('collabSearch').value='';renderPicker();
@@ -285,10 +286,11 @@ function preventSupportEventEditing(e){
 $c('tapLogRows')?.addEventListener('click',preventSupportEventEditing,true);
 $c('log')?.addEventListener('click',preventSupportEventEditing,true);
 $c('tapUndo')?.addEventListener('click',e=>{
- if(shared?.role==='box'&&events.at(-1)?.source==='coach-support'){
-  e.preventDefault();e.stopImmediatePropagation();
-  $c('tapStatus').textContent='The latest play is from your partner. Ask them to undo it on Coach Live.';
- }
+ if(shared?.role!=='box')return;
+ e.preventDefault();e.stopImmediatePropagation();
+ const lastMine=events.findLastIndex(ev=>ev.source!=='coach-support');
+ if(lastMine>=0){tapRemoveEvent(lastMine);$c('tapStatus').textContent='↶ Your latest box-score play removed';}
+ else $c('tapStatus').textContent='No box-score plays of yours to undo.';
 },true);
 
 const coachDetails=document.createElement('details');coachDetails.className='card';coachDetails.style.marginTop='14px';coachDetails.innerHTML='<summary>Season coach stats</summary><div id="collabSeasonCoachOperator" style="margin-top:12px"></div>';coachView.append(coachDetails);
@@ -358,7 +360,7 @@ function activate(s){
  if(s.role==='coach'){
   document.body.classList.add('collab-coach');document.body.classList.remove('collab-box-split');coachNav.style.display='block';coachDashNav.style.display='block';coachNav.click();
  }else{
-  document.body.classList.remove('collab-coach');document.body.classList.add('collab-box-split');coachNav.style.display='none';coachDashNav.style.display='none';switchView('live');
+  document.body.classList.remove('collab-coach');document.body.classList.add('collab-box-split');$c('tapUndo').textContent='↶ Undo my last play';coachNav.style.display='none';coachDashNav.style.display='none';switchView('live');
  }
  status('● Connecting…');
  try{queue=JSON.parse(localStorage.getItem(queueFileKey())||'[]');}catch{queue=[];}
