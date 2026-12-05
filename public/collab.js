@@ -8,7 +8,8 @@ const basePersist = persist;
 const baseRender = render;
 let shared = null, applying = false, dirty = false, busy = false, uploadTimer = null;
 let version = -1, coachEvents = {}, selectedCoachType = '', queue = [], stream = null, lastFetchAt = 0, hydrated = false, lastSignature = '';
-let supportEvents={},supportQueue=[],selectedSupportType='',sendingSupport=false; 
+let supportEvents={},supportQueue=[],selectedSupportType='',sendingSupport=false;
+let supportAssistedMode='',supportScorer=''; 
 const fields = ['ourName','oppName','date','period','clock'];
 const labels = ['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other'];
 const countLabels = [['Missed Open Pass','Missed pass'],['Kill','Kills'],['Gap','Gaps'],['Tag','Tags'],['Deflection','Deflections'],['Charge Taken','Charges']];
@@ -19,7 +20,18 @@ const supportConfig=[
  ['Opponent Defensive Rebound','Opp. defensive rebound','opp','Rebounds'],
  ['Steal','Steal','ours','Defense'],
  ['Block','Block','ours','Defense'],
- ['Foul','Personal foul','ours','Defense']
+ ['Foul','Personal foul','ours','Defense'],
+ ['2PT Made','Made 2','ours','Offense (optional)'],
+ ['3PT Made','Made 3','ours','Offense (optional)'],
+ ['FT Made','Made FT','ours','Offense (optional)'],
+ ['2PT Missed','Missed 2','ours','Offense (optional)'],
+ ['3PT Missed','Missed 3','ours','Offense (optional)'],
+ ['FT Missed','Missed FT','ours','Offense (optional)'],
+ ['Turnover','Turnover','ours','Offense (optional)'],
+ ['Assist','Assist (manual)','ours','Offense (optional)'],
+ ['Opponent FT Made','Opponent +1','opp','Opponent score (optional)'],
+ ['Opponent 2PT Made','Opponent +2','opp','Opponent score (optional)'],
+ ['Opponent 3PT Made','Opponent +3','opp','Opponent score (optional)']
 ];
 const supportTypeMeta=Object.fromEntries(supportConfig.map(([type,label,who,group])=>[type,{label,who,group}]));
 const supportPoints={'Opponent FT Made':1,'Opponent 2PT Made':2,'Opponent 3PT Made':3};
@@ -176,6 +188,16 @@ $c('collabSupportGroups').innerHTML=['Rebounds','Defense'].map(group=>
  supportConfig.filter(x=>x[3]===group).map(([type,label,who])=>
  '<button type="button" data-support-type="'+esc(type)+'" class="'+(who==='opp'?'opp':'')+'">'+esc(label)+'</button>').join('')+
  '</div></div>').join('');
+const optionalBox=document.createElement('details');
+optionalBox.id='collabAllStatsOptions';optionalBox.className='coach-all-stats-options';
+optionalBox.innerHTML='<summary>Extra box-score buttons · use when helping with offense</summary><p>All entries count in the shared scoreboard and box score. To avoid duplicate plays, use these only for plays your partner is not recording.</p><div class="coach-support-groups" id="collabOptionalBoxGroups"></div>';
+supportQuick.append(optionalBox);
+$c('collabOptionalBoxGroups').innerHTML=['Offense (optional)','Opponent score (optional)'].map(group=>
+ '<div class="coach-support-group"><h3>'+esc(group)+'</h3><div class="coach-support-buttons">'+
+ supportConfig.filter(x=>x[3]===group).map(([type,label,who])=>
+ '<button type="button" data-support-type="'+esc(type)+'" class="'+(who==='opp'?'opp':'')+'">'+esc(label)+'</button>').join('')+
+ (group==='Offense (optional)'?'<button type="button" data-support-assisted="2PT Made">2 + AST · two players</button><button type="button" data-support-assisted="3PT Made">3 + AST · two players</button>':'')+
+ '</div></div>').join('');
 function supportQueueKey(){return 'courtsideSupportPending:'+shared?.room;}
 function supportRows(gameId){
  const m=new Map((supportEvents[gameId]||[]).map(e=>[e.id,e]));
@@ -224,7 +246,7 @@ function selectSupport(type){
  if(shared?.role!=='coach')return;
  const info=supportTypeMeta[type];if(!info)return;
  if(info.who==='opp'){addSupport(type,'Opponent');return;}
- selectedSupportType=type;selectedCoachType='';
+ selectedSupportType=type;selectedCoachType='';supportAssistedMode='';supportScorer='';
  document.querySelectorAll('[data-coach-type]').forEach(b=>b.classList.remove('active'));
  $c('collabPicker').hidden=false;
  supportQuick.after($c('collabPicker'));
@@ -232,15 +254,24 @@ function selectSupport(type){
  $c('collabSearch').value='';renderPicker();
  $c('collabPicker').scrollIntoView({block:'nearest',behavior:'smooth'});
 }
-function addSupport(type,player){
+function startAssistedSupport(type){
+ if(shared?.role!=='coach'||!['2PT Made','3PT Made'].includes(type))return;
+ selectedCoachType='';selectedSupportType=type;supportAssistedMode='scorer';supportScorer='';
+ $c('collabPicker').hidden=false;
+ supportQuick.after($c('collabPicker'));
+ $c('collabPickLabel').textContent=type+' + AST · select scorer first';
+ $c('collabSearch').value='';renderPicker();
+ $c('collabPicker').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function addSupport(type,player,assister=''){
  if(shared?.role!=='coach')return;
  const info=supportTypeMeta[type];if(!info)return;
  const id='support-'+(crypto.randomUUID?.()||(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)));
  const ev={id,gameId:activeGameId,ts:Date.now(),date:$c('date').value,period:$c('period').value,clock:$c('clock').value,
-  team:info.who==='opp'?'Opponent':'Our Team',player,type,points:supportPoints[type]||0,related:'',detail:'',tag:'',notes:'',source:'coach-support'};
+  team:info.who==='opp'?'Opponent':'Our Team',player,type,points:supportPoints[type]||0,related:assister,assistPlayer:assister,detail:'',tag:'',notes:'',source:'coach-support'};
  supportQueue.push({type:'add',event:ev});
  localStorage.setItem(supportQueueKey(),JSON.stringify(supportQueue));
- selectedSupportType='';$c('collabPicker').hidden=true;
+ selectedSupportType='';supportAssistedMode='';supportScorer='';$c('collabPicker').hidden=true;
  mergeSupport();baseRender();refreshCoach();flushSupportQueue();
 }
 function undoSupport(id){
@@ -272,9 +303,12 @@ async function flushSupportQueue(){
  sendingSupport=false;
  fetchState(true);
 }
-$c('collabSupportGroups').addEventListener('click',e=>{
+function handleSupportAction(e){
+ const assisted=e.target.closest('[data-support-assisted]');if(assisted){startAssistedSupport(assisted.dataset.supportAssisted);return;}
  const b=e.target.closest('[data-support-type]');if(b)selectSupport(b.dataset.supportType);
-});
+}
+$c('collabSupportGroups').addEventListener('click',handleSupportAction);
+$c('collabOptionalBoxGroups').addEventListener('click',handleSupportAction);
 $c('collabSupportLog').addEventListener('click',e=>{
  const b=e.target.closest('[data-support-delete]');if(b)undoSupport(b.dataset.supportDelete);
 });
@@ -439,14 +473,26 @@ function refreshCoach(){renderCoachBoxReport();if(!shared)return;renderCoachSeas
 }
 function renderPicker(){
  const q=$c('collabSearch').value.trim().toLowerCase();
- $c('collabPlayers').innerHTML=`<button class="coach-team-button" data-coach-player="Team" type="button">Team / no player</button>`+
- roster.filter(r=>(r[0]+' '+r[1]).toLowerCase().includes(q)).map(r=>`<button data-coach-player="${esc(r[0])}" type="button">#${esc(r[1])} ${esc(r[0])}</button>`).join('');
+ $c('collabPlayers').innerHTML=(selectedSupportType?'':'<button class="coach-team-button" data-coach-player="Team" type="button">Team / no player</button>')+
+ roster.filter(r=>(r[0]+' '+r[1]).toLowerCase().includes(q)&&!(supportAssistedMode==='passer'&&r[0]===supportScorer)).map(r=>`<button data-coach-player="${esc(r[0])}" type="button">#${esc(r[1])} ${esc(r[0])}</button>`).join('');
 }
-function selectType(type){selectedSupportType='';selectedCoachType=type;$c('collabPicker').hidden=false;$c('collabActions').after($c('collabPicker'));$c('collabPickLabel').textContent=type+' · select player';
+function selectType(type){selectedSupportType='';supportAssistedMode='';supportScorer='';selectedCoachType=type;$c('collabPicker').hidden=false;$c('collabActions').after($c('collabPicker'));$c('collabPickLabel').textContent=type+' · select player';
  document.querySelectorAll('[data-coach-type]').forEach(b=>b.classList.toggle('active',b.dataset.coachType===type));
  $c('collabSearch').value='';renderPicker();}
 function addCoach(player){
- if(selectedSupportType){addSupport(selectedSupportType,player);return;}
+ if(selectedSupportType){
+  if(supportAssistedMode==='scorer'){
+   supportScorer=player;supportAssistedMode='passer';
+   $c('collabPickLabel').textContent=player+' scored · select the assisting player';
+   $c('collabSearch').value='';renderPicker();
+   return;
+  }
+  if(supportAssistedMode==='passer'){
+   if(player===supportScorer)return;
+   addSupport(selectedSupportType,supportScorer,player);return;
+  }
+  addSupport(selectedSupportType,player);return;
+ }
  if(!shared||shared.role!=='coach'){alert('Open the coach invite link to record coach stats.');return;}
  const ev={id:'coach-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random()),gameId:activeGameId,ts:Date.now(),date:$c('date').value,period:$c('period').value,clock:$c('clock').value,player,type:selectedCoachType,related:'',detail:'',notes:''};
  queue.push({type:'add',event:ev});localStorage.setItem(queueFileKey(),JSON.stringify(queue));
