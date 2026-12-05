@@ -482,7 +482,7 @@ body{overflow-x:clip}
 
 <section id="live" class="view active">
   <div class="game-topbar">
-    <div class="game-heading"><span class="eyebrow">CURRENT MATCHUP</span><div class="game-heading-line"><strong id="activeGameTitle">New game · Heritage Hall</strong><span id="activeGameBadge" class="game-badge">NOT STARTED</span></div><span id="activeGameInfo">Your box score and play log save as you track.</span></div>
+    <div class="game-heading"><span class="eyebrow">CURRENT MATCHUP</span><div class="game-heading-line"><strong id="activeGameTitle">New game · Heritage Hall</strong><span id="activeGameBadge" class="game-badge">NOT STARTED</span></div><span id="activeGameInfo">Your game totals and box score save automatically as you track.</span></div>
     <div class="game-actions"><button class="secondary" id="gameSaveLive">✓ Save game</button><button class="secondary" id="gameNewLive">＋ New game</button><button class="secondary" id="gameFinishLive">Mark final</button><button id="openGameManager">View all games</button></div>
   </div>
   <div class="card score-shell" aria-label="Live game scoreboard">
@@ -601,7 +601,7 @@ body{overflow-x:clip}
 
 <section id="playlog" class="view">
   <div class="card"><div class="tap-title"><h2>Play-by-play</h2><span class="pill">Recorded automatically</span></div>
-    <p class="muted">One row is created for every tapped event. Select Edit for corrections. To keep game-time entry fast, clock and additional context are optional.</p>
+    <p class="muted">Every tap updates player and team totals automatically. Use Edit to correct a play. There is no quarter or clock tracking required.</p>
     <div class="tap-log-toolbar"><div style="flex:1;min-width:220px;max-width:420px"><label for="tapLogSearch">Find a play</label><input id="tapLogSearch" type="search" placeholder="Search player, event, period…"></div><button id="tapLogDownload">Export Excel/CSV</button></div>
     <div class="tablewrap" style="max-height:70vh"><table class="tap-log-table"><thead><tr><th>Play</th><th>Quarter</th><th>Clock</th><th>Team</th><th>Player</th><th>Action</th><th>Pts</th><th>Assist / related</th><th>Detail</th><th></th></tr></thead><tbody id="tapLogRows"></tbody></table></div>
   </div>
@@ -794,7 +794,7 @@ function renderLive(c){
   const scoring=e.points>0;
   const symbol=scoring?"+"+e.points:(e.type.includes("Rebound")?"REB":e.type==="Assist"?"AST":e.type==="Turnover"?"TO":"•");
   const cls=e.team==="Opponent"?"opp":scoring?"score":"";
-  return `<div class="activity-item"><span class="event-icon ${cls}">${symbol}</span><div><strong>${esc(e.team==="Opponent"?"Opponent":e.player)} · ${esc(e.type.replace("Opponent ",""))}</strong><div class="event-meta">Period ${esc(e.period)} · ${esc(e.clock||"No clock")} ${e.related?" · Assist: "+esc(e.related):""}</div></div></div>`;
+  return `<div class="activity-item"><span class="event-icon ${cls}">${symbol}</span><div><strong>${esc(e.team==="Opponent"?"Opponent":e.player)} · ${esc(e.type.replace("Opponent ",""))}</strong><div class="event-meta">${e.related?"Assist: "+esc(e.related):"Game totals"}</div></div></div>`;
  }).join(""):'<div class="empty-activity">No plays yet. Pick a player and tap a stat to begin.</div>';
 }
 function renderPlayerTiles(){
@@ -985,7 +985,7 @@ function tapRenderDialog(){
  const edit=tapMode==="edit", lineup=tapMode==="lineup", assist=tapMode==="assist",assistedScorer=tapMode==="assisted-scorer",assistedPasser=tapMode==="assisted-passer";
  const label=edit?"Edit play":lineup?"Set five players on court":assistedScorer?"Who scored?":assistedPasser?"Who assisted the basket?":assist?"Who assisted?":"Who made the play?";
  $("tapDialogHeading").textContent=label;
- $("tapDialogSubtitle").textContent=edit?`Play #${tapEditing+1}`:lineup?"Select exactly five players; click Save five when done.":assistedScorer?`${tapType} + assist · Select the scorer first.`:assistedPasser?`${tapAssistedScorer} made the basket · Now select the passer. One play will be saved.`:assist?"Optional — tap the assisting player, or close the pop-up.":`${tapType} · Period ${$("period").value} · ${$("clock").value||"Clock not set"}`;
+ $("tapDialogSubtitle").textContent=edit?`Play #${tapEditing+1}`:lineup?"Select exactly five players; click Save five when done.":assistedScorer?`${tapType} + assist · Select the scorer first.`:assistedPasser?`${tapAssistedScorer} made the basket · Now select the passer. One play will be saved.`:assist?"Optional — tap the assisting player, or close the pop-up.":`${tapType} · Game totals`;
  $("tapDialogCancel").textContent=assistedPasser?"Back to scorer":"Close";
  $("tapDialogSave").classList.toggle("tap-hidden",!lineup&&!edit);
  $("tapDialogSave").textContent=lineup?"Save five":"Save changes";
@@ -1036,7 +1036,7 @@ function tapRefresh(){
  $("tapEventCount").textContent=events.length+" logged";
  $("tapRecent").innerHTML=last.length?last.map((e,i)=>{
  const idx=events.length-i;
- return `<div class="tap-row"><span class="tap-index">${idx}</span><div><strong>${esc(e.team==="Opponent"?"Opponent":e.player)} · ${esc(e.type.replace("Opponent ",""))}</strong><small>Q${esc(e.period)}${e.clock?" · "+esc(e.clock):""}${e.assistPlayer?" · AST: "+esc(e.assistPlayer):""}</small></div><span class="tap-points ${e.team==="Opponent"?"opp":""}">${e.points?"+"+e.points:""}</span></div>`;
+ return `<div class="tap-row"><span class="tap-index">${idx}</span><div><strong>${esc(e.team==="Opponent"?"Opponent":e.player)} · ${esc(e.type.replace("Opponent ",""))}</strong><small>${e.assistPlayer?"AST: "+esc(e.assistPlayer):"Game totals"}</small></div><span class="tap-points ${e.team==="Opponent"?"opp":""}">${e.points?"+"+e.points:""}</span></div>`;
  }).join(""):'<div class="empty-activity" style="margin-top:8px">Nothing logged yet. Tap a play to begin.</div>';
  const shot=events.find(e=>e.id===tapAssistFor);
  const canAssist=!!(shot&&["2PT Made","3PT Made"].includes(shot.type)&&!shot.assistPlayer);
@@ -1454,4 +1454,4 @@ const originalRender=render;
 render=function(){originalRender();tapRefresh();renderAdvanced();renderSeasonCenter();renderReboundAssistRates();};
 
 setupForm();load();renderRosterProfiles();if(!$("date").value)$("date").value=localToday();setupForm();render();
-</script><script src="collab.js"></script></body></html>
+</script><script src="streamline.js"></script><script src="collab.js"></script></body></html>
