@@ -79,8 +79,22 @@ function canImport(){
  if(!currentSession)return true; // Standalone local tracker
  try{return JSON.parse(currentSession)?.role!=='coach';}catch{return true;}
 }
+const archiveKey='courtsideSeasonRecoveryArchiveV1';
+function archivedCandidates(){
+ try{
+  const data=JSON.parse(localStorage.getItem(archiveKey)||'[]');
+  if(Array.isArray(data))return data.filter(g=>g&&Array.isArray(g.events)).map(g=>({...g,_recoverSource:'Protected local history'}));
+ }catch{}
+ return [];
+}
+function archiveGames(games){
+ try{
+  const combined=deduped([...archivedCandidates(),...games]).slice(0,60).map(g=>{const clean=copy(g);delete clean._recoverSource;return clean;});
+  if(combined.length)localStorage.setItem(archiveKey,JSON.stringify(combined));
+ }catch{} // Existing season and game data always takes priority if storage is full.
+}
 function localCandidates(){
- const items=[];
+ const items=[...archivedCandidates()];
  items.push(...fromSnapshot({season:copy(season),events:copy(events),activeGameId,
   roster:copy(roster),boxOverrides:copy(boxOverrides),
   activeRosterName,setup:setupSnapshot(),activeGameStatus},
@@ -154,6 +168,7 @@ function renderFound(){
 }
 function findLocal(){
  candidates=deduped(localCandidates());
+ archiveGames(candidates);
  scanVersion++;lastMessage='';
  renderFound();
  if(candidates.length)report('Found '+candidates.length+' stored game'+(candidates.length===1?'':'s')+'. Select the varsity game and choose Add selected games to Varsity.');
@@ -179,6 +194,7 @@ el('recoverFetch').onclick=async()=>{
   const games=fromSnapshot(state.box,'Older shared game session').map(g=>mergeHistoricalEvents(g,state));
   if(!games.length){report('That older session contains no tracked games. Try the link you used for the first game.',true);return;}
   candidates=deduped([...localCandidates(),...games]);
+  archiveGames(candidates);
   renderFound();
   report('Found '+games.length+' game'+(games.length===1?'':'s')+' in that older session. Select the first game and import it to Varsity.');
  }catch(error){report(error.message||'Could not read old shared session.',true);}
@@ -192,6 +208,7 @@ el('recoverFile').onchange=async e=>{
   const games=fromSnapshot(box,'Backup file').map(g=>mergeHistoricalEvents(g,data));
   if(!games.length)throw Error('This backup has no tracked games.');
   candidates=deduped([...localCandidates(),...games]);
+  archiveGames(candidates);
   renderFound();
   report('Found '+games.length+' saved game'+(games.length===1?'':'s')+' in that backup.');
  }catch(error){report('Could not read backup: '+error.message,true);}
@@ -224,6 +241,9 @@ el('recoverImport').onclick=()=>{
  candidates=deduped([...candidates,...localCandidates()]);
  renderFound();
 };
+// Save any previous browser-local game before a different live session hydrates
+// and replaces the local view. This archive is only stored in this browser.
+archiveGames(deduped(localCandidates()));
 // Show recovery availability unobtrusively if Varsity season is currently empty.
 const priorRender=renderSeasonCenter;
 renderSeasonCenter=function(){
