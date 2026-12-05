@@ -193,10 +193,19 @@ function clearSupportFromSnapshot(){
  return {events:deep(events.filter(e=>e.source!=='coach-support')),
          season:deep(season).map(g=>({...g,events:(g.events||[]).filter(e=>e.source!=='coach-support')}))};
 }
+function refreshWorkload(){
+ if(!shared)return;
+ const boxCount=events.filter(e=>e.source!=='coach-support').length;
+ const supportCount=supportRows(activeGameId).length;
+ const coachCount=currentEvents().length;
+ const extra=coachCount+supportCount;
+ if($c('collabBoxWorkload'))$c('collabBoxWorkload').textContent='Live workload · Your box plays: '+boxCount+' · Partner: '+extra+' ('+supportCount+' box support + '+coachCount+' coach tags)';
+ if($c('collabSupportCount'))$c('collabSupportCount').textContent=supportCount+' box plays + '+coachCount+' coach tags = '+extra+' entries';
+}
 function renderSupport(){
  if(shared?.role!=='coach')return;
  const list=supportRows(activeGameId);
- $c('collabSupportCount').textContent=list.length+' box-score entries';
+ refreshWorkload();
  $c('collabSupportLog').innerHTML=list.length?list.slice(-24).reverse().map(e=>
   '<div class="coach-support-entry"><div><b>'+esc(e.type==='Opponent FT Made'?'Opponent +1':e.type==='Opponent 2PT Made'?'Opponent +2':e.type==='Opponent 3PT Made'?'Opponent +3':e.type)+'</b><small>'+esc(e.player||'Opponent')+' · Q'+esc(e.period||'—')+(e.clock?' · '+esc(e.clock):'')+'</small></div><button type="button" data-support-delete="'+esc(e.id)+'">Undo</button></div>').join(''):'<p class="collab-muted">No support plays logged yet.</p>';
 }
@@ -262,6 +271,7 @@ $c('collabSupportUndo').addEventListener('click',()=>{
 const splitNotice=document.createElement('p');splitNotice.className='collab-box-split-notice';
 splitNotice.textContent='Your partner handles opponent scoring, all rebounds, steals, blocks and fouls from Coach Live. They update this game automatically.';
 document.querySelector('#tapBoard .tap-opp-rebounds')?.after(splitNotice);
+const workloadBadge=document.createElement('div');workloadBadge.id='collabBoxWorkload';workloadBadge.className='collab-box-workload';splitNotice.after(workloadBadge);
 function preventSupportEventEditing(e){
  if(shared?.role!=='box')return;
  const button=e.target.closest('[data-tap-edit],[data-tap-delete],button[onclick]');
@@ -404,7 +414,7 @@ function renderCoachSeason(){
  for(const root of [$c('collabSeasonCoachBox'),$c('collabSeasonCoachOperator')])if(root)root.innerHTML=`<div class="collab-season-heading"><b>Season coach stats</b><span>${all.length} tags recorded</span></div><div class="tablewrap"><table><thead><tr><th>Player</th>${countLabels.map(([t,l])=>`<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${table}</tbody></table></div><button type="button" class="secondary collabExportSeason" style="margin-top:12px">Export coach season CSV</button>`;
 }
 
-function refreshCoach(){renderCoachBoxReport();if(!shared)return;renderCoachSeason();renderCoachWatch();renderSupport();
+function refreshCoach(){renderCoachBoxReport();if(!shared)return;renderCoachSeason();renderCoachWatch();renderSupport();refreshWorkload();
  const team=$c('ourName')?.value||activeRosterName,opp=$c('oppName')?.value||'Opponent';
  $c('collabMatch').textContent=team+' vs '+opp;
  $c('collabPeriod').textContent=`Period ${$c('period').value} · ${$c('clock').value||'No clock set'} · ${$c('date').value||''}`;
