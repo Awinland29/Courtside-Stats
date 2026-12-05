@@ -19,10 +19,7 @@ const supportConfig=[
  ['Opponent Defensive Rebound','Opp. defensive rebound','opp','Rebounds'],
  ['Steal','Steal','ours','Defense'],
  ['Block','Block','ours','Defense'],
- ['Foul','Personal foul','ours','Defense'],
- ['Opponent FT Made','Opponent +1','opp','Opponent score'],
- ['Opponent 2PT Made','Opponent +2','opp','Opponent score'],
- ['Opponent 3PT Made','Opponent +3','opp','Opponent score']
+ ['Foul','Personal foul','ours','Defense']
 ];
 const supportTypeMeta=Object.fromEntries(supportConfig.map(([type,label,who,group])=>[type,{label,who,group}]));
 const supportPoints={'Opponent FT Made':1,'Opponent 2PT Made':2,'Opponent 3PT Made':3};
@@ -158,12 +155,12 @@ function renderCoachWatch(){
 const supportPanel=document.createElement('div');
 supportPanel.className='coach-support-panel';
 supportPanel.innerHTML=[
- '<div class="coach-support-top"><div><span class="coach-support-eyebrow">WORKLOAD SPLIT</span><h2>Rebounds, defense & opponent score</h2><p>These entries go straight into the shared box score and scoreboard. Your partner handles shooting, assists and turnovers.</p></div><span id="collabSupportCount" class="coach-support-count">0 entries</span></div>',
+ '<div class="coach-support-top"><div><span class="coach-support-eyebrow">TARGET · 60% BOX / 40% COACH</span><h2>Rebounds & defense</h2><p>These plays go straight into the shared box score. Your partner tracks shots, assisted baskets, turnovers and opponent points. You also track kills, gaps and coaching tags.</p></div><span id="collabSupportCount" class="coach-support-count">0 entries</span></div>',
  '<div class="coach-support-groups" id="collabSupportGroups"></div>',
  '<div class="coach-support-log"><div class="coach-watch-heading"><h3>Recent support plays</h3><button type="button" id="collabSupportUndo">↶ Undo latest</button></div><div id="collabSupportLog"></div></div>'
 ].join('');
 coachView.append(supportPanel);
-$c('collabSupportGroups').innerHTML=['Rebounds','Defense','Opponent score'].map(group=>
+$c('collabSupportGroups').innerHTML=['Rebounds','Defense'].map(group=>
  '<div class="coach-support-group"><h3>'+esc(group)+'</h3><div class="coach-support-buttons">'+
  supportConfig.filter(x=>x[3]===group).map(([type,label,who])=>
  '<button type="button" data-support-type="'+esc(type)+'" class="'+(who==='opp'?'opp':'')+'">'+esc(label)+'</button>').join('')+
@@ -199,8 +196,11 @@ function refreshWorkload(){
  const supportCount=supportRows(activeGameId).length;
  const coachCount=currentEvents().length;
  const extra=coachCount+supportCount;
- if($c('collabBoxWorkload'))$c('collabBoxWorkload').textContent='Live workload · Your box plays: '+boxCount+' · Partner: '+extra+' ('+supportCount+' box support + '+coachCount+' coach tags)';
- if($c('collabSupportCount'))$c('collabSupportCount').textContent=supportCount+' box plays + '+coachCount+' coach tags = '+extra+' entries';
+ const total=boxCount+extra;
+ const boxShare=total?Math.round(100*boxCount/total):0;
+ const coachShare=total?100-boxShare:0;
+ if($c('collabBoxWorkload'))$c('collabBoxWorkload').textContent='Workload: You '+boxCount+' plays ('+boxShare+'%) · Partner '+extra+' ('+coachShare+'%) · Target 60/40';
+ if($c('collabSupportCount'))$c('collabSupportCount').textContent='You '+extra+' entries ('+coachShare+'%) · Box operator '+boxCount+' ('+boxShare+'%) · Goal 40/60';
 }
 function renderSupport(){
  if(shared?.role!=='coach')return;
@@ -270,7 +270,7 @@ $c('collabSupportUndo').addEventListener('click',()=>{
  const last=supportRows(activeGameId).at(-1);if(last)undoSupport(last.id);
 });
 const splitNotice=document.createElement('p');splitNotice.className='collab-box-split-notice';
-splitNotice.textContent='Your partner handles opponent scoring, all rebounds, steals, blocks and fouls from Coach Live. They update this game automatically.';
+splitNotice.textContent='60/40 split · You track shots, assists, turnovers AND opponent scoring. Your partner records all rebounds, steals, blocks, fouls and coach tags.';
 document.querySelector('#tapBoard .tap-opp-rebounds')?.after(splitNotice);
 const workloadBadge=document.createElement('div');workloadBadge.id='collabBoxWorkload';workloadBadge.className='collab-box-workload';splitNotice.after(workloadBadge);
 function preventSupportEventEditing(e){
