@@ -38,6 +38,14 @@ const SUPPORT_TYPES={
  'Steal':{team:'Our Team',points:0,needsPlayer:true},
  'Block':{team:'Our Team',points:0,needsPlayer:true},
  'Foul':{team:'Our Team',points:0,needsPlayer:true},
+ '2PT Made':{team:'Our Team',points:2,needsPlayer:true},
+ '3PT Made':{team:'Our Team',points:3,needsPlayer:true},
+ 'FT Made':{team:'Our Team',points:1,needsPlayer:true},
+ '2PT Missed':{team:'Our Team',points:0,needsPlayer:true},
+ '3PT Missed':{team:'Our Team',points:0,needsPlayer:true},
+ 'FT Missed':{team:'Our Team',points:0,needsPlayer:true},
+ 'Turnover':{team:'Our Team',points:0,needsPlayer:true},
+ 'Assist':{team:'Our Team',points:0,needsPlayer:true},
  'Opponent Offensive Rebound':{team:'Opponent',points:0,needsPlayer:false},
  'Opponent Defensive Rebound':{team:'Opponent',points:0,needsPlayer:false},
  'Opponent FT Made':{team:'Opponent',points:1,needsPlayer:false},
@@ -58,8 +66,11 @@ function supportEvent(raw,room){
  const id=String(raw.id||'').slice(0,120);
  if(!/^support-[a-zA-Z0-9_-]{10,110}$/.test(id))return null;
  const clock=String(raw.clock||'').slice(0,20),period=String(raw.period||'').slice(0,20),date=String(raw.date||'').slice(0,30);
+ const isMadeFg=type==='2PT Made'||type==='3PT Made';
+ const assister=isMadeFg?String(raw.assistPlayer||'').slice(0,120):'';
+ if(assister&&(assister===player||!gameRoster.some(r=>r[0]===assister)))return null;
  const ts=Number.isFinite(Number(raw.ts))?Math.min(Date.now()+86400000,Math.max(0,Number(raw.ts))):Date.now();
- return {id,gameId,ts,date,period,clock,team:def.team,player,type,points:def.points,related:'',detail:'',tag:'',notes:'',source:'coach-support'};
+ return {id,gameId,ts,date,period,clock,team:def.team,player,type,points:def.points,related:assister,assistPlayer:assister,detail:'',tag:'',notes:'',source:'coach-support'};
 }
 function auth(req,room,role,url){const key=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||url.searchParams.get('key')||'';if(!key)return false;const expected=role==='box'?room.boxKey:role==='coach'?room.coachKey:'';try{return key.length===expected.length && crypto.timingSafeEqual(Buffer.from(key),Buffer.from(expected));}catch{return false;}}
 function readJson(req){return new Promise((resolve,reject)=>{let size=0;let body='';req.on('data',part=>{size+=part.length;if(size>3_000_000){reject(new Error('Request too large'));req.destroy();return;}body+=part;});req.on('end',()=>{try{resolve(JSON.parse(body||'{}'));}catch{reject(new Error('Invalid JSON'));}});req.on('error',reject);});}
