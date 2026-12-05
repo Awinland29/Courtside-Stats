@@ -143,3 +143,21 @@ body.collab-box-split .collab-box-workload{display:block;padding:8px 11px;margin
 body.collab-box-split [data-tap-event="Deflection"],
 body.collab-box-split [data-tap-event="Charge Taken"],
 body.collab-box-split #tapBoard>.card:first-child details.log-details{display:none!important}
+
+
+/* Fast live entry: rebound/defensive buttons at top of Coach Live,
+   player chooser moves right underneath the relevant buttons. */
+.coach-support-quick{margin:0 0 18px;padding:14px 13px;background:#f5f8fc;border:1px solid #dbe7ef;border-radius:13px}
+.coach-support-quick h3{margin:0 0 11px;font-size:15px;color:#173a59}
+.coach-support-quick-help{font-size:10px;color:#687f94;font-weight:600;margin-left:5px}
+.coach-support-quick .coach-support-groups{margin:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.coach-support-quick .coach-support-group{padding:10px}
+.coach-support-quick .coach-support-group:last-child{grid-column:auto}
+.coach-support-quick .coach-support-buttons{grid-template-columns:1fr}
+.coach-support-quick .coach-support-buttons button{min-height:48px}
+.coach-tags-heading{font-size:14px;color:#173a59;margin:12px 0 10px}
+@media(max-width:530px){
+ .coach-support-quick .coach-support-groups{grid-template-columns:1fr}
+ .coach-support-quick .coach-support-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .coach-support-quick .coach-support-group{padding:9px}
+}
