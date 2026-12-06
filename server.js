@@ -28,6 +28,38 @@ function save(){
 function notify(id){const set=subscribers.get(id);if(!set)return;for(const res of set)try{res.write(`data: ${JSON.stringify({revision:rooms[id]?.revision||0})}\n\n`);}catch(_){set.delete(res);}}
 async function bump(id){rooms[id].revision=(rooms[id].revision||0)+1;rooms[id].updatedAt=Date.now();await save();notify(id);}
 function token(){return crypto.randomBytes(24).toString('base64url');}
+
+// One Heritage Hall varsity roster is the authoritative roster for ALL games,
+// including the first game recorded under the older full-school profile.
+// Historical play logs, coach tags, box corrections, opponents and scores stay
+// untouched. The original full roster remains in the roster library as backup.
+const VARSITY_ROSTER_NAME='Heritage Hall Varsity';
+function isHeritageRoster(name){return name==='Heritage Hall'||name===VARSITY_ROSTER_NAME;}
+function sameRoster(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+function normalizeVarsityGames(box){
+ if(!box||typeof box!=='object')return false;
+ const varsity=box.rosterProfiles?.[VARSITY_ROSTER_NAME];
+ if(!Array.isArray(varsity)||!varsity.length||!varsity.every(p=>Array.isArray(p)&&typeof p[0]==='string'&&p[0]))return false;
+ const canonical=JSON.parse(JSON.stringify(varsity));
+ let changed=false;
+ for(const game of box.season||[]){
+  if(!game||!isHeritageRoster(game.rosterName))continue;
+  if(game.rosterName!==VARSITY_ROSTER_NAME||!sameRoster(game.roster,canonical)){
+   game.rosterName=VARSITY_ROSTER_NAME;
+   game.roster=JSON.parse(JSON.stringify(canonical));
+   changed=true;
+  }
+ }
+ if(isHeritageRoster(box.activeRosterName)){
+  if(box.activeRosterName!==VARSITY_ROSTER_NAME||!sameRoster(box.roster,canonical)){
+   box.activeRosterName=VARSITY_ROSTER_NAME;
+   box.roster=JSON.parse(JSON.stringify(canonical));
+   changed=true;
+  }
+ }
+ return changed;
+}
+
 function sanitizeEvent(e){if(!e || typeof e!=='object')return null;const trim=(v,max=180)=>String(v??'').slice(0,max);return {id:trim(e.id,120),gameId:trim(e.gameId,120),ts:Number(e.ts)||Date.now(),date:trim(e.date,30),period:trim(e.period,20),clock:trim(e.clock,20),player:trim(e.player,120),type:trim(e.type,50),related:trim(e.related,120),detail:trim(e.detail,250),notes:trim(e.notes,300)};}
 const ALLOWED=new Set(['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other']);
 // Dedicated, limited box-score support permissions for the coach role.
@@ -81,7 +113,7 @@ const STAT_FIELDS=['pts','oreb','dreb','ast','stl','blk','to','pf','fgm','fga','
 function sameReportSchool(name){return name==='Heritage Hall'||name==='Heritage Hall Varsity'?'Heritage Hall':String(name||'');}
 function reportPercent(a,b){return b>0?Number((100*a/b).toFixed(1)):null;}
 function buildReport(room){
- const box=room.box||{},ownerRoster=Array.isArray(box.roster)?box.roster:[];
+ const box=room.box||{},varsity=box.rosterProfiles?.[VARSITY_ROSTER_NAME],canonical=Array.isArray(varsity)&&varsity.length?varsity:null,ownerRoster=Array.isArray(box.roster)?box.roster:[];
  const selectedSchool=sameReportSchool(box.activeRosterName);
  const games=new Map();
  for(const g of box.season||[]){
@@ -106,7 +138,7 @@ function buildReport(room){
  }
  const output=[];
  for(const g of games.values()){
-  const roster=Array.isArray(g.roster)?g.roster:ownerRoster;
+  const roster=canonical&&isHeritageRoster(g.rosterName)?canonical:(Array.isArray(g.roster)?g.roster:ownerRoster);
   const separate=(room.support?.[g.id]||[]).filter(e=>e&&e.source==='coach-support');
   const events=[...(g.events||[]).filter(e=>e.source!=='coach-support'),...separate];
   const players=new Map();
@@ -207,7 +239,7 @@ async function api(req,res,url){
    if(!provided||provided.length!==setupKey.length||!crypto.timingSafeEqual(Buffer.from(provided),Buffer.from(setupKey)))return err(res,403,'Owner setup code required');
   }
   let id;do{id=crypto.randomBytes(8).toString('hex');}while(rooms[id]);
-  rooms[id]={boxKey:token(),coachKey:token(),box:b.box,coach:{},support:{},revision:1,createdAt:Date.now(),updatedAt:Date.now()};await save();
+  normalizeVarsityGames(b.box);rooms[id]={boxKey:token(),coachKey:token(),box:b.box,coach:{},support:{},revision:1,createdAt:Date.now(),updatedAt:Date.now()};await save();
   return json(res,201,{room:id,boxKey:rooms[id].boxKey,coachKey:rooms[id].coachKey});
  }
  const match=url.pathname.match(/^\/api\/rooms\/([a-f0-9]{16})(?:\/(state|box|coach|stream|coach-event|support|support-event|report|share-report)(?:\/([^/]+))?)?$/);
@@ -236,7 +268,7 @@ async function api(req,res,url){
  if(action==='box'&&req.method==='PUT'){
   if(role!=='box')return err(res,403,'Only the box-score operator can update game data');
   const b=await readJson(req);if(!b.box||typeof b.box!=='object')return err(res,400,'Invalid game data');
-  room.box=b.box;await bump(id);return json(res,200,{revision:room.revision});
+  normalizeVarsityGames(b.box);room.box=b.box;await bump(id);return json(res,200,{revision:room.revision});
  }
  if(action==='support'&&req.method==='POST'){
   if(role!=='coach')return err(res,403,'Only the coach operator can add supported box-score events');
@@ -305,6 +337,17 @@ async function boot(){
   try{rooms=JSON.parse(fs.readFileSync(STORE,'utf8'));}catch(err){if(err.code!=='ENOENT')console.warn('Cannot load sessions:',err.message);}
   console.log('Using local JSON storage (development only).');
  }
+ // Apply a one-time, idempotent roster update to previously saved rooms.
+ // Revision bump makes all connected devices refresh without modifying events.
+ let migrated=0;
+ for(const [id,room] of Object.entries(rooms)){
+  if(normalizeVarsityGames(room.box)){
+   room.revision=(room.revision||0)+1;
+   room.updatedAt=Date.now();
+   migrated++;
+  }
+ }
+ if(migrated){await save();console.log('Updated varsity rosters for '+migrated+' shared session(s).');}
  if(process.env.NODE_ENV==='production'&&!process.env.ADMIN_SETUP_KEY)throw new Error('ADMIN_SETUP_KEY must be set in production.');
  server.listen(PORT,'0.0.0.0',()=>console.log(`Courtside shared server running on port ${PORT}`));
 }
