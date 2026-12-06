@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Coach Report | Courtside Stats</title>
+<link rel="stylesheet" href="/report.css">
+</head>
+<body>
+<div class="toolbar">
+ <div class="brand"><span class="brandmark">C</span><div><strong>COURTSIDE</strong><span>HERITAGE HALL · COACH REPORTS</span></div></div>
+ <div class="tools">
+  <label class="game-select">Game <select id="gamePicker" aria-label="Choose game"><option>Loading…</option></select></label>
+  <button type="button" id="refreshBtn" class="secondary">Refresh stats</button>
+  <button type="button" id="printBtn">Print / Save PDF</button>
+ </div>
+</div>
+<main id="content" class="page" aria-live="polite">
+ <section class="intro"><span class="eyebrow">READ-ONLY REPORT</span><h1>Box score &amp; coaching report</h1><p id="updatedLabel">Loading game statistics…</p></section>
+ <div class="alert" id="errorMessage" role="alert" hidden></div>
+ <div id="reportBody" hidden>
+  <section class="scoreboard">
+    <div class="score-team"><span>HOME / TEAM</span><h2 id="ourTeam">Heritage Hall</h2></div>
+    <div class="score-center"><span class="score" id="finalScore">0 – 0</span><span class="score-state" id="gameStatus">Game totals</span></div>
+    <div class="score-team away"><span>OPPONENT</span><h2 id="otherTeam">Opponent</h2></div>
+  </section>
+  <div class="meta-line"><span id="gameDate"></span><span id="gameNote"></span></div>
+  <section class="metrics" id="summaryMetrics"></section>
+  <section class="section-card">
+    <div class="section-heading"><div><span class="eyebrow">01 / PERFORMANCE</span><h2>Player Box Score</h2><p>Individual stats and team totals for this game.</p></div><span class="section-note">Recorded game totals</span></div>
+    <div class="table-scroll"><table class="stats-table"><thead><tr><th class="name-col"># / Player</th><th>PTS</th><th>REB</th><th>OREB</th><th>DREB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th><th>FG</th><th>3PT</th><th>FT</th><th>FG%</th></tr></thead><tbody id="playerRows"></tbody><tfoot id="teamRow"></tfoot></table></div>
+  </section>
+  <section class="section-card">
+    <div class="section-heading"><div><span class="eyebrow">02 / EFFICIENCY</span><h2>Team Rates</h2><p>Simple percentages from the recorded team totals.</p></div></div>
+    <div class="rate-grid" id="teamRates"></div><p class="footnote" id="rateNote"></p>
+  </section>
+  <section class="section-card">
+    <div class="section-heading"><div><span class="eyebrow">03 / COACHING</span><h2>Coaching Report</h2><p>Kills, gaps, missed open passes, deflections, and the other coach-tracked events.</p></div><span class="section-note" id="coachTagCount">0 tags</span></div>
+    <div class="tag-summary" id="tagSummary"></div>
+    <div class="table-scroll"><table class="stats-table coach-table"><thead><tr><th class="name-col">Player</th><th>Missed passes</th><th>Kills</th><th>Gaps</th><th>Tags</th><th>Deflections</th><th>Charges</th><th>Other</th><th>Total</th></tr></thead><tbody id="coachRows"></tbody><tfoot id="coachTotal"></tfoot></table></div>
+    <p class="footnote" id="otherTagsNote"></p>
+  </section>
+  <footer class="report-footer"><span>COURTSIDE STATS · HERITAGE HALL</span><span>Read-only report. Refresh to see recent corrections.</span></footer>
+ </div>
+</main>
+<script src="/report.js" defer></script>
+</body>
+</html>
