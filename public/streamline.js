@@ -18,19 +18,17 @@ function normalizeHeritageVarsityGames(){
  if(!Array.isArray(canonical)||!canonical.length||!canonical.every(p=>Array.isArray(p)&&p[0]))return false;
  let changed=false;
  for(const g of season){
-  if(!g||sameSchoolSeasonProfile(g.rosterName)!=='Heritage Hall')continue;
-  if(g.rosterName!==VARSITY_NAME||JSON.stringify(g.roster)!==JSON.stringify(canonical)){
-   g.rosterName=VARSITY_NAME;
-   g.roster=clone(canonical);
-   changed=true;
-  }
+  // Only convert games originally saved under the full-school roster.
+  // Once converted, their exact game-night roster is preserved.
+  if(!g||g.rosterName!=='Heritage Hall')continue;
+  g.rosterName=VARSITY_NAME;
+  g.roster=clone(canonical);
+  changed=true;
  }
- if(sameSchoolSeasonProfile(activeRosterName)==='Heritage Hall'){
-  if(activeRosterName!==VARSITY_NAME||JSON.stringify(roster)!==JSON.stringify(canonical)){
-   activeRosterName=VARSITY_NAME;
-   roster=clone(canonical);
-   changed=true;
-  }
+ if(activeRosterName==='Heritage Hall'){
+  activeRosterName=VARSITY_NAME;
+  roster=clone(canonical);
+  changed=true;
  }
  return changed;
 }
@@ -71,6 +69,12 @@ renderSeasonCenter=function(){
 // shorter player picker, not a different team.
 const oldResetNewGame=resetNewGame;
 resetNewGame=function(){
+ // The next game uses the most recent game-night selection, not a roster
+ // inherited from an older game the tracker opened for review.
+ if(sameSchoolSeasonProfile(activeRosterName)==='Heritage Hall'&&Array.isArray(rosterProfiles[VARSITY_NAME])&&rosterProfiles[VARSITY_NAME].length){
+  activeRosterName=VARSITY_NAME;
+  roster=clone(rosterProfiles[VARSITY_NAME]);
+ }
  oldResetNewGame();
  if(activeRosterName===VARSITY_NAME)$v('ourName').value='Heritage Hall';
 };
@@ -140,18 +144,18 @@ function candidateRows(){
 const rosterSection=$v('roster');
 const btn=document.createElement('button');
 btn.id='varsityBuilderButton';btn.type='button';btn.className='secondary';
-btn.textContent='★ Build Varsity Only roster';
+btn.textContent='★ Set who suits up tonight';
 const bar=rosterSection.querySelector('.actions');
 if(bar)bar.append(btn);
 const chooser=document.createElement('div');
 chooser.id='varsityChooser';chooser.className='card';chooser.hidden=true;
 chooser.innerHTML=[
- '<h2>Save a Varsity Only roster</h2>',
- '<p class="muted">Choose the actual varsity roster below. Players from your most recent game are preselected, but check any bench players who did not record a stat. The full roster and all previous games stay saved.</p>',
+ '<h2>Who is suiting up for this game?</h2>',
+ '<p class="muted">Check the players dressing tonight. You can change this every game, including when someone returns from injury. Previous games keep their own rosters and statistics.</p>',
  '<div class="varsity-actions"><button type="button" id="varsityPlayed" class="secondary">Select latest-game players</button><button type="button" id="varsityAll" class="secondary">Select everyone</button><button type="button" id="varsityNone" class="secondary">Clear selection</button></div>',
  '<div id="varsityPeople" class="varsity-people"></div>',
  '<p class="muted" id="varsityCounter"></p>',
- '<div class="actions"><button type="button" id="varsitySave">Save & use Varsity Only</button><button type="button" class="secondary" id="varsityClose">Cancel</button></div>'
+ '<div class="actions"><button type="button" id="varsitySave">Use these players tonight</button><button type="button" class="secondary" id="varsityClose">Cancel</button></div>'
 ].join('');
 rosterSection.querySelector('.card')?.after(chooser);
 function showCount(){
@@ -186,7 +190,10 @@ $v('varsityClose').onclick=()=>chooser.hidden=true;
 $v('varsitySave').onclick=()=>{
  const selected=new Set([...chooser.querySelectorAll('input[type="checkbox"]:checked')].map(el=>el.value));
  if(!selected.size)return;
- if(rosterProfiles[VARSITY_NAME]&&!confirm('Update the existing Varsity Only roster? Your original roster and all saved games remain unchanged.'))return;
+ if(activeGameStatus==='Final'&&(events.length||Object.keys(boxOverrides||{}).length)){
+  alert('This is a finished game. Click New game before setting tonight’s roster. Older box scores stay unchanged.');
+  return;
+ }
  // Do not silently exclude players with stats from the current game.
  // Historical play entries remain archived even if the display roster changes.
  if(activeRosterName===VARSITY_NAME){
@@ -200,21 +207,37 @@ $v('varsitySave').onclick=()=>{
  }
  const chosen=candidateRows().filter(r=>selected.has(r[0])).map(r=>clone(r));
  rosterProfiles[VARSITY_NAME]=chosen;
- // Apply the varsity roster to the original game too; preserve all its stats.
- normalizeHeritageVarsityGames();
- persist();
+ // The chosen list becomes the default for NEXT game, but never
+ // updates roster snapshots already saved with earlier games.
+ rosterProfiles[VARSITY_NAME]=clone(chosen);
+ if(sameSchoolSeasonProfile(activeRosterName)==='Heritage Hall'){
+  activeRosterName=VARSITY_NAME;
+  roster=clone(chosen);
+ }else persist();
  chooser.hidden=true;
  renderRosterProfiles();
- if(activeRosterName===VARSITY_NAME){
-  roster=clone(chosen);rosterProfiles[VARSITY_NAME]=clone(chosen);
-  setupForm();render();
- }else switchRoster(VARSITY_NAME);
+ setupForm();
+ render();
  $v('rosterProfileStatus').textContent=
-   'Saved "'+VARSITY_NAME+'" with '+chosen.length+' players'+
-   (activeRosterName===VARSITY_NAME?' · active for your next game.':' · choose it from Saved roster to activate.');
+   'Tonight’s roster: '+chosen.length+' players. Older game rosters and stats are unchanged.';
 };
 // New records use a totals-only display. Old event timestamps stay intact.
 document.body.classList.add('totals-only');
+// Quick access from Live Game to this same game-night roster picker.
+const gameNightButton=document.createElement('button');
+gameNightButton.type='button';
+gameNightButton.id='gameNightRosterButton';
+gameNightButton.className='secondary';
+gameNightButton.textContent='👥 Who’s suiting up?';
+$v('gameNewLive')?.after(gameNightButton);
+gameNightButton.addEventListener('click',()=>{
+ if(activeGameStatus==='Final'&&(events.length||Object.keys(boxOverrides||{}).length)){
+  if(!confirm('The current game is marked Final. Start a new game to select tonight’s players?'))return;
+  newGame();
+ }
+ switchView('roster');
+ showVarsityBuilder();
+});
 // Apply saved varsity profile before initial render. Only roster snapshots
 // change; original play-by-play and corrections stay exactly as recorded.
 if(normalizeHeritageVarsityGames()){setupForm();render();}
