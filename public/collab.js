@@ -319,25 +319,102 @@ const splitNotice=document.createElement('p');splitNotice.className='collab-box-
 splitNotice.textContent='60/40 split · You track shots, assists, turnovers AND opponent scoring. Your partner records all rebounds, steals, blocks, fouls and coach tags.';
 document.querySelector('#tapBoard .tap-opp-rebounds')?.after(splitNotice);
 const workloadBadge=document.createElement('div');workloadBadge.id='collabBoxWorkload';workloadBadge.className='collab-box-workload';splitNotice.after(workloadBadge);
-function preventSupportEventEditing(e){
+// The box-score operator can delete any partner-entered play, including stats
+// and custom coach tags. Partner writes are deleted from the server's own event
+// stream; never splice them out of the box snapshot (they would come back).
+async function deletePartnerStat(id,gameId=activeGameId){
  if(shared?.role!=='box')return;
- const button=e.target.closest('[data-tap-edit],[data-tap-delete],button[onclick]');
- if(!button)return;
- let index=Number(button.dataset.tapEdit??button.dataset.tapDelete);
- if(!Number.isInteger(index)){const m=(button.getAttribute('onclick')||'').match(/delEvent\((\d+)\)/);index=m?Number(m[1]):-1;}
- if(events[index]?.source!=='coach-support')return;
- e.preventDefault();e.stopImmediatePropagation();
- alert('This rebound, defense, or opponent score was recorded by your Coach Live partner. They can undo and re-enter it there.');
+ const existing=supportRows(gameId).find(ev=>String(ev.id)===String(id));
+ if(!existing)return;
+ if(!confirm('Delete '+existing.type+' for '+(existing.player||'Opponent')+'? This will update both devices and recalculate game totals.'))return;
+ try{
+  await request('/support-event/'+encodeURIComponent(id),{method:'DELETE',body:{gameId}});
+  supportEvents[gameId]=(supportEvents[gameId]||[]).filter(ev=>String(ev.id)!==String(id));
+  // Apply the authoritative stream locally without uploading another box snapshot.
+  applying=true;
+  try{mergeSupport();baseRender();basePersist();}
+  finally{applying=false;}
+  refreshCoach();
+  status('● Deleted partner play · Stats synced');
+ }catch(err){
+  status('● Delete failed · '+err.message,true);
+  alert('Unable to delete this play: '+err.message+'. Check your connection and try again.');
+  fetchState(true);
+ }
 }
-$c('tapLogRows')?.addEventListener('click',preventSupportEventEditing,true);
-$c('log')?.addEventListener('click',preventSupportEventEditing,true);
-$c('tapUndo')?.addEventListener('click',e=>{
+async function deletePartnerCoachTag(id,gameId=activeGameId){
+ if(shared?.role!=='box')return;
+ const existing=(coachEvents[gameId]||[]).find(ev=>String(ev.id)===String(id));
+ if(!existing)return;
+ if(!confirm('Delete '+existing.type+' for '+(existing.player||'Team')+'? This will update the coach report on both devices.'))return;
+ try{
+  await request('/coach-event/'+encodeURIComponent(id),{method:'DELETE',body:{gameId}});
+  coachEvents[gameId]=(coachEvents[gameId]||[]).filter(ev=>String(ev.id)!==String(id));
+  refreshCoach();
+  status('● Deleted coach tag · Report synced');
+ }catch(err){
+  status('● Delete failed · '+err.message,true);
+  alert('Unable to delete this coach tag: '+err.message+'. Check your connection and try again.');
+  fetchState(true);
+ }
+}
+const partnerTagsInLog=document.createElement('div');
+partnerTagsInLog.className='card collab-partner-tags-card';
+partnerTagsInLog.innerHTML='<h2>Coaching tags · partner entries</h2><p class="muted">Coach-only kills, gaps, missed open passes, and other tags appear separately from player box-score events. You can remove mistakes here.</p><div id="collabPartnerTagsInLog" class="collab-partner-tag-list"></div>';
+$c('playlog')?.append(partnerTagsInLog);
+const partnerTagsInCoach=document.createElement('div');
+partnerTagsInCoach.className='card collab-partner-tags-card';
+partnerTagsInCoach.innerHTML='<h2>Manage partner coaching tags</h2><p class="muted">Use Delete to remove an incorrect coaching tag from the shared report.</p><div id="collabPartnerTagsInCoach" class="collab-partner-tag-list"></div>';
+$c('coach')?.append(partnerTagsInCoach);
+function renderPartnerTagsForOwner(){
+ const box=shared?.role==='box';
+ for(const panel of [partnerTagsInLog,partnerTagsInCoach])panel.hidden=!box;
+ if(!box)return;
+ const list=[...(coachEvents[activeGameId]||[])].reverse();
+ const html=list.length?list.map(ev=>
+  '<div class="collab-partner-tag-row"><div><b>'+esc(ev.type)+'</b><span>'+esc(ev.player||'Team')+'</span></div>'+
+  '<button type="button" data-owner-delete-coach="'+esc(ev.id)+'" class="small danger">Delete</button></div>'
+ ).join(''):'<p class="muted">No coaching tags recorded for this game.</p>';
+ $c('collabPartnerTagsInLog').innerHTML=html;
+ $c('collabPartnerTagsInCoach').innerHTML=html;
+}
+function handleOwnerTagDeletion(e){
+ const button=e.target.closest('[data-owner-delete-coach]');
+ if(button&&shared?.role==='box')deletePartnerCoachTag(button.dataset.ownerDeleteCoach);
+}
+partnerTagsInLog.addEventListener('click',handleOwnerTagDeletion);
+partnerTagsInCoach.addEventListener('click',handleOwnerTagDeletion);
+// The standard Play Log and the older compact event table both expose Delete.
+// Let the original handlers edit/remove our own plays; route only partner plays
+// to the server and block editing just those server-owned entries.
+function handlePartnerPlayAction(e){
+ if(shared?.role!=='box')return;
+ const b=e.target.closest('[data-tap-edit],[data-tap-delete],button[onclick]');
+ if(!b)return;
+ let index=Number(b.dataset.tapEdit??b.dataset.tapDelete);
+ if(!Number.isInteger(index)){
+  const match=(b.getAttribute('onclick')||'').match(/delEvent\((\d+)\)/);
+  index=match?Number(match[1]):-1;
+ }
+ const ev=events[index];
+ if(ev?.source!=='coach-support')return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(b.hasAttribute('data-tap-edit')){
+  alert('This entry was recorded by your partner. To correct it, delete the play and have either tracker enter the corrected stat.');
+ }else deletePartnerStat(ev.id,activeGameId);
+}
+$c('tapLogRows')?.addEventListener('click',handlePartnerPlayAction,true);
+$c('log')?.addEventListener('click',handlePartnerPlayAction,true);
+function undoLatestSharedPlay(e){
  if(shared?.role!=='box')return;
  e.preventDefault();e.stopImmediatePropagation();
- const lastMine=events.findLastIndex(ev=>ev.source!=='coach-support');
- if(lastMine>=0){tapRemoveEvent(lastMine);$c('tapStatus').textContent='↶ Your latest box-score play removed';}
- else $c('tapStatus').textContent='No box-score plays of yours to undo.';
-},true);
+ const last=events.at(-1);
+ if(!last){status('● No plays to undo');return;}
+ if(last.source==='coach-support')deletePartnerStat(last.id,activeGameId);
+ else tapRemoveEvent(events.length-1);
+}
+$c('tapUndo')?.addEventListener('click',undoLatestSharedPlay,true);
+$c('undo')?.addEventListener('click',undoLatestSharedPlay,true);
 
 const coachDetails=document.createElement('details');coachDetails.className='card';coachDetails.style.marginTop='14px';coachDetails.innerHTML='<summary>Season coach stats</summary><div id="collabSeasonCoachOperator" style="margin-top:12px"></div>';coachView.append(coachDetails);
 const legacyCoachSection=$c('coach');if(legacyCoachSection){const wrapper=document.createElement('div');wrapper.className='card';wrapper.id='collabSeasonCoachBox';wrapper.style.marginTop='16px';legacyCoachSection.append(wrapper);}
@@ -465,7 +542,7 @@ function activate(s){
  if(s.role==='coach'){
   document.body.classList.add('collab-coach');document.body.classList.remove('collab-box-split');coachNav.style.display='block';coachDashNav.style.display='block';configureCoachFullDashboard();coachNav.click();
  }else{
-  document.body.classList.remove('collab-coach');document.body.classList.add('collab-box-split');$c('tapUndo').textContent='↶ Undo my last play';coachNav.style.display='none';coachDashNav.style.display='none';switchView('live');
+  document.body.classList.remove('collab-coach');document.body.classList.add('collab-box-split');$c('tapUndo').textContent='↶ Undo latest play';coachNav.style.display='none';coachDashNav.style.display='none';switchView('live');
  }
  status('● Connecting…');
  try{queue=JSON.parse(localStorage.getItem(queueFileKey())||'[]');}catch{queue=[];}
@@ -521,7 +598,7 @@ function renderCoachSeason(){
  for(const root of [$c('collabSeasonCoachBox'),$c('collabSeasonCoachOperator')])if(root)root.innerHTML=`<div class="collab-season-heading"><b>Season coach stats</b><span>${all.length} tags recorded</span></div><div class="tablewrap"><table><thead><tr><th>Player</th>${countLabels.map(([t,l])=>`<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${table}</tbody></table></div><button type="button" class="secondary collabExportSeason" style="margin-top:12px">Export coach season CSV</button>`;
 }
 
-function refreshCoach(){renderCoachBoxReport();if(!shared)return;lockCoachDashboardEditing();renderCoachSeason();renderCoachWatch();renderSupport();refreshWorkload();
+function refreshCoach(){renderCoachBoxReport();renderPartnerTagsForOwner();if(!shared)return;lockCoachDashboardEditing();renderCoachSeason();renderCoachWatch();renderSupport();refreshWorkload();
  const team=$c('ourName')?.value||activeRosterName,opp=$c('oppName')?.value||'Opponent';
  $c('collabMatch').textContent=team+' vs '+opp;
  $c('collabPeriod').textContent=`Game totals · ${$c('date').value||''}`;
