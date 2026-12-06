@@ -194,6 +194,9 @@ $v('varsitySave').onclick=()=>{
   alert('This is a finished game. Click New game before setting tonight’s roster. Older box scores stay unchanged.');
   return;
  }
+ if(events.length&&activeGameStatus!=='Final'){
+  if(!confirm('This game already has recorded plays. Change the player list for THIS GAME (not a new game)? Choose Cancel and click New game to set the next game’s roster.'))return;
+ }
  // Do not silently exclude players with stats from the current game.
  // Historical play entries remain archived even if the display roster changes.
  if(activeRosterName===VARSITY_NAME){
@@ -231,8 +234,8 @@ gameNightButton.className='secondary';
 gameNightButton.textContent='👥 Who’s suiting up?';
 $v('gameNewLive')?.after(gameNightButton);
 gameNightButton.addEventListener('click',()=>{
- if(activeGameStatus==='Final'&&(events.length||Object.keys(boxOverrides||{}).length)){
-  if(!confirm('The current game is marked Final. Start a new game to select tonight’s players?'))return;
+ if(events.length||Object.keys(boxOverrides||{}).length){
+  if(!confirm('This game already has recorded stats. Start a NEW game before choosing who suits up tonight? Your previous game remains saved.'))return;
   newGame();
  }
  switchView('roster');
