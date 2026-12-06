@@ -29,8 +29,8 @@ function notify(id){const set=subscribers.get(id);if(!set)return;for(const res o
 async function bump(id){rooms[id].revision=(rooms[id].revision||0)+1;rooms[id].updatedAt=Date.now();await save();notify(id);}
 function token(){return crypto.randomBytes(24).toString('base64url');}
 
-// One Heritage Hall varsity roster is the authoritative roster for ALL games,
-// including the first game recorded under the older full-school profile.
+// Convert the original full-school game to varsity once, then preserve each
+// game-night roster independently (including late injury returns).
 // Historical play logs, coach tags, box corrections, opponents and scores stay
 // untouched. The original full roster remains in the roster library as backup.
 const VARSITY_ROSTER_NAME='Heritage Hall Varsity';
@@ -43,15 +43,15 @@ function normalizeVarsityGames(box){
  const canonical=JSON.parse(JSON.stringify(varsity));
  let changed=false;
  for(const game of box.season||[]){
-  if(!game||!isHeritageRoster(game.rosterName))continue;
-  if(game.rosterName!==VARSITY_ROSTER_NAME||!sameRoster(game.roster,canonical)){
+  if(!game||game.rosterName!=='Heritage Hall')continue;
+  {
    game.rosterName=VARSITY_ROSTER_NAME;
    game.roster=JSON.parse(JSON.stringify(canonical));
    changed=true;
   }
  }
- if(isHeritageRoster(box.activeRosterName)){
-  if(box.activeRosterName!==VARSITY_ROSTER_NAME||!sameRoster(box.roster,canonical)){
+ if(box.activeRosterName==='Heritage Hall'){
+  {
    box.activeRosterName=VARSITY_ROSTER_NAME;
    box.roster=JSON.parse(JSON.stringify(canonical));
    changed=true;
@@ -138,7 +138,8 @@ function buildReport(room){
  }
  const output=[];
  for(const g of games.values()){
-  const roster=canonical&&isHeritageRoster(g.rosterName)?canonical:(Array.isArray(g.roster)?g.roster:ownerRoster);
+  // Every game preserves the players selected on its own game night.
+  const roster=Array.isArray(g.roster)&&g.roster.length?g.roster:(canonical&&isHeritageRoster(g.rosterName)?canonical:ownerRoster);
   const separate=(room.support?.[g.id]||[]).filter(e=>e&&e.source==='coach-support');
   const events=[...(g.events||[]).filter(e=>e.source!=='coach-support'),...separate];
   const players=new Map();
