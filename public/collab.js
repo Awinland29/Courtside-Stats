@@ -9,6 +9,7 @@ const baseRender = render;
 let shared = null, applying = false, dirty = false, busy = false, uploadTimer = null;
 let version = -1, coachEvents = {}, selectedCoachType = '', queue = [], stream = null, lastFetchAt = 0, hydrated = false, lastSignature = '';
 let supportEvents={},supportQueue=[],selectedSupportType='',sendingSupport=false;
+let supportInFlight=null,coachInFlight=null;
 let supportAssistedMode='',supportScorer=''; 
 const fields = ['ourName','oppName','date','period','clock'];
 const labels = ['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other'];
@@ -279,8 +280,13 @@ function addSupport(type,player,assister=''){
 }
 function undoSupport(id,gameId=activeGameId){
  const pending=supportQueue.findIndex(q=>q.type==='add'&&String(q.event.id)===String(id)&&q.event.gameId===gameId);
- if(pending>=0){supportQueue.splice(pending,1);}
- else{
+ if(pending>=0){
+  if(supportQueue[pending]===supportInFlight){
+   // The add request is already being sent. Queue its deletion after the add.
+   if(!supportQueue.some(q=>q.type==='delete'&&String(q.id)===String(id)&&q.gameId===gameId))
+    supportQueue.push({type:'delete',id,gameId});
+  }else supportQueue.splice(pending,1);
+ }else{
   const existing=supportRows(gameId).find(e=>String(e.id)===String(id));
   if(!existing)return;
   supportQueue.push({type:'delete',id,gameId});
@@ -292,7 +298,7 @@ async function flushSupportQueue(){
  if(sendingSupport||shared?.role!=='coach'||!supportQueue.length)return;
  sendingSupport=true;
  while(supportQueue.length){
-  const op=supportQueue[0];
+  const op=supportQueue[0];supportInFlight=op;
   try{
    if(op.type==='add')await request('/support',{method:'POST',body:{event:op.event}});
    else await request('/support-event/'+encodeURIComponent(op.id),{method:'DELETE',body:{gameId:op.gameId}});
@@ -302,6 +308,7 @@ async function flushSupportQueue(){
    }else supportEvents[op.gameId]=(supportEvents[op.gameId]||[]).filter(e=>e.id!==op.id);
    supportQueue.shift();localStorage.setItem(supportQueueKey(),JSON.stringify(supportQueue));
   }catch(e){status('● Support entries waiting to sync',true);break;}
+  finally{supportInFlight=null;}
  }
  sendingSupport=false;
  fetchState(true);
@@ -677,16 +684,22 @@ function addCoach(player){
 let sending=false;
 async function flushQueue(){if(sending||!shared||shared.role!=='coach'||!queue.length)return;
  sending=true;
- while(queue.length){const op=queue[0];try{
+ while(queue.length){const op=queue[0];coachInFlight=op;try{
   if(op.type==='add')await request('/coach',{method:'POST',body:{event:op.event}});
   else if(op.type==='delete')await request('/coach-event/'+encodeURIComponent(op.id),{method:'DELETE',body:{gameId:op.gameId}});
   queue.shift();localStorage.setItem(queueFileKey(),JSON.stringify(queue));status('● Live sync · Coach stats');
- }catch(e){status('● Offline · '+queue.length+' coach events pending',true);break;}}
+ }catch(e){status('● Offline · '+queue.length+' coach events pending',true);break;}finally{coachInFlight=null;}}
  sending=false;fetchState(true);
 }
 function deleteCoach(id,gameId=activeGameId){
  const pendingIdx=queue.findIndex(q=>q.type==='add'&&String(q.event.id)===String(id)&&q.event.gameId===gameId);
- if(pendingIdx>=0){queue.splice(pendingIdx,1);localStorage.setItem(queueFileKey(),JSON.stringify(queue));refreshCoach();return;}
+ if(pendingIdx>=0){
+  if(queue[pendingIdx]===coachInFlight){
+   if(!queue.some(q=>q.type==='delete'&&String(q.id)===String(id)&&q.gameId===gameId))
+    queue.push({type:'delete',id,gameId});
+  }else queue.splice(pendingIdx,1);
+  localStorage.setItem(queueFileKey(),JSON.stringify(queue));refreshCoach();return;
+ }
  queue.push({type:'delete',id,gameId});localStorage.setItem(queueFileKey(),JSON.stringify(queue));
  coachEvents[gameId]=(coachEvents[gameId]||[]).filter(e=>String(e.id)!==String(id));
  refreshCoach();flushQueue();
