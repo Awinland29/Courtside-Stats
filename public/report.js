@@ -69,6 +69,9 @@ function render(){
  };
  $('playerRows').innerHTML=players.length?players.map(p=>tableRow(p)).join(''):'<tr><td colspan="14">No player stats recorded for this game.</td></tr>';
  $('teamRow').innerHTML=tableRow({...t,fgPct:t.fgPct,name:'TEAM TOTALS'},true);
+ const mismatch=Number(t.pts)!==Number(game.score?.our);
+ $('boxScoreNote').hidden=!mismatch;
+ $('boxScoreNote').textContent=mismatch?'Player points reflect recorded box-score corrections. The scoreboard uses the recorded or final adjusted game score.':'';
  $('teamRates').innerHTML=[
   ['FG%',pct(t.fgPct)],['3PT%',pct(t.threePct)],['FT%',pct(t.ftPct)],
   ['OREB%',pct(t.orebPct)],['DREB%',pct(t.drebPct)],['AST%',pct(t.astPct)]
