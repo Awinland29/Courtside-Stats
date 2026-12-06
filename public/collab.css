@@ -304,3 +304,26 @@ body.totals-only #collabPeriod{font-weight:700}
    The actual support-entry buttons remain in the Coach Live main column. */
 body.collab-coach .coach-support-panel{display:none!important}
 @media(max-width:780px){.coach-all-my-plays{max-height:480px}}
+
+
+/* Private read-only coach report sharing. Available only to the box operator. */
+.coach-report-share-button{display:none!important}
+body.collab-box-split .coach-report-share-button{display:inline-flex!important;align-items:center;justify-content:center;font-weight:850;border-color:#b7cbdd}
+.coach-report-share-overlay[hidden]{display:none!important}
+.coach-report-share-overlay{position:fixed;inset:0;z-index:12000;background:#0c1b2dc0;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.coach-report-share-dialog{position:relative;background:#fff;border-radius:18px;padding:29px;max-width:590px;width:100%;box-shadow:0 20px 60px #0003;color:#173b57}
+.coach-report-share-close{position:absolute;top:11px;right:14px;width:34px;height:34px;border:0;border-radius:8px;background:#eef3f7;color:#234663;font-size:22px;cursor:pointer}
+.coach-report-share-eyebrow{font-size:10px;color:#a07526;letter-spacing:.14em;font-weight:950}
+.coach-report-share-dialog h2{font-size:23px;line-height:1.2;margin:7px 0 12px;color:#112f4e}
+.coach-report-share-dialog p{font-size:13px;color:#5c758d;line-height:1.65}
+.coach-report-share-dialog label{display:block;margin:18px 0 8px;color:#345a77;font-size:11px;font-weight:850}
+.coach-report-share-dialog input{display:block;border:1px solid #cfdde7;background:#f8fafc;border-radius:9px;padding:13px 12px;font-size:12px;color:#123957;width:100%;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.coach-report-share-actions{display:flex;gap:10px;margin-top:13px;flex-wrap:wrap}
+.coach-report-share-actions button{border:none;background:#163b5e;color:white;padding:12px 16px;border-radius:9px;font-weight:850;font-size:12px;cursor:pointer}
+.coach-report-share-actions .secondary{background:#edf3f8;border:1px solid #d5e1e9;color:#1e4665}
+.coach-report-share-actions button:disabled{opacity:.4;cursor:default}
+.coach-report-share-hint{background:#fff8e9;border:1px solid #ecdcb0;border-radius:9px;padding:11px}
+.coach-report-share-bottom{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:17px}
+.coach-report-share-bottom button{border:1px solid #d7e2eb;background:#f8fafc;color:#526b80;border-radius:8px;padding:10px;font-size:11px;font-weight:800}
+.coach-report-share-bottom span{font-size:11px;color:#54728a}
+@media(max-width:550px){.coach-report-share-dialog{padding:24px 17px}.coach-report-share-actions button{flex:1}.coach-report-share-bottom{flex-direction:column;align-items:start}}
