@@ -72,6 +72,129 @@ function supportEvent(raw,room){
  const ts=Number.isFinite(Number(raw.ts))?Math.min(Date.now()+86400000,Math.max(0,Number(raw.ts))):Date.now();
  return {id,gameId,ts,date,period,clock,team:def.team,player,type,points:def.points,related:assister,assistPlayer:assister,detail:'',tag:'',notes:'',source:'coach-support'};
 }
+
+// A coach-facing report contains only aggregate basketball statistics, not event
+// timelines, session keys, or any edit permissions. Every report link has a
+// distinct, high-entropy key, separate from both operators' credentials.
+const REPORT_TAGS=['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other'];
+const STAT_FIELDS=['pts','oreb','dreb','ast','stl','blk','to','pf','fgm','fga','tpm','tpa','ftm','fta'];
+function sameReportSchool(name){return name==='Heritage Hall'||name==='Heritage Hall Varsity'?'Heritage Hall':String(name||'');}
+function reportPercent(a,b){return b>0?Number((100*a/b).toFixed(1)):null;}
+function buildReport(room){
+ const box=room.box||{},ownerRoster=Array.isArray(box.roster)?box.roster:[];
+ const selectedSchool=sameReportSchool(box.activeRosterName);
+ const games=new Map();
+ for(const g of box.season||[]){
+  if(!g||!g.id||!Array.isArray(g.events))continue;
+  if(sameReportSchool(g.rosterName)!==selectedSchool)continue;
+  games.set(g.id,g);
+ }
+ const currentId=box.activeGameId;
+ if(currentId&&(Array.isArray(box.events)&&box.events.length||Object.keys(box.boxOverrides||{}).length||games.has(currentId))){
+  const old=games.get(currentId)||{};
+  games.set(currentId,{
+   ...old,id:currentId,roster:ownerRoster.length?ownerRoster:(old.roster||[]),
+   rosterName:box.activeRosterName||old.rosterName,events:box.events||[],
+   boxOverrides:box.boxOverrides||{},finalScoreOverride:box.finalScoreOverride||{},
+   status:box.activeGameStatus||old.status||'In progress',
+   date:box.setup?.date||old.date||'',
+   ourName:box.setup?.ourName||old.ourName||selectedSchool,
+   opponent:box.setup?.oppName||old.opponent||'Opponent',
+   label:box.gameLabel||old.label||'',note:box.resultNote||old.note||'',
+   updatedAt:Date.now()
+  });
+ }
+ const output=[];
+ for(const g of games.values()){
+  const roster=Array.isArray(g.roster)?g.roster:ownerRoster;
+  const separate=(room.support?.[g.id]||[]).filter(e=>e&&e.source==='coach-support');
+  const events=[...(g.events||[]).filter(e=>e.source!=='coach-support'),...separate];
+  const players=new Map();
+  for(const r of roster){
+   if(!Array.isArray(r)||!r[0])continue;
+   players.set(r[0],{name:String(r[0]),jersey:String(r[1]??''),...Object.fromEntries(STAT_FIELDS.map(k=>[k,0]))});
+  }
+  let ourScore=0,oppScore=0,oppOreb=0,oppDreb=0;
+  for(const ev of events){
+   const pts=Number(ev.points)||0;
+   if(ev.team==='Our Team')ourScore+=pts;
+   else if(ev.team==='Opponent')oppScore+=pts;
+   if(ev.team==='Opponent'&&ev.type==='Opponent Offensive Rebound')oppOreb++;
+   if(ev.team==='Opponent'&&ev.type==='Opponent Defensive Rebound')oppDreb++;
+   const p=players.get(ev.player);
+   if(!p||ev.team!=='Our Team')continue;
+   p.pts+=pts;
+   if(['2PT Made','2PT Missed','3PT Made','3PT Missed'].includes(ev.type)){
+    p.fga++;if(ev.type.endsWith('Made'))p.fgm++;
+    if(ev.type.startsWith('3PT')){p.tpa++;if(ev.type==='3PT Made')p.tpm++;}
+   }
+   if(ev.type==='FT Made'||ev.type==='FT Missed'){p.fta++;if(ev.type==='FT Made')p.ftm++;}
+   if(ev.type==='Offensive Rebound')p.oreb++;
+   if(ev.type==='Defensive Rebound')p.dreb++;
+   if(ev.type==='Assist')p.ast++;
+   if(ev.assistPlayer&&players.has(ev.assistPlayer))players.get(ev.assistPlayer).ast++;
+   if(ev.type==='Steal')p.stl++;
+   if(ev.type==='Block')p.blk++;
+   if(ev.type==='Turnover')p.to++;
+   if(ev.type==='Foul')p.pf++;
+  }
+  for(const p of players.values()){
+   const overrides=g.boxOverrides?.[p.name]||{};
+   for(const key of STAT_FIELDS)if(overrides[key]!==undefined&&overrides[key]!==null&&overrides[key]!==''&&Number.isFinite(Number(overrides[key])))
+    p[key]=Math.max(0,Number(overrides[key]));
+   p.reb=p.oreb+p.dreb;
+   p.fgPct=reportPercent(p.fgm,p.fga);
+   p.threePct=reportPercent(p.tpm,p.tpa);
+   p.ftPct=reportPercent(p.ftm,p.fta);
+  }
+  const playerList=[...players.values()].sort((a,b)=>{
+   const num=x=>String(x.jersey)==='00'?-1:/^\d+$/.test(String(x.jersey))?Number(x.jersey):Infinity;
+   return num(a)-num(b)||a.name.localeCompare(b.name);
+  });
+  const totals={...Object.fromEntries(STAT_FIELDS.map(k=>[k,0])),reb:0};
+  for(const p of playerList)for(const k of STAT_FIELDS)totals[k]+=p[k];
+  totals.reb=totals.oreb+totals.dreb;
+  const stats={
+   pts:totals.pts,oreb:totals.oreb,dreb:totals.dreb,reb:totals.reb,ast:totals.ast,
+   fgm:totals.fgm,fga:totals.fga,tpm:totals.tpm,tpa:totals.tpa,ftm:totals.ftm,fta:totals.fta,
+   fgPct:reportPercent(totals.fgm,totals.fga),threePct:reportPercent(totals.tpm,totals.tpa),
+   ftPct:reportPercent(totals.ftm,totals.fta),
+   orebPct:oppDreb>0?reportPercent(totals.oreb,totals.oreb+oppDreb):null,
+   drebPct:oppOreb>0?reportPercent(totals.dreb,totals.dreb+oppOreb):null,
+   astPct:reportPercent(totals.ast,totals.fgm)
+  };
+  const tags=[
+   ...(room.coach?.[g.id]||[]),
+   ...(g.events||[]).filter(e=>e.team==='Our Team'&&REPORT_TAGS.includes(e.type))
+  ].filter(e=>e&&REPORT_TAGS.includes(e.type));
+  const tagPlayerNames=new Set(tags.map(t=>t.player||'Team'));
+  const tagRows=[...tagPlayerNames].map(name=>{
+   const counts=Object.fromEntries(REPORT_TAGS.map(type=>[type,tags.filter(e=>(e.player||'Team')===name&&e.type===type).length]));
+   return {name,counts,total:Object.values(counts).reduce((a,b)=>a+b,0)};
+  }).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name));
+  const tagTotals=Object.fromEntries(REPORT_TAGS.map(type=>[type,tags.filter(t=>t.type===type).length]));
+  const override=g.finalScoreOverride||{};
+  const score={
+   our:override.our!=null&&override.our!==''?Number(override.our):ourScore,
+   opp:override.opp!=null&&override.opp!==''?Number(override.opp):oppScore
+  };
+  output.push({
+   id:g.id,date:String(g.date||''),opponent:String(g.opponent||'Opponent'),
+   ourName:String(g.ourName||g.rosterName||selectedSchool),label:String(g.label||''),
+   status:String(g.status||'In progress'),note:String(g.note||''),
+   score,players:playerList,totals:{...totals,...stats},coach:{rows:tagRows,totals:tagTotals,count:tags.length},
+   updatedAt:Number(g.updatedAt)||0
+  });
+ }
+ output.sort((a,b)=>b.date.localeCompare(a.date)||b.updatedAt-a.updatedAt);
+ return {team:selectedSchool,games:output,updatedAt:room.updatedAt};
+}
+function validShareKey(room,key){
+ if(!room.reportKey||!key)return false;
+ const expected=Buffer.from(room.reportKey),provided=Buffer.from(String(key));
+ return expected.length===provided.length&&crypto.timingSafeEqual(expected,provided);
+}
+
 function auth(req,room,role,url){const key=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||url.searchParams.get('key')||'';if(!key)return false;const expected=role==='box'?room.boxKey:role==='coach'?room.coachKey:'';try{return key.length===expected.length && crypto.timingSafeEqual(Buffer.from(key),Buffer.from(expected));}catch{return false;}}
 function readJson(req){return new Promise((resolve,reject)=>{let size=0;let body='';req.on('data',part=>{size+=part.length;if(size>3_000_000){reject(new Error('Request too large'));req.destroy();return;}body+=part;});req.on('end',()=>{try{resolve(JSON.parse(body||'{}'));}catch{reject(new Error('Invalid JSON'));}});req.on('error',reject);});}
 const err=(res,status,msg)=>json(res,status,{error:msg});
@@ -87,11 +210,21 @@ async function api(req,res,url){
   rooms[id]={boxKey:token(),coachKey:token(),box:b.box,coach:{},support:{},revision:1,createdAt:Date.now(),updatedAt:Date.now()};await save();
   return json(res,201,{room:id,boxKey:rooms[id].boxKey,coachKey:rooms[id].coachKey});
  }
- const match=url.pathname.match(/^\/api\/rooms\/([a-f0-9]{16})(?:\/(state|box|coach|stream|coach-event|support|support-event)(?:\/([^/]+))?)?$/);
+ const match=url.pathname.match(/^\/api\/rooms\/([a-f0-9]{16})(?:\/(state|box|coach|stream|coach-event|support|support-event|report|share-report)(?:\/([^/]+))?)?$/);
  if(!match)return err(res,404,'Not found');
  const [_,id,action='state',eventId] = match;const room=rooms[id];if(!room)return err(res,404,'Session not found');
+ if(action==='report'&&req.method==='GET'){
+  if(!validShareKey(room,url.searchParams.get('key')))return err(res,403,'Invalid or expired report link');
+  return json(res,200,buildReport(room));
+ }
  const role=auth(req,room,'box',url)?'box':auth(req,room,'coach',url)?'coach':null;
  if(!role)return err(res,403,'Invalid or missing invite link');
+ if(action==='share-report'&&req.method==='POST'){
+  if(role!=='box')return err(res,403,'Only the box-score operator can share reports');
+  const b=await readJson(req);
+  if(!room.reportKey||b.rotate===true){room.reportKey=token();await save();}
+  return json(res,200,{reportKey:room.reportKey});
+ }
  if(action==='state'&&req.method==='GET')return json(res,200,{revision:room.revision,box:room.box,coach:room.coach,support:room.support||{},role});
  if(action==='stream'&&req.method==='GET'){
   res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});
