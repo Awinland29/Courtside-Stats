@@ -753,10 +753,26 @@ const quickGroups=[
  {title:"Defense & extras",items:[["Foul","Foul"],["Deflection","Deflection"],["Charge Taken","Charge"],["Box Out","Box out"],["Screen Assist","Screen assist"],["Potential Assist","Potential ast"]]}
 ];
 function makeAction(type,label,style="") {return `<button type="button" class="action-btn ${style}" data-type="${esc(type)}" aria-label="Record ${esc(type)}">${label}</button>`;}
+// All player pickers sort by jersey number, never by the order a roster was imported.
+// "00" comes before "0"; nonnumeric/unknown jerseys follow numbered players.
+function compareRosterJersey(a,b){
+ const value=r=>{
+  const jersey=String(r[1]??'').trim().replace(/^#/,'');
+  if(jersey==='00')return -1;
+  return /^\d+$/.test(jersey)?Number(jersey):Infinity;
+ };
+ const diff=value(a)-value(b);
+ if(Number.isFinite(diff)&&diff!==0)return diff;
+ if(value(a)===Infinity&&value(b)!==Infinity)return 1;
+ if(value(b)===Infinity&&value(a)!==Infinity)return -1;
+ return String(a[0]).localeCompare(String(b[0]));
+}
+function sortedRosterByJersey(players=roster){return [...players].sort(compareRosterJersey);}
 function setupForm(){
  const current=$("player").value;
- optionList($("player"),roster.map(r=>r[0]));if(roster.some(r=>r[0]===current))$("player").value=current;
- optionList($("related"),roster.map(r=>r[0]),"— none —");optionList($("type"),eventTypes);optionList($("detail"),details);
+ const sortedPlayers=sortedRosterByJersey().map(r=>r[0]);
+ optionList($("player"),sortedPlayers);if(roster.some(r=>r[0]===current))$("player").value=current;
+ optionList($("related"),sortedPlayers,"— none —");optionList($("type"),eventTypes);optionList($("detail"),details);
  $("quick").innerHTML=quickGroups.map(g=>`<div class="action-section"><div class="action-head"><h3>${g.title}</h3></div><div class="action-grid">${g.items.map(a=>makeAction(...a)).join("")}</div></div>`).join("");
  $("coachQuick").innerHTML=[["Missed Open Pass","Missed pass"],["Kill","Kill"],["Gap","Gap"],["Tag","Tag"]].map(a=>makeAction(...a)).join("");
  $("oppQuick").innerHTML=[["Opponent 2PT Made","+2 pts"],["Opponent 3PT Made","+3 pts"],["Opponent FT Made","+1 pt"]].map(a=>makeAction(...a)).join("");
@@ -802,7 +818,7 @@ function renderPlayerTiles(){
  const q=$("playerSearch").value.trim().toLowerCase();
  const on=getCurrentLineup();
  const isSet=on.length===5;
- const sorted=[...roster].sort((a,b)=>isSet?Number(on.includes(b[0]))-Number(on.includes(a[0])):0);
+ const sorted=sortedRosterByJersey();
  const matching=sorted.filter(r=>`${r[0]} ${r[1]}`.toLowerCase().includes(q));
  $("playerTiles").innerHTML=matching.map(r=>`<button type="button" class="player-tile ${r[0]===name?"active":""}" data-player="${esc(r[0])}" aria-pressed="${r[0]===name}"><span class="jersey">${esc(r[1])}</span><span class="pname">${esc(r[0])}${isSet&&on.includes(r[0])?'<span class="on-court">● On court</span>':""}</span></button>`).join("")||'<span class="muted">No matching players.</span>';
 }
@@ -975,7 +991,7 @@ function tapPlayers(){
  const assisted=tapMode==="assisted-scorer"||tapMode==="assisted-passer";
  const use=(!assisted&&hasFive&&!tapEveryone)?roster.filter(r=>on.includes(r[0])):roster;
  const q=tapSearch.toLowerCase();
- const sorted=[...use].sort((a,b)=>Number(b[0]===tapLastPlayer)-Number(a[0]===tapLastPlayer)||Number(on.includes(b[0]))-Number(on.includes(a[0])));
+ const sorted=sortedRosterByJersey(use);
  return sorted.filter(r=>(tapMode!=="assisted-passer"||r[0]!==tapAssistedScorer)&&(r[0]+" "+r[1]).toLowerCase().includes(q));
 }
 function tapChoosePlayerMarkup(r,attr,checked=false){
