@@ -115,7 +115,7 @@ async function api(req,res,url){
   return json(res,200,{revision:room.revision});
  }
  if(action==='support-event'&&req.method==='DELETE'){
-  if(role!=='coach')return err(res,403,'Only the coach operator can undo support events');
+  if(role!=='coach'&&role!=='box')return err(res,403,'A live game operator is required to delete support events');
   const b=await readJson(req),gameId=String(b.gameId||'');
   room.support ||= {};
   if(!Array.isArray(room.support[gameId]))return err(res,404,'No support events for this game');
@@ -135,7 +135,7 @@ async function api(req,res,url){
   return json(res,200,{revision:room.revision});
  }
  if(action==='coach-event'&&req.method==='DELETE'){
-  if(role!=='coach')return err(res,403,'Only the coach operator can correct coaching tags');
+  if(role!=='coach'&&role!=='box')return err(res,403,'A live game operator is required to delete coach tags');
   const b=await readJson(req);const gameId=String(b.gameId||'');
   if(!room.coach[gameId])return err(res,404,'No coach events for game');
   const before=room.coach[gameId].length;
