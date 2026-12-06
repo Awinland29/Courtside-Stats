@@ -533,7 +533,7 @@ function refreshCoach(){renderCoachBoxReport();if(!shared)return;lockCoachDashbo
 function renderPicker(){
  const q=$c('collabSearch').value.trim().toLowerCase();
  $c('collabPlayers').innerHTML=(selectedSupportType?'':'<button class="coach-team-button" data-coach-player="Team" type="button">Team / no player</button>')+
- roster.filter(r=>(r[0]+' '+r[1]).toLowerCase().includes(q)&&!(supportAssistedMode==='passer'&&r[0]===supportScorer)).map(r=>`<button data-coach-player="${esc(r[0])}" type="button">#${esc(r[1])} ${esc(r[0])}</button>`).join('');
+ sortedRosterByJersey().filter(r=>(r[0]+' '+r[1]).toLowerCase().includes(q)&&!(supportAssistedMode==='passer'&&r[0]===supportScorer)).map(r=>`<button data-coach-player="${esc(r[0])}" type="button">#${esc(r[1])} ${esc(r[0])}</button>`).join('');
 }
 function selectType(type){selectedSupportType='';supportAssistedMode='';supportScorer='';selectedCoachType=type;$c('collabPicker').hidden=false;$c('collabActions').after($c('collabPicker'));$c('collabPickLabel').textContent=type+' · select player';
  document.querySelectorAll('[data-coach-type]').forEach(b=>b.classList.toggle('active',b.dataset.coachType===type));
