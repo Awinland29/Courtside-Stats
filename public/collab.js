@@ -431,6 +431,92 @@ const legacyCoachSection=$c('coach');if(legacyCoachSection){const wrapper=docume
 document.body.addEventListener('click',e=>{if(e.target.closest('.collabExportSeason'))seasonCoachExport();});
 $c('collabActions').innerHTML=labels.map((a,i)=>`<button data-coach-type="${a}" type="button">${a}<span>${i<4?'Coach tag':'Optional'}</span></button>`).join('');
 
+// Share a simple live read-only stat report without exposing the owner's or
+// assistant tracker's private edit link. Only the box role can issue this URL.
+const reportShareButtons=[];
+for(const [buttonId,label] of [
+ ['boxCsv','Share with Coach'],
+ ['coachCsv','Share with Coach'],
+ ['seasonBackup','Share Coach Report']
+]){
+ const target=$c(buttonId);
+ if(!target?.parentElement)continue;
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='secondary coach-report-share-button';
+ button.textContent='↗ '+label;
+ button.addEventListener('click',openShareReport);
+ target.parentElement.append(button);
+ reportShareButtons.push(button);
+}
+const reportShareOverlay=document.createElement('div');
+reportShareOverlay.id='coachReportShareOverlay';
+reportShareOverlay.hidden=true;
+reportShareOverlay.className='coach-report-share-overlay';
+reportShareOverlay.innerHTML=[
+ '<div class="coach-report-share-dialog" role="dialog" aria-modal="true" aria-labelledby="coachReportShareTitle">',
+ '<button type="button" class="coach-report-share-close" aria-label="Close">×</button>',
+ '<span class="coach-report-share-eyebrow">READ-ONLY · COACH REPORT</span>',
+ '<h2 id="coachReportShareTitle">Share box scores & coaching reports</h2>',
+ '<p>Your coach can open one link to see every saved Heritage Hall game, with player box scores, team totals and coaching stats. No spreadsheets or editing permissions.</p>',
+ '<label for="coachReportShareInput">Private viewing link</label>',
+ '<input id="coachReportShareInput" type="text" readonly placeholder="Creating link…" />',
+ '<div class="coach-report-share-actions">',
+ '<button type="button" id="coachReportShareCopy" disabled>Copy viewing link</button>',
+ '<button type="button" id="coachReportSharePreview" class="secondary" disabled>Preview report</button>',
+ '</div>',
+ '<p class="coach-report-share-hint">Only people with this link can view the reports. It is safe to send to your coach, but do not post it publicly. Use Refresh on the report to see corrections.</p>',
+ '<div class="coach-report-share-bottom"><button type="button" id="coachReportShareRotate" class="secondary" disabled>Replace this link</button><span id="coachReportShareStatus" aria-live="polite"></span></div>',
+ '</div>'
+].join('');
+document.body.append(reportShareOverlay);
+let activeReportUrl='';
+function coachReportViewerLink(key){
+ return location.origin+'/report.html?room='+encodeURIComponent(shared.room)+'&key='+encodeURIComponent(key);
+}
+async function issueCoachReportLink(rotate=false){
+ if(shared?.role!=='box')return;
+ $c('coachReportShareStatus').textContent='Creating secure read-only link…';
+ $c('coachReportShareCopy').disabled=true;
+ $c('coachReportSharePreview').disabled=true;
+ $c('coachReportShareRotate').disabled=true;
+ try{
+  const response=await request('/share-report',{method:'POST',body:rotate?{rotate:true}:{}});
+  activeReportUrl=coachReportViewerLink(response.reportKey);
+  $c('coachReportShareInput').value=activeReportUrl;
+  $c('coachReportShareCopy').disabled=false;
+  $c('coachReportSharePreview').disabled=false;
+  $c('coachReportShareRotate').disabled=false;
+  $c('coachReportShareStatus').textContent=rotate?'Old report link disabled. Use the new one.':'Ready to share.';
+ }catch(error){
+  activeReportUrl='';
+  $c('coachReportShareStatus').textContent='Could not create link: '+error.message;
+ }
+}
+function openShareReport(){
+ if(shared?.role!=='box'){
+  alert('Open your shared Box Score operator link to create a coach viewing link.');
+  return;
+ }
+ reportShareOverlay.hidden=false;
+ issueCoachReportLink();
+}
+function closeShareReport(){reportShareOverlay.hidden=true;}
+reportShareOverlay.querySelector('.coach-report-share-close').addEventListener('click',closeShareReport);
+reportShareOverlay.addEventListener('click',e=>{if(e.target===reportShareOverlay)closeShareReport();});
+$c('coachReportShareCopy').addEventListener('click',async()=>{
+ if(!activeReportUrl)return;
+ try{await copy(activeReportUrl);$c('coachReportShareStatus').textContent='Viewing link copied — send it to your coach.';}
+ catch{$c('coachReportShareInput').select();$c('coachReportShareStatus').textContent='Select and copy the viewing link.';}
+});
+$c('coachReportSharePreview').addEventListener('click',()=>{
+ if(activeReportUrl)window.open(activeReportUrl,'_blank','noopener,noreferrer');
+});
+$c('coachReportShareRotate').addEventListener('click',()=>{
+ if(!confirm('Replace the coach viewing link? The old link will stop working, and you will need to send your coach the new one.'))return;
+ issueCoachReportLink(true);
+});
+
 // Give the coach role the same dashboard tabs and full statistical visibility.
 // Changes made through Coach Live use isolated atomic events rather than a
 // second box-score snapshot that could overwrite the operator's live work.
