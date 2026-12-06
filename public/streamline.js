@@ -10,6 +10,37 @@ function sameSchoolSeasonProfile(name){
 }
 // Shared with the collaboration screens and saved-game season filtering.
 window.sameSchoolSeasonProfile=sameSchoolSeasonProfile;
+
+// Use the saved varsity-only player list for the original game and every future
+// Heritage Hall game. Never erase or reassign the play logs or manual corrections.
+function normalizeHeritageVarsityGames(){
+ const canonical=rosterProfiles[VARSITY_NAME];
+ if(!Array.isArray(canonical)||!canonical.length||!canonical.every(p=>Array.isArray(p)&&p[0]))return false;
+ let changed=false;
+ for(const g of season){
+  if(!g||sameSchoolSeasonProfile(g.rosterName)!=='Heritage Hall')continue;
+  if(g.rosterName!==VARSITY_NAME||JSON.stringify(g.roster)!==JSON.stringify(canonical)){
+   g.rosterName=VARSITY_NAME;
+   g.roster=clone(canonical);
+   changed=true;
+  }
+ }
+ if(sameSchoolSeasonProfile(activeRosterName)==='Heritage Hall'){
+  if(activeRosterName!==VARSITY_NAME||JSON.stringify(roster)!==JSON.stringify(canonical)){
+   activeRosterName=VARSITY_NAME;
+   roster=clone(canonical);
+   changed=true;
+  }
+ }
+ return changed;
+}
+window.normalizeHeritageVarsityGames=normalizeHeritageVarsityGames;
+const previousVarsityPersist=persist;
+persist=function(){
+ normalizeHeritageVarsityGames();
+ return previousVarsityPersist();
+};
+
 const oldVisibleGames=visibleGames;
 visibleGames=function(){
  if(sameSchoolSeasonProfile(activeRosterName)!=='Heritage Hall')return oldVisibleGames();
@@ -44,9 +75,22 @@ resetNewGame=function(){
  if(activeRosterName===VARSITY_NAME)$v('ourName').value='Heritage Hall';
 };
 
+// When a varsity list exists, hide the old full-school roster as a selectable
+// tracking profile (it remains safely saved in the library for reference).
+const oldRenderRosterProfiles=renderRosterProfiles;
+renderRosterProfiles=function(){
+ oldRenderRosterProfiles();
+ if(Array.isArray(rosterProfiles[VARSITY_NAME])&&rosterProfiles[VARSITY_NAME].length){
+  const select=$v('rosterProfile');
+  const full=[...select.options].find(option=>option.value==='Heritage Hall');
+  if(full)full.remove();
+  select.value=activeRosterName;
+ }
+};
 // Switching between full-school and varsity presets must not split the season.
 const previousSwitchRoster=switchRoster;
 switchRoster=function(name){
+ if(name==='Heritage Hall'&&Array.isArray(rosterProfiles[VARSITY_NAME])&&rosterProfiles[VARSITY_NAME].length)name=VARSITY_NAME;
  if(!rosterProfiles[name]||name===activeRosterName)return;
  if(sameSchoolSeasonProfile(activeRosterName)!=='Heritage Hall'||
     sameSchoolSeasonProfile(name)!=='Heritage Hall')return previousSwitchRoster(name);
@@ -143,7 +187,8 @@ $v('varsitySave').onclick=()=>{
  const selected=new Set([...chooser.querySelectorAll('input[type="checkbox"]:checked')].map(el=>el.value));
  if(!selected.size)return;
  if(rosterProfiles[VARSITY_NAME]&&!confirm('Update the existing Varsity Only roster? Your original roster and all saved games remain unchanged.'))return;
- // Do not lose box-score players from an in-progress varsity game.
+ // Do not silently exclude players with stats from the current game.
+ // Historical play entries remain archived even if the display roster changes.
  if(activeRosterName===VARSITY_NAME){
   const required=new Set(events.filter(e=>e.team==='Our Team').flatMap(e=>[e.player,e.assistPlayer]).filter(Boolean));
   for(const player of Object.keys(boxOverrides||{}))required.add(player);
@@ -155,7 +200,8 @@ $v('varsitySave').onclick=()=>{
  }
  const chosen=candidateRows().filter(r=>selected.has(r[0])).map(r=>clone(r));
  rosterProfiles[VARSITY_NAME]=chosen;
- // Save both profiles before switching; the first game's roster remains untouched.
+ // Apply the varsity roster to the original game too; preserve all its stats.
+ normalizeHeritageVarsityGames();
  persist();
  chooser.hidden=true;
  renderRosterProfiles();
@@ -169,6 +215,8 @@ $v('varsitySave').onclick=()=>{
 };
 // New records use a totals-only display. Old event timestamps stay intact.
 document.body.classList.add('totals-only');
-// Refresh the initial season screen after the varsity grouping becomes active.
+// Apply saved varsity profile before initial render. Only roster snapshots
+// change; original play-by-play and corrections stay exactly as recorded.
+if(normalizeHeritageVarsityGames()){setupForm();render();}
 renderSeasonCenter();
 })();
