@@ -738,6 +738,7 @@ function refreshCoach(){renderCoachBoxReport();renderPartnerTagsForOwner();if(!s
  const list=currentEvents();
  $c('collabTotals').innerHTML=countLabels.map(([type,label])=>`<div class="coach-count"><strong>${list.filter(e=>e.type===type).length}</strong><span>${esc(label)}</span></div>`).join('');
  renderCoachSideLog();
+ if(window.CourtsideFilmReview?.refresh)window.CourtsideFilmReview.refresh();
 }
 function renderPicker(){
  const q=$c('collabSearch').value.trim().toLowerCase();
@@ -812,6 +813,17 @@ $c('collabUndo').onclick=()=>{
  if(latest)removeOwnPlay(latest.id,latest.kind);
 };
 $c('collabDownload').onclick=()=>{const list=currentEvents();download('coach_stats_'+activeGameId+'.csv',csv([['Game ID','Date','Period','Clock','Player','Stat','Notes'],...list.map(e=>[e.gameId,e.date,e.period,e.clock,e.player,e.type,e.notes])]));};
+// Narrow interface for the postgame Film Review screen. The collaboration
+// room keys and owner/coach operations remain enclosed in this module.
+window.CourtsideCollabReview={
+ role:()=>shared?.role||null,
+ getSupportRows:gameId=>deep(supportRows(gameId)),
+ getCoachRows:gameId=>deep(coachTagRows(gameId)),
+ load:()=>request('/review'),
+ save:body=>request('/review',{method:'PATCH',body}),
+ deleteSupport:(id,gameId)=>deletePartnerStat(id,gameId),
+ deleteCoach:(id,gameId)=>deletePartnerCoachTag(id,gameId)
+};
 // Distinguish a browser opened directly from the disk: no real-time sync is possible with file://.
 const url=new URL(location.href);const room=url.searchParams.get('room'),role=url.searchParams.get('role'),key=url.searchParams.get('key');
 if(room&&role&&key){history.replaceState({},'',location.pathname);activate({room,role,key});}
