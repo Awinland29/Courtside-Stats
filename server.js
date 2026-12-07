@@ -243,7 +243,7 @@ async function api(req,res,url){
   normalizeVarsityGames(b.box);rooms[id]={boxKey:token(),coachKey:token(),box:b.box,coach:{},support:{},revision:1,createdAt:Date.now(),updatedAt:Date.now()};await save();
   return json(res,201,{room:id,boxKey:rooms[id].boxKey,coachKey:rooms[id].coachKey});
  }
- const match=url.pathname.match(/^\/api\/rooms\/([a-f0-9]{16})(?:\/(state|box|coach|stream|coach-event|support|support-event|report|share-report)(?:\/([^/]+))?)?$/);
+ const match=url.pathname.match(/^\/api\/rooms\/([a-f0-9]{16})(?:\/(state|box|coach|stream|coach-event|support|support-event|report|share-report|review)(?:\/([^/]+))?)?$/);
  if(!match)return err(res,404,'Not found');
  const [_,id,action='state',eventId] = match;const room=rooms[id];if(!room)return err(res,404,'Session not found');
  if(action==='report'&&req.method==='GET'){
@@ -258,6 +258,46 @@ async function api(req,res,url){
   if(!room.reportKey||b.rotate===true){room.reportKey=token();await save();}
   return json(res,200,{reportKey:room.reportKey});
  }
+ if(action==='review'&&req.method==='GET'){
+  if(role!=='box')return err(res,403,'Only the box-score operator can review game film');
+  return json(res,200,{games:room.review||{}});
+ }
+ if(action==='review'&&req.method==='PATCH'){
+  if(role!=='box')return err(res,403,'Only the box-score operator can review game film');
+  const b=await readJson(req);
+  const gameId=String(b.gameId||'').slice(0,120);
+  const isKnown=gameId&&(room.box?.activeGameId===gameId||
+   (room.box?.season||[]).some(g=>g.id===gameId));
+  if(!isKnown)return err(res,404,'Unknown game');
+  room.review ||= {};
+  const record=room.review[gameId] ||= {hudlUrl:'',entries:{}};
+  if(b.action==='hudl'){
+   const urlText=String(b.url||'').trim();
+   if(urlText.length>1000)return err(res,400,'Film link is too long');
+   if(urlText){
+    let u;try{u=new URL(urlText)}catch{return err(res,400,'Use the full HTTPS link copied from Hudl')}
+    if(u.protocol!=='https:'||!u.hostname)return err(res,400,'Film link must start with https://');
+   }
+   record.hudlUrl=urlText;
+  }else if(b.action==='event'){
+   const kind=String(b.kind||''),eventId=String(b.eventId??'');
+   const key=kind+':'+eventId;
+   if(!['box','support','coach'].includes(kind)||!eventId||eventId.length>140)return err(res,400,'Invalid review entry');
+   const sources=kind==='box'?[
+    ...(room.box?.activeGameId===gameId?room.box?.events||[]:[]),
+    ...((room.box?.season||[]).find(g=>g.id===gameId)?.events||[])
+   ]:kind==='support'?(room.support?.[gameId]||[]):(room.coach?.[gameId]||[]);
+   if(!sources.some(e=>String(e.id)===eventId&&(kind!=='box'||e.source!=='coach-support')))return err(res,404,'Play not found');
+   const status=String(b.status||'unreviewed');
+   const note=String(b.note||'').slice(0,400);
+   if(!['unreviewed','verified','flagged'].includes(status))return err(res,400,'Unknown review status');
+   if(status==='unreviewed'&&!note)delete record.entries[key];
+   else record.entries[key]={status,note,updatedAt:Date.now()};
+  }else return err(res,400,'Unknown review action');
+  await bump(id);
+  return json(res,200,{revision:room.revision});
+ }
+
  if(action==='state'&&req.method==='GET')return json(res,200,{revision:room.revision,box:room.box,coach:room.coach,support:room.support||{},role});
  if(action==='stream'&&req.method==='GET'){
   res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});
