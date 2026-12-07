@@ -20,6 +20,7 @@ view.innerHTML=[
  '<div class="film-review-layout"><div class="film-list-panel">',
  '<div class="film-section-heading"><h2>Recorded plays</h2><span id="filmListCount">0 shown</span></div>',
  '<div class="film-filters"><label>Player <select id="filmPlayer"><option value="">All players</option></select></label><label>Stat <select id="filmStat"><option value="">All stats</option></select></label><label>Status <select id="filmFilter"><option value="pending">To review</option><option value="all">All plays</option><option value="flagged">Flagged</option><option value="verified">Verified</option></select></label><label class="film-search-label">Search <input id="filmSearch" type="search" placeholder="#, name, stat…"></label></div>',
+ '<div class="film-player-totals" id="filmPlayerTotals" hidden></div>',
  '<div class="film-list-tools"><button type="button" class="secondary" id="filmPrev">← Previous</button><button type="button" class="secondary" id="filmNext">Next →</button><span>Shortcuts: <kbd>V</kbd> verify · <kbd>F</kbd> flag · <kbd>J</kbd>/<kbd>K</kbd> next/previous</span></div>',
  '<div class="film-list" id="filmRows" role="listbox" aria-label="Logged basketball plays"></div>',
  '</div><aside class="film-detail-panel" id="filmDetail"><p class="film-muted">Select a play to review.</p></aside></div>',
@@ -109,6 +110,25 @@ function populateFilmSelects(){
  $r('filmStat').replaceChildren(new Option('All stats',''),...types.map(t=>new Option(t,t)));
  $r('filmStat').value=types.includes(selectedStat)?selectedStat:'';
 }
+function renderFilmPlayerTotals(all){
+ const name=$r('filmPlayer').value,container=$r('filmPlayerTotals');
+ container.hidden=!name;
+ if(!name)return;
+ const g=season.find(x=>x.id===filmGameId);
+ const gameRoster=filmGameId===activeGameId?roster:(g?.roster||roster);
+ const overrides=filmGameId===activeGameId?boxOverrides:(g?.boxOverrides||{});
+ const stats=calculateStats(all.filter(e=>e.kind!=='coach'),gameRoster,overrides).b[name];
+ if(!stats){container.innerHTML='<span>No recorded box score for this player.</span>';return;}
+ const items=[
+  ['PTS',stats.pts],['REB',stats.reb],['AST',stats.ast],['STL',stats.stl],['BLK',stats.blk],
+  ['TO',stats.to],['PF',stats.pf],['FG',stats.fgm+'/'+stats.fga],
+  ['3PT',stats.tpm+'/'+stats.tpa],['FT',stats.ftm+'/'+stats.fta]
+ ];
+ container.innerHTML='<strong>Box-score totals · '+escapeText(name)+'</strong><div class="film-player-metrics">'+
+  items.map(([title,value])=>'<span><b>'+escapeText(value)+'</b><small>'+title+'</small></span>').join('')+
+  '</div>';
+}
+
 function selectFilmEntry(id){
  filmSelected=id;renderFilmReview();
 }
@@ -129,6 +149,7 @@ function renderFilmReview(){
  if(document.activeElement!==$r('filmHudlUrl'))$r('filmHudlUrl').value=stored.hudlUrl||'';
  $r('filmOpenHudl').disabled=!stored.hudlUrl;
  const shown=filteredEntries();
+ renderFilmPlayerTotals(all);
  $r('filmListCount').textContent=shown.length+' shown · '+all.length+' logged';
  const isHidden=all.length&&!shown.length;
  $r('filmRows').innerHTML=shown.length?shown.map(e=>{
