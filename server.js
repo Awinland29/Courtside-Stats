@@ -68,8 +68,8 @@ function fingerprintReviewEvent(e){
 }
 function findBoxReviewEvent(box,gameId,eventId){
  const sources=[
-  ...((box?.season||[]).find(g=>g.id===gameId)?.events||[]),
-  ...(box?.activeGameId===gameId?box.events||[]:[])
+  ...(box?.activeGameId===gameId?box.events||[]:[]),
+  ...((box?.season||[]).find(g=>g.id===gameId)?.events||[])
  ];
  return sources.find(e=>e.source!=='coach-support'&&String(e.id)===eventId)||null;
 }
