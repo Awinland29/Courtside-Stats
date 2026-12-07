@@ -60,6 +60,34 @@ function normalizeVarsityGames(box){
  return changed;
 }
 
+// Keep a film verification truthful if an existing logged play is edited
+// elsewhere in Courtside. An edited/deleted play must be reviewed again.
+function fingerprintReviewEvent(e){
+ if(!e)return null;
+ return JSON.stringify([e.team,e.player,e.type,e.points,e.assistPlayer,e.related,e.detail,e.tag,e.notes]);
+}
+function findBoxReviewEvent(box,gameId,eventId){
+ const sources=[
+  ...((box?.season||[]).find(g=>g.id===gameId)?.events||[]),
+  ...(box?.activeGameId===gameId?box.events||[]:[])
+ ];
+ return sources.find(e=>e.source!=='coach-support'&&String(e.id)===eventId)||null;
+}
+function invalidateEditedFilmReviews(room,newBox){
+ if(!room.review)return;
+ for(const [gid,review] of Object.entries(room.review)){
+  if(!review?.entries)continue;
+  for(const key of Object.keys(review.entries)){
+   if(!key.startsWith('box:'))continue;
+   const id=key.slice(4);
+   const previous=findBoxReviewEvent(room.box,gid,id);
+   const latest=findBoxReviewEvent(newBox,gid,id);
+   if(!latest||!previous||fingerprintReviewEvent(previous)!==fingerprintReviewEvent(latest))
+    delete review.entries[key];
+  }
+ }
+}
+
 function sanitizeEvent(e){if(!e || typeof e!=='object')return null;const trim=(v,max=180)=>String(v??'').slice(0,max);return {id:trim(e.id,120),gameId:trim(e.gameId,120),ts:Number(e.ts)||Date.now(),date:trim(e.date,30),period:trim(e.period,20),clock:trim(e.clock,20),player:trim(e.player,120),type:trim(e.type,50),related:trim(e.related,120),detail:trim(e.detail,250),notes:trim(e.notes,300)};}
 const ALLOWED=new Set(['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other']);
 // Dedicated, limited box-score support permissions for the coach role.
@@ -309,7 +337,7 @@ async function api(req,res,url){
  if(action==='box'&&req.method==='PUT'){
   if(role!=='box')return err(res,403,'Only the box-score operator can update game data');
   const b=await readJson(req);if(!b.box||typeof b.box!=='object')return err(res,400,'Invalid game data');
-  normalizeVarsityGames(b.box);room.box=b.box;await bump(id);return json(res,200,{revision:room.revision});
+  normalizeVarsityGames(b.box);invalidateEditedFilmReviews(room,b.box);room.box=b.box;await bump(id);return json(res,200,{revision:room.revision});
  }
  if(action==='support'&&req.method==='POST'){
   if(role!=='coach')return err(res,403,'Only the coach operator can add supported box-score events');
@@ -327,7 +355,7 @@ async function api(req,res,url){
   if(!Array.isArray(room.support[gameId]))return err(res,404,'No support events for this game');
   const before=room.support[gameId].length;
   room.support[gameId]=room.support[gameId].filter(e=>e.id!==eventId);
-  if(room.support[gameId].length!==before)await bump(id);
+  if(room.support[gameId].length!==before){delete room.review?.[gameId]?.entries?.['support:'+eventId];await bump(id);}
   return json(res,200,{revision:room.revision});
  }
  if(action==='coach'&&req.method==='POST'){
@@ -346,7 +374,7 @@ async function api(req,res,url){
   if(!room.coach[gameId])return err(res,404,'No coach events for game');
   const before=room.coach[gameId].length;
   room.coach[gameId]=room.coach[gameId].filter(e=>e.id!==eventId);
-  if(before!==room.coach[gameId].length)await bump(id);
+  if(before!==room.coach[gameId].length){delete room.review?.[gameId]?.entries?.['coach:'+eventId];await bump(id);}
   return json(res,200,{revision:room.revision});
  }
  return err(res,405,'Unsupported action');
