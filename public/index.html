@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Heritage Hall | Courtside Stats</title>
+<link rel="stylesheet" href="film-review.css">
 <style>
 :root{--navy:#071a33;--blue:#c5a34a;--bg:#f4f5f7;--card:#fff;--line:#d9dee7;--text:#152238;--muted:#647084;--green:#147847;--red:#b42318;--gold:#c5a34a;--gold-light:#f7f0dc}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -1470,4 +1471,4 @@ const originalRender=render;
 render=function(){originalRender();tapRefresh();renderAdvanced();renderSeasonCenter();renderReboundAssistRates();};
 
 setupForm();load();renderRosterProfiles();if(!$("date").value)$("date").value=localToday();setupForm();render();
-</script><script src="streamline.js"></script><script src="season-recovery.js"></script><script src="collab.js"></script></body></html>
+</script><script src="streamline.js"></script><script src="season-recovery.js"></script><script src="collab.js"></script><script src="film-review.js"></script></body></html>
