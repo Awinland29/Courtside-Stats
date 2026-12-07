@@ -817,6 +817,7 @@ $c('collabDownload').onclick=()=>{const list=currentEvents();download('coach_sta
 // room keys and owner/coach operations remain enclosed in this module.
 window.CourtsideCollabReview={
  role:()=>shared?.role||null,
+ revision:()=>version,
  getSupportRows:gameId=>deep(supportRows(gameId)),
  getCoachRows:gameId=>deep(coachTagRows(gameId)),
  load:()=>request('/review'),
