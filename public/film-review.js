@@ -28,6 +28,10 @@ view.innerHTML=[
 root?.append(view);
 let filmData={},filmGameId='',filmSelected='',filmLoading=false,filmSaving=false,filmInitialized=false,filmLastSignature='';
 const owned=()=>typeof shared!=='undefined'&&shared?.role==='box';
+function refreshFilmPermission(){
+ filmNav.hidden=!owned();
+ if(!owned()&&view.classList.contains('active'))view.classList.remove('active');
+}
 const escapeText=x=>esc(x==null?'':String(x));
 const keyOf=e=>e.kind+':'+String(e.id);
 const sourceLabel=e=>e.kind==='coach'?'Coach tag':e.kind==='support'?'Partner': 'Box score';
@@ -226,6 +230,7 @@ async function loadFilmProgress(){
  finally{filmLoading=false;renderFilmReview();}
 }
 function showFilmReview(){
+ refreshFilmPermission();
  if(!owned()){alert('Open your private Box Score link to review Hudl film. The coach report link is view-only.');return;}
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b===filmNav));
  document.querySelectorAll('main .view').forEach(v=>v.classList.toggle('active',v===view));
@@ -286,8 +291,8 @@ function editFilmPlay(e){
  tapShowDialog('edit','',idx);
 }
 async function deleteFilmPlay(e){
- if(!confirm('Delete '+e.type+' for '+(e.player||'Team')+'? This removes the stat from the game totals.'))return;
  if(e.kind==='box'){
+  if(!confirm('Delete '+e.type+' for '+(e.player||'Team')+'? This removes the stat from the game totals.'))return;
   if(!ensureActiveFilmGame())return;
   const idx=events.findIndex(x=>String(x.id)===String(e.id)&&x.source!=='coach-support');
   if(idx<0)return setFilmMessage('Play was not found. Refresh the game.',true);
@@ -349,11 +354,47 @@ document.addEventListener('keydown',ev=>{
  if(key==='v'&&entry){ev.preventDefault();markReview(entry,'verified',true);}
  if(key==='f'&&entry){ev.preventDefault();markReview(entry,'flagged',false);}
 });
+// Add a film-review shortcut to the regular play log and each saved game card.
+const logShortcut=document.createElement('button');
+logShortcut.type='button';logShortcut.className='secondary film-review-shortcut';
+logShortcut.textContent='◫ Review on Film';
+$r('playlog')?.querySelector('.tap-log-toolbar')?.append(logShortcut);
+logShortcut.addEventListener('click',()=>{
+ filmGameId=activeGameId;filmSelected='';resetFilters();showFilmReview();
+});
+function wireGameCards(){
+ for(const card of document.querySelectorAll('#gameLibrary .game-card')){
+  const open=card.querySelector('[data-open-game]');
+  const footer=card.querySelector('.game-card-footer');
+  if(!open||!footer||footer.querySelector('[data-review-game]'))continue;
+  const b=document.createElement('button');
+  b.type='button';b.className='secondary film-review-shortcut';
+  b.dataset.reviewGame=open.dataset.openGame;
+  b.textContent='◫ Review film';
+  footer.append(b);
+ }
+}
+$r('season').addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-review-game]');
+ if(!b)return;
+ ev.preventDefault();ev.stopImmediatePropagation();
+ filmGameId=b.dataset.reviewGame;filmSelected='';resetFilters();showFilmReview();
+},true);
 const earlierRender=render;
-render=function(){earlierRender();if(view.classList.contains('active')&&owned())renderFilmReview();};
+render=function(){
+ earlierRender();
+ wireGameCards();
+ refreshFilmPermission();
+ if(view.classList.contains('active')&&owned())renderFilmReview();
+};
 const earlierRefresh=typeof refreshCoach==='function'?refreshCoach:null;
-if(earlierRefresh)refreshCoach=function(){earlierRefresh();if(view.classList.contains('active')&&owned())renderFilmReview();};
-filmNav.hidden=!owned();
+if(earlierRefresh)refreshCoach=function(){
+ earlierRefresh();
+ refreshFilmPermission();
+ if(view.classList.contains('active')&&owned()&&document.activeElement?.id!=='filmNote')renderFilmReview();
+};
+wireGameCards();
+refreshFilmPermission();
 document.body.classList.toggle('film-review-ready',owned());
 window.CourtsideFilmReview={show:showFilmReview,render:renderFilmReview,rows:allEntries};
 })();
