@@ -331,7 +331,7 @@ async function deleteFilmPlay(e){
 const addTypes=[
  '2PT Made','2PT Missed','3PT Made','3PT Missed','FT Made','FT Missed',
  'Offensive Rebound','Defensive Rebound','Assist','Steal','Block','Turnover','Foul',
- 'Opponent 2PT Made','Opponent 3PT Made','Opponent FT Made',
+ 'Opponent 2PT Made','Opponent 2PT Missed','Opponent 3PT Made','Opponent 3PT Missed','Opponent FT Made','Opponent FT Missed',
  'Opponent Offensive Rebound','Opponent Defensive Rebound',
  'Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','Box Out','Contested Shot','Screen Assist'
 ];
