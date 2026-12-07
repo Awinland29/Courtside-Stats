@@ -27,7 +27,7 @@ view.innerHTML=[
  '<p class="film-save-status" id="filmSaveStatus" aria-live="polite"></p>'
 ].join('');
 root?.append(view);
-let filmData={},filmGameId='',filmSelected='',filmLoading=false,filmSaving=false,filmInitialized=false,filmLastSignature='';
+let filmData={},filmGameId='',filmSelected='',filmLoading=false,filmSaving=false,filmInitialized=false,filmLastSignature='',filmReviewRevision=-1;
 const collab=()=>window.CourtsideCollabReview;
 const owned=()=>collab()?.role()==='box';
 function refreshFilmPermission(){
@@ -217,7 +217,7 @@ function moveFilm(direction){
 async function changeReview(body){
  if(!owned()||!filmGameId)return false;
  if(!collab()){setFilmMessage('Connect with your box-score operator link before saving film reviews.',true);return false;}
- try{await collab().save({gameId:filmGameId,...body});setFilmMessage('✓ Film review saved to your shared game.');return true;}
+ try{const saved=await collab().save({gameId:filmGameId,...body});filmReviewRevision=saved.revision??filmReviewRevision;setFilmMessage('✓ Film review saved to your shared game.');return true;}
  catch(err){setFilmMessage('Could not save review: '+err.message,true);return false;}
 }
 async function markReview(e,status,next=false){
@@ -246,6 +246,7 @@ async function loadFilmProgress(){
  try{
   const payload=await collab().load();
   filmData=payload.games||{};
+  filmReviewRevision=collab().revision?.()??filmReviewRevision;
   filmInitialized=true;
   setFilmMessage('✓ Review progress loaded from your shared game.');
  }catch(err){setFilmMessage('Could not load saved review progress: '+err.message,true);}
@@ -412,7 +413,11 @@ render=function(){
 // The private collaboration module notifies this screen after its own updates.
 function refreshFromCollab(){
  refreshFilmPermission();
- if(view.classList.contains('active')&&owned()&&document.activeElement?.id!=='filmNote')renderFilmReview();
+ if(!view.classList.contains('active')||!owned()||document.activeElement?.id==='filmNote')return;
+ const revision=collab()?.revision?.();
+ if(filmInitialized&&!filmLoading&&!filmSaving&&revision!=null&&revision!==filmReviewRevision)
+  loadFilmProgress();
+ else renderFilmReview();
 }
 wireGameCards();
 refreshFilmPermission();
