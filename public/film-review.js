@@ -27,7 +27,8 @@ view.innerHTML=[
 ].join('');
 root?.append(view);
 let filmData={},filmGameId='',filmSelected='',filmLoading=false,filmSaving=false,filmInitialized=false,filmLastSignature='';
-const owned=()=>typeof shared!=='undefined'&&shared?.role==='box';
+const collab=()=>window.CourtsideCollabReview;
+const owned=()=>collab()?.role()==='box';
 function refreshFilmPermission(){
  filmNav.hidden=!owned();
  if(!owned()&&view.classList.contains('active'))view.classList.remove('active');
@@ -47,8 +48,8 @@ function allEntries(gid){
  const saved=season.find(g=>g.id===gid);
  const base=gid===activeGameId?events:(saved?.events||[]);
  const owner=base.filter(e=>e&&e.source!=='coach-support');
- const support=typeof supportRows==='function'?supportRows(gid):[];
- const tags=typeof coachTagRows==='function'?coachTagRows(gid):(coachEvents[gid]||[]);
+ const support=collab()?.getSupportRows(gid)||[];
+ const tags=collab()?.getCoachRows(gid)||[];
  const rows=[
   ...owner.map((e,i)=>({...e,kind:'box',order:i})),
   ...support.map((e,i)=>({...e,kind:'support',order:i+owner.length})),
@@ -194,8 +195,8 @@ function moveFilm(direction){
 }
 async function changeReview(body){
  if(!owned()||!filmGameId)return false;
- if(typeof request!=='function'){setFilmMessage('Connect with your box-score operator link before saving film reviews.',true);return false;}
- try{await request('/review',{method:'PATCH',body:{gameId:filmGameId,...body}});setFilmMessage('✓ Film review saved to your shared game.');return true;}
+ if(!collab()){setFilmMessage('Connect with your box-score operator link before saving film reviews.',true);return false;}
+ try{await collab().save({gameId:filmGameId,...body});setFilmMessage('✓ Film review saved to your shared game.');return true;}
  catch(err){setFilmMessage('Could not save review: '+err.message,true);return false;}
 }
 async function markReview(e,status,next=false){
@@ -222,7 +223,7 @@ async function loadFilmProgress(){
  if(!owned()||filmLoading)return;
  filmLoading=true;
  try{
-  const payload=await request('/review');
+  const payload=await collab().load();
   filmData=payload.games||{};
   filmInitialized=true;
   setFilmMessage('✓ Review progress loaded from your shared game.');
@@ -299,9 +300,9 @@ async function deleteFilmPlay(e){
   tapRemoveEvent(idx);
  }else if(e.kind==='support'){
   // Existing function deletes by authenticated server event ID.
-  await deletePartnerStat(e.id,filmGameId);
+  await collab().deleteSupport(e.id,filmGameId);
  }else if(e.kind==='coach'){
-  await deletePartnerCoachTag(e.id,filmGameId);
+  await collab().deleteCoach(e.id,filmGameId);
  }
  filmSelected='';renderFilmReview();
 }
@@ -387,14 +388,13 @@ render=function(){
  refreshFilmPermission();
  if(view.classList.contains('active')&&owned())renderFilmReview();
 };
-const earlierRefresh=typeof refreshCoach==='function'?refreshCoach:null;
-if(earlierRefresh)refreshCoach=function(){
- earlierRefresh();
+// The private collaboration module notifies this screen after its own updates.
+function refreshFromCollab(){
  refreshFilmPermission();
  if(view.classList.contains('active')&&owned()&&document.activeElement?.id!=='filmNote')renderFilmReview();
-};
+}
 wireGameCards();
 refreshFilmPermission();
 document.body.classList.toggle('film-review-ready',owned());
-window.CourtsideFilmReview={show:showFilmReview,render:renderFilmReview,rows:allEntries};
+window.CourtsideFilmReview={show:showFilmReview,render:renderFilmReview,refresh:refreshFromCollab,rows:allEntries};
 })();
