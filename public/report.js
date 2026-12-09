@@ -12,6 +12,99 @@ const pct=v=>v==null?'—':Number(v).toFixed(1)+'%';
 const cell=(v)=>'<td>'+esc(v)+'</td>';
 const statNames=[['PTS','pts'],['REB','reb'],['OREB','oreb'],['DREB','dreb'],['AST','ast'],['STL','stl'],['BLK','blk'],['TO','to'],['PF','pf']];
 const good=(v)=>Number(v)||0;
+// Every report opens with the coach-requested eight metrics. Viewers may
+// personalize which tiles appear, but cannot change the underlying stats.
+const defaultOverview=['oppReb','turnovers','shotPct','efgPct','kills','charges','oppShotPct','oppEfgPct'];
+const overviewConfig=[
+ {id:'oppReb',label:'Opponent rebounds',make:g=>{
+  const o=g.opponent||{};return {value:o.reb??'—',detail:'Offensive '+good(o.oreb)+' · Defensive '+good(o.dreb)};}},
+ {id:'turnovers',label:'Turnovers',make:g=>({value:good(g.totals?.to),detail:'Our team turnovers'})},
+ {id:'shotPct',label:'Shot % (FG%)',make:g=>{
+  const t=g.totals||{};return {value:pct(t.fgPct),detail:good(t.fgm)+' made / '+good(t.fga)+' attempted'};}},
+ {id:'efgPct',label:'eFG%',make:g=>{
+  const t=g.totals||{};return {value:pct(t.efgPct),detail:'(FGM + 0.5 × 3PM) / FGA'};}},
+ {id:'kills',label:'Kills',make:g=>({value:good(g.coach?.totals?.Kill),detail:'Coaching tags logged'})},
+ {id:'charges',label:'Charges taken',make:g=>({value:good(g.coach?.totals?.['Charge Taken']),detail:'Coaching tags logged'})},
+ {id:'oppShotPct',label:'Opponent Shot % (FG%)',make:g=>{
+  const o=g.opponent||{};
+  return {value:pct(o.fgPct),detail:o.shootingRecorded?'Recorded FG: '+good(o.fgm)+'/'+good(o.fga):'Missing opponent missed-shot data',incomplete:!o.shootingRecorded};}},
+ {id:'oppEfgPct',label:'Opponent eFG%',make:g=>{
+  const o=g.opponent||{};
+  return {value:pct(o.efgPct),detail:o.shootingRecorded?'From '+good(o.fga)+' recorded field-goal attempts':'Missing opponent missed-shot data',incomplete:!o.shootingRecorded};}},
+ {id:'points',label:'Points',make:g=>({value:good(g.totals?.pts),detail:'Our team scoring'})},
+ {id:'rebounds',label:'Our rebounds',make:g=>({value:good(g.totals?.reb),detail:'Offensive '+good(g.totals?.oreb)+' · Defensive '+good(g.totals?.dreb)})},
+ {id:'assists',label:'Assists',make:g=>({value:good(g.totals?.ast),detail:'Recorded player assists'})},
+ {id:'steals',label:'Steals',make:g=>({value:good(g.totals?.stl),detail:'Our team steals'})},
+ {id:'blocks',label:'Blocks',make:g=>({value:good(g.totals?.blk),detail:'Our team blocked shots'})},
+ {id:'threePct',label:'3PT%',make:g=>({value:pct(g.totals?.threePct),detail:good(g.totals?.tpm)+'/'+good(g.totals?.tpa)+' three-pointers'})},
+ {id:'ftPct',label:'FT%',make:g=>({value:pct(g.totals?.ftPct),detail:good(g.totals?.ftm)+'/'+good(g.totals?.fta)+' free throws'})},
+ {id:'orebPct',label:'OREB%',make:g=>({value:pct(g.totals?.orebPct),detail:'Our offensive rebound rate'})},
+ {id:'drebPct',label:'DREB%',make:g=>({value:pct(g.totals?.drebPct),detail:'Our defensive rebound rate'})},
+ {id:'astPct',label:'AST%',make:g=>({value:pct(g.totals?.astPct),detail:'Assists / made field goals'})},
+ {id:'oppTo',label:'Opponent turnovers',make:g=>({value:good(g.opponent?.to),detail:'Logged opponent turnovers'})},
+ {id:'oppFga',label:'Opponent FG attempts',make:g=>({value:good(g.opponent?.fga),detail:good(g.opponent?.fgm)+' made · attempts recorded'})}
+];
+const preferenceKey='courtsideCoachOverviewMetricsV1';
+function loadOverviewPreference(){
+ try{
+  const stored=JSON.parse(localStorage.getItem(preferenceKey)||'null');
+  if(Array.isArray(stored)&&stored.length){
+   const allowed=new Set(overviewConfig.map(x=>x.id));
+   const result=[...new Set(stored)].filter(x=>allowed.has(x));
+   if(result.length)return result;
+  }
+ }catch{}
+ return [...defaultOverview];
+}
+let selectedOverview=loadOverviewPreference();
+function saveOverviewPreference(){
+ try{localStorage.setItem(preferenceKey,JSON.stringify(selectedOverview));}catch{}
+}
+function renderOverviewOptions(){
+ $('coachOverviewOptions').innerHTML=overviewConfig.map(config=>
+  '<label class="coach-overview-choice"><input type="checkbox" data-overview-id="'+esc(config.id)+'"'+
+  (selectedOverview.includes(config.id)?' checked':'')+'><span>'+esc(config.label)+'</span></label>'
+ ).join('');
+}
+function renderOverview(game){
+ $('coachOverviewGrid').innerHTML=selectedOverview.map(id=>{
+  const config=overviewConfig.find(x=>x.id===id);
+  if(!config)return '';
+  const metric=config.make(game);
+  return '<div class="coach-overview-tile'+(metric.incomplete?' missing':'')+'">'+
+   '<span class="coach-overview-title">'+esc(config.label)+'</span>'+
+   '<strong class="coach-overview-value">'+esc(metric.value)+'</strong>'+
+   '<small class="coach-overview-detail">'+esc(metric.detail)+'</small></div>';
+ }).join('');
+ const o=game.opponent||{},missing=!o.shootingRecorded;
+ $('coachOverviewNote').textContent=missing?
+  'Opponent shooting percentages are unavailable because missed opponent field goals have not been recorded. Earlier games tracked opponent makes without misses. Log or confirm ALL opponent made and missed attempts on film for reliable FG% and eFG%.':
+  'Opponent shooting percentages use recorded made and missed field goals. They are only complete if every opponent shot attempt was tracked or verified on film.';
+}
+$('coachOverviewCustomize').addEventListener('click',()=>{
+ const p=$('coachOverviewPreferences');
+ p.hidden=!p.hidden;
+ $('coachOverviewCustomize').setAttribute('aria-expanded',String(!p.hidden));
+ if(!p.hidden)renderOverviewOptions();
+});
+$('coachOverviewOptions').addEventListener('change',event=>{
+ const input=event.target.closest('[data-overview-id]');
+ if(!input)return;
+ const id=input.dataset.overviewId;
+ if(input.checked&&!selectedOverview.includes(id))selectedOverview.push(id);
+ if(!input.checked)selectedOverview=selectedOverview.filter(x=>x!==id);
+ if(!selectedOverview.length){
+  selectedOverview=[id];input.checked=true;
+ }
+ saveOverviewPreference();
+ if(data?.games?.length)renderOverview(data.games.find(g=>g.id===selectedGameId)||data.games[0]);
+});
+$('coachOverviewReset').addEventListener('click',()=>{
+ selectedOverview=[...defaultOverview];
+ saveOverviewPreference();renderOverviewOptions();
+ if(data?.games?.length)renderOverview(data.games.find(g=>g.id===selectedGameId)||data.games[0]);
+});
+
 function showError(message){
  $('errorMessage').hidden=false;
  $('errorMessage').textContent=message;
@@ -56,10 +149,7 @@ function render(){
  $('gameStatus').textContent=game.status||'Game totals';
  $('gameDate').textContent=game.date?new Date(game.date+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}):'Game date not set';
  $('gameNote').textContent=game.note||game.label||'';
- $('summaryMetrics').innerHTML=[
-  ['TEAM POINTS',t.pts],['REBOUNDS',t.reb],['ASSISTS',t.ast],
-  ['STEALS',t.stl],['FIELD GOALS',good(t.fgm)+' / '+good(t.fga)]
- ].map(([label,value])=>'<div class="metric"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>').join('');
+ renderOverview(game);
  const stats=p=>[p.pts,p.reb,p.oreb,p.dreb,p.ast,p.stl,p.blk,p.to,p.pf,
    good(p.fgm)+'/'+good(p.fga),good(p.tpm)+'/'+good(p.tpa),
    good(p.ftm)+'/'+good(p.fta),pct(p.fgPct!=null?p.fgPct: (p.fga?100*p.fgm/p.fga:null))];
