@@ -85,3 +85,49 @@ button{cursor:pointer}
  .tag-summary{margin-bottom:9px}.tag-pill{padding:5px}
  .report-footer{margin-top:12px}
 }
+
+
+/* First-screen coach KPIs: shareable, printable, and customizable per viewer. */
+.coach-overview{margin:24px 0 30px;padding:20px 21px 18px;background:#f8fafc;border:1px solid #e0e9ef;border-radius:15px}
+.coach-overview-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.coach-overview-heading .eyebrow{font-size:10px;letter-spacing:.13em;font-weight:900;color:#ac7c30}
+.coach-overview-heading h2{font-size:22px;letter-spacing:-.03em;color:#122f48;margin:6px 0 4px}
+.coach-overview-heading p{font-size:12px;color:#6c8195;margin:0}
+.coach-overview-heading button{flex-shrink:0;background:#fff;border:1px solid #d6e1ea;border-radius:8px;color:#2e5270;font-size:12px;font-weight:800;padding:11px 14px}
+.coach-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.coach-overview-tile{display:flex;min-height:122px;flex-direction:column;background:#fff;border:1px solid #dbe5ec;border-radius:12px;padding:17px 15px 14px;min-width:0;box-shadow:0 2px 8px #173f5f09}
+.coach-overview-tile:nth-child(4n+1){border-top:3px solid #c69a43}
+.coach-overview-tile:nth-child(4n+2){border-top:3px solid #496c88}
+.coach-overview-tile:nth-child(4n+3){border-top:3px solid #74949f}
+.coach-overview-tile:nth-child(4n){border-top:3px solid #a5aeba}
+.coach-overview-title{display:block;color:#516e84;font-size:11px;font-weight:850;line-height:1.3;min-height:16px}
+.coach-overview-value{display:block;font-size:30px;font-weight:900;color:#163753;letter-spacing:-.035em;font-variant-numeric:tabular-nums;line-height:1.3;margin:10px 0 5px}
+.coach-overview-detail{display:block;color:#7a8b99;font-size:10px;line-height:1.45;margin-top:auto;font-weight:600}
+.coach-overview-tile.missing{background:#fffbf3;border-color:#ecdcb8}
+.coach-overview-tile.missing .coach-overview-value{color:#9a7a43}
+.coach-overview-note{font-size:11px;line-height:1.55;color:#668094;margin:13px 0 0}
+.coach-overview-preferences[hidden]{display:none!important}
+.coach-overview-preferences{margin-top:14px;background:#fff;border:1px solid #d8e4ed;border-radius:12px;padding:16px}
+.coach-overview-preferences>p{font-size:12px;color:#637d91;margin:0 0 13px}
+.coach-overview-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.coach-overview-choice{display:flex;align-items:center;gap:8px;margin:0;padding:10px 9px;background:#f7f9fb;border:1px solid #e4ebf0;border-radius:7px;cursor:pointer;font-size:11px;color:#385b76;font-weight:800;line-height:1.3}
+.coach-overview-choice:has(input:checked){background:#fff7e7;border-color:#dac394}
+.coach-overview-choice input{width:15px;height:15px;flex-shrink:0;accent-color:#133d5d;cursor:pointer}
+.coach-overview-preferences>button{background:#f7f0dd;border:1px solid #e4d3a7;border-radius:8px;color:#735522;padding:10px 13px;font-size:11px;font-weight:800}
+.opp-shot-tracking{border:1px solid #dce6ed;border-radius:10px;padding:10px;margin-top:10px}
+.opp-shot-tracking summary{cursor:pointer;color:#294f6c;font-size:12px;font-weight:850}
+.opp-shot-tracking summary small{display:block;color:#7d90a1;font-size:10px;font-weight:600;margin-top:2px}
+.opp-shot-tracking .tap-opponent{margin:12px 0 8px}
+@media(max-width:920px){.coach-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.coach-overview-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.coach-overview{padding:16px 12px}.coach-overview-heading{align-items:start;flex-direction:column}.coach-overview-heading button{width:100%}.coach-overview-grid{gap:8px}.coach-overview-tile{min-height:110px;padding:12px 11px}.coach-overview-value{font-size:25px}.coach-overview-title{font-size:10px}.coach-overview-options{grid-template-columns:1fr}}
+@media print{
+ .coach-overview{margin:10px 0;padding:11px 12px 9px;break-inside:avoid-page}
+ .coach-overview-heading{margin-bottom:8px}
+ .coach-overview-heading h2{font-size:17px}
+ .coach-overview-heading button,.coach-overview-preferences{display:none!important}
+ .coach-overview-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+ .coach-overview-tile{min-height:77px;padding:9px 8px;break-inside:avoid}
+ .coach-overview-value{font-size:20px;margin:4px 0}
+ .coach-overview-detail{font-size:9px}
+ .coach-overview-note{font-size:9px;margin-top:6px}
+}
