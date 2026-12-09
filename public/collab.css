@@ -377,3 +377,15 @@ body.collab-box-split .coach-report-share-button{display:inline-flex!important;a
  #live .tap-primary-card .opponent-stat-group .tap-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
  #live .tap-primary-card .opponent-stat-group{padding:10px 9px}
 }
+
+
+/* Kills and charges taken are ordinary coaching stats, not opponent-yellow plays.
+   Show selection clearly when the player picker is open. */
+#collabCoachView .coach-support-quick button[data-quick-coach-type]{
+ background:#e7eef7;color:#163d5c;border:1px solid #c5d8e9;
+}
+#collabCoachView .coach-support-quick button[data-quick-coach-type]:hover,
+#collabCoachView .coach-support-quick button[data-quick-coach-type]:focus-visible,
+#collabCoachView .coach-support-quick button[data-quick-coach-type].active{
+ background:#163b5b;color:#fff;border-color:#163b5b;
+}
