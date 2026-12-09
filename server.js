@@ -110,7 +110,11 @@ const SUPPORT_TYPES={
  'Opponent Defensive Rebound':{team:'Opponent',points:0,needsPlayer:false},
  'Opponent FT Made':{team:'Opponent',points:1,needsPlayer:false},
  'Opponent 2PT Made':{team:'Opponent',points:2,needsPlayer:false},
- 'Opponent 3PT Made':{team:'Opponent',points:3,needsPlayer:false}
+ 'Opponent 3PT Made':{team:'Opponent',points:3,needsPlayer:false},
+ 'Opponent 2PT Missed':{team:'Opponent',points:0,needsPlayer:false},
+ 'Opponent 3PT Missed':{team:'Opponent',points:0,needsPlayer:false},
+ 'Opponent FT Missed':{team:'Opponent',points:0,needsPlayer:false},
+ 'Opponent Turnover':{team:'Opponent',points:0,needsPlayer:false}
 };
 function supportEvent(raw,room){
  if(!raw||typeof raw!=='object')return null;
@@ -175,13 +179,24 @@ function buildReport(room){
    if(!Array.isArray(r)||!r[0])continue;
    players.set(r[0],{name:String(r[0]),jersey:String(r[1]??''),...Object.fromEntries(STAT_FIELDS.map(k=>[k,0]))});
   }
-  let ourScore=0,oppScore=0,oppOreb=0,oppDreb=0;
+  let ourScore=0,oppScore=0,oppOreb=0,oppDreb=0,oppFgm=0,oppFga=0,oppTpm=0,oppTpa=0,oppFtm=0,oppFta=0,oppMissedFg=0,oppTo=0;
   for(const ev of events){
    const pts=Number(ev.points)||0;
    if(ev.team==='Our Team')ourScore+=pts;
    else if(ev.team==='Opponent')oppScore+=pts;
    if(ev.team==='Opponent'&&ev.type==='Opponent Offensive Rebound')oppOreb++;
    if(ev.team==='Opponent'&&ev.type==='Opponent Defensive Rebound')oppDreb++;
+   if(ev.team==='Opponent'){
+    const type=String(ev.type||'');
+    if(['Opponent 2PT Made','Opponent 2PT Missed','Opponent 3PT Made','Opponent 3PT Missed'].includes(type)){
+     oppFga++;
+     if(type.endsWith('Made'))oppFgm++;
+     else oppMissedFg++;
+     if(type.startsWith('Opponent 3PT')){oppTpa++;if(type==='Opponent 3PT Made')oppTpm++;}
+    }
+    if(type==='Opponent FT Made'||type==='Opponent FT Missed'){oppFta++;if(type==='Opponent FT Made')oppFtm++;}
+    if(type==='Opponent Turnover')oppTo++;
+   }
    const p=players.get(ev.player);
    if(!p||ev.team!=='Our Team')continue;
    p.pts+=pts;
@@ -215,10 +230,22 @@ function buildReport(room){
   const totals={...Object.fromEntries(STAT_FIELDS.map(k=>[k,0])),reb:0};
   for(const p of playerList)for(const k of STAT_FIELDS)totals[k]+=p[k];
   totals.reb=totals.oreb+totals.dreb;
+  const opponent={
+   oreb:oppOreb,dreb:oppDreb,reb:oppOreb+oppDreb,to:oppTo,
+   fgm:oppFgm,fga:oppFga,tpm:oppTpm,tpa:oppTpa,ftm:oppFtm,fta:oppFta,
+   // Previously, the box UI only logged opponent makes. A perfect 100%
+   // with zero missed shots recorded could misleadingly represent partial data.
+   shootingRecorded:oppMissedFg>0,
+   fgPct:oppMissedFg>0?reportPercent(oppFgm,oppFga):null,
+   efgPct:oppMissedFg>0&&oppFga>0?Number((100*(oppFgm+0.5*oppTpm)/oppFga).toFixed(1)):null,
+   rawFgPct:reportPercent(oppFgm,oppFga)
+  };
   const stats={
    pts:totals.pts,oreb:totals.oreb,dreb:totals.dreb,reb:totals.reb,ast:totals.ast,
    fgm:totals.fgm,fga:totals.fga,tpm:totals.tpm,tpa:totals.tpa,ftm:totals.ftm,fta:totals.fta,
-   fgPct:reportPercent(totals.fgm,totals.fga),threePct:reportPercent(totals.tpm,totals.tpa),
+   fgPct:reportPercent(totals.fgm,totals.fga),
+   efgPct:totals.fga>0?Number((100*(totals.fgm+0.5*totals.tpm)/totals.fga).toFixed(1)):null,
+   threePct:reportPercent(totals.tpm,totals.tpa),
    ftPct:reportPercent(totals.ftm,totals.fta),
    orebPct:oppDreb>0?reportPercent(totals.oreb,totals.oreb+oppDreb):null,
    drebPct:oppOreb>0?reportPercent(totals.dreb,totals.dreb+oppOreb):null,
@@ -243,7 +270,7 @@ function buildReport(room){
    id:g.id,date:String(g.date||''),opponent:String(g.opponent||'Opponent'),
    ourName:String(g.ourName||g.rosterName||selectedSchool),label:String(g.label||''),
    status:String(g.status||'In progress'),note:String(g.note||''),
-   score,players:playerList,totals:{...totals,...stats},coach:{rows:tagRows,totals:tagTotals,count:tags.length},
+   score,players:playerList,totals:{...totals,...stats},opponent,coach:{rows:tagRows,totals:tagTotals,count:tags.length},
    updatedAt:Number(g.updatedAt)||0
   });
  }
