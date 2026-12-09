@@ -30,13 +30,6 @@ const supportConfig=[
  ['FT Missed','Missed FT','ours','Offense (optional)'],
  ['Turnover','Turnover','ours','Offense (optional)'],
  ['Assist','Assist (manual)','ours','Offense (optional)'],
- ['Opponent FT Made','Opp FT made','opp','Opponent shots & turnovers'],
- ['Opponent 2PT Made','Opp made 2','opp','Opponent shots & turnovers'],
- ['Opponent 3PT Made','Opp made 3','opp','Opponent shots & turnovers'],
- ['Opponent 2PT Missed','Opp missed 2','opp','Opponent shots & turnovers'],
- ['Opponent 3PT Missed','Opp missed 3','opp','Opponent shots & turnovers'],
- ['Opponent FT Missed','Opp missed FT','opp','Opponent shots & turnovers'],
- ['Opponent Turnover','Opp turnover','opp','Opponent shots & turnovers'],
  ['Opponent Kill','Opp. kill','opp','Opponent coach tags'],
  ['Opponent Charge Taken','Opp. charge taken','opp','Opponent coach tags']
 ];
