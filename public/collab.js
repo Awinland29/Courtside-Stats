@@ -182,7 +182,7 @@ supportPanel.innerHTML=[
 coachView.append(supportPanel);
 const supportQuick=document.createElement('div');
 supportQuick.className='coach-support-quick';
-supportQuick.innerHTML='<h3>Rebounds & defense <span class="coach-support-quick-help">Kills and charges taken are right here · select player</span></h3>';
+supportQuick.innerHTML='<h3>Rebounds & defense <span class="coach-support-quick-help">Yellow = opponent · Kills and charges taken credit our team</span></h3>';
 supportQuick.append($c('collabSupportGroups'));
 $c('collabActions').before(supportQuick);
 const tagHeading=document.createElement('h3');
@@ -198,10 +198,19 @@ $c('collabSupportGroups').innerHTML=['Rebounds','Defense'].map(group=>
  (group==='Defense'?
  '<button type="button" data-quick-coach-type="Kill">Kill</button>'+
  '<button type="button" data-quick-coach-type="Charge Taken">Charge taken</button>':'')+
- '</div></div>').join('');
+ '</div>'+
+ // Directly below opponent offensive and defensive rebounds: all opponent
+ // makes, misses and turnovers are available without opening another menu.
+ (group==='Rebounds'?
+ '<div class="coach-opponent-below-rebounds"><h4>Opponent shots & turnovers <span>yellow = opponent</span></h4>'+
+ '<div class="coach-support-buttons coach-opponent-buttons">'+
+ supportConfig.filter(x=>x[3]==='Opponent shots & turnovers').map(([type,label])=>
+ '<button type="button" class="opp" data-support-type="'+esc(type)+'">'+esc(label)+'</button>').join('')+
+ '</div></div>':'')+
+ '</div>').join('');
 const optionalBox=document.createElement('details');
 optionalBox.id='collabAllStatsOptions';optionalBox.className='coach-all-stats-options';
-optionalBox.innerHTML='<summary>Extra box-score buttons · optional</summary><p>The box-score tracker handles shooting attempts and turnovers. Use these only if you are specifically helping with an unrecorded play.</p><div class="coach-support-groups" id="collabOptionalBoxGroups"></div>';
+optionalBox.innerHTML='<summary>Extra OUR TEAM box-score buttons · optional</summary><p>Opponent attempts and turnovers are the yellow buttons directly under opponent rebounds above. Only record plays not already entered by your partner.</p><div class="coach-support-groups" id="collabOptionalBoxGroups"></div>';
 supportQuick.append(optionalBox);
 $c('collabOptionalBoxGroups').innerHTML=['Offense (optional)'].map(group=>
  '<div class="coach-support-group"><h3>'+esc(group)+'</h3><div class="coach-support-buttons">'+
