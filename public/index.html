@@ -517,6 +517,20 @@ body{overflow-x:clip}
         <button class="miss" data-tap-event="3PT Missed">✕ Missed 3 <span>3-point attempt</span></button>
         <button class="miss" data-tap-event="FT Missed">✕ Missed FT <span>Free throw attempt</span></button>
       </div></div>
+      <div class="tap-group opponent-stat-group"><h3>Opponent stats <span class="opp-group-hint">Yellow buttons · one tap · no player selection</span></h3>
+        <div class="tap-buttons">
+          <button data-tap-opp="Opponent 2PT Made">Opp made 2 <span>+2 opponent</span></button>
+          <button data-tap-opp="Opponent 3PT Made">Opp made 3 <span>+3 opponent</span></button>
+          <button data-tap-opp="Opponent FT Made">Opp FT made <span>+1 opponent</span></button>
+          <button data-tap-opp="Opponent 2PT Missed">Opp missed 2 <span>FG attempt</span></button>
+          <button data-tap-opp="Opponent 3PT Missed">Opp missed 3 <span>3PT attempt</span></button>
+          <button data-tap-opp="Opponent FT Missed">Opp missed FT <span>FT attempt</span></button>
+          <button data-tap-opp="Opponent Turnover">Opp turnover</button>
+          <button data-tap-opp="Opponent Offensive Rebound">Opp off. rebound</button>
+          <button data-tap-opp="Opponent Defensive Rebound">Opp def. rebound</button>
+        </div>
+        <p class="opp-group-note">Record opposing misses as well as makes to calculate opponent FG% and eFG%. During two-person tracking, your partner handles rebounds.</p>
+      </div>
       <div class="tap-group"><h3>Other plays</h3><div class="tap-buttons">
         <button class="rebound" data-tap-event="Defensive Rebound">Def. rebound</button>
         <button class="rebound" data-tap-event="Offensive Rebound">Off. rebound</button>
@@ -543,9 +557,9 @@ body{overflow-x:clip}
       <div class="tap-assist-strip" id="tapAssistStrip"><span class="tap-assist-msg" id="tapAssistText"></span><button id="tapAddAssist">＋ Add assist</button><button id="tapNoAssist" class="secondary">Dismiss</button></div>
     </div>
     <div class="card">
-      <div class="tap-side-title"><h2>Opponent</h2><span class="pill">One tap</span></div>
-      <p class="tap-kicker" style="margin:4px 0 12px">Quick score updates (opponent player optional).</p>
-      <div class="tap-opponent"><button data-tap-opp="Opponent FT Made">＋ 1</button><button data-tap-opp="Opponent 2PT Made">＋ 2</button><button data-tap-opp="Opponent 3PT Made">＋ 3</button></div><details class="opp-shot-tracking"><summary>Record opponent misses &amp; turnovers <small>for accurate opponent FG% / eFG%</small></summary><div class="tap-opponent"><button data-tap-opp="Opponent 2PT Missed">Missed 2</button><button data-tap-opp="Opponent 3PT Missed">Missed 3</button><button data-tap-opp="Opponent FT Missed">Missed FT</button><button data-tap-opp="Opponent Turnover">Opp. TO</button></div><p class="tap-kicker">Record every opposing shot attempt to get reliable opponent shooting percentages. Misses do not change the scoreboard.</p></details><div class="tap-opp-rebounds"><h3>Opponent rebounds <span class="pill">One tap</span></h3><p class="tap-kicker">Needed for accurate team OREB% and DREB% — no opponent player tracking.</p><div class="tap-opponent"><button data-tap-opp="Opponent Offensive Rebound">Opp. OREB +1</button><button data-tap-opp="Opponent Defensive Rebound">Opp. DREB +1</button></div><p class="tap-kicker" id="oppReboundsLogged">Opponent OREB: 0 · DREB: 0</p></div>
+      <div class="tap-side-title"><h2>Quick tools</h2><span class="pill">Live game</span></div>
+      <p class="tap-kicker" style="margin:4px 0 12px">Opponent shots, misses, turnovers and rebounds are now with the other stat buttons.</p>
+      <p class="tap-kicker" id="oppReboundsLogged">Opponent OREB: 0 · DREB: 0</p>
       <div class="tap-utility" style="margin-top:12px"><button id="tapSetFive" hidden>Set five</button><button id="tapQuickSub" hidden>⇄ Quick sub</button><button id="tapOpenLog">Play log</button></div><div class="lineup-live-hint" id="lineupLiveHint" hidden aria-live="polite">Set five at tip-off to enable +/- and live usage.</div>
       <div class="tap-side-title" style="margin-top:22px"><h2>Recent plays</h2><span class="pill" id="tapEventCount">0 logged</span></div>
       <div class="tap-recent" id="tapRecent"></div>
