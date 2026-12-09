@@ -36,7 +36,9 @@ const supportConfig=[
  ['Opponent 2PT Missed','Opp missed 2','opp','Opponent shots & turnovers'],
  ['Opponent 3PT Missed','Opp missed 3','opp','Opponent shots & turnovers'],
  ['Opponent FT Missed','Opp missed FT','opp','Opponent shots & turnovers'],
- ['Opponent Turnover','Opp turnover','opp','Opponent shots & turnovers']
+ ['Opponent Turnover','Opp turnover','opp','Opponent shots & turnovers'],
+ ['Opponent Kill','Opp. kill','opp','Opponent coach tags'],
+ ['Opponent Charge Taken','Opp. charge taken','opp','Opponent coach tags']
 ];
 const supportTypeMeta=Object.fromEntries(supportConfig.map(([type,label,who,group])=>[type,{label,who,group}]));
 const supportPoints={'2PT Made':2,'3PT Made':3,'FT Made':1,'Opponent FT Made':1,'Opponent 2PT Made':2,'Opponent 3PT Made':3};
@@ -182,7 +184,7 @@ supportPanel.innerHTML=[
 coachView.append(supportPanel);
 const supportQuick=document.createElement('div');
 supportQuick.className='coach-support-quick';
-supportQuick.innerHTML='<h3>Rebounds & defense <span class="coach-support-quick-help">Yellow = opponent · Kills and charges taken credit our team</span></h3>';
+supportQuick.innerHTML='<h3>Rebounds & defense <span class="coach-support-quick-help">Yellow = opponent · own-team kills and charges are in Defense</span></h3>';
 supportQuick.append($c('collabSupportGroups'));
 $c('collabActions').before(supportQuick);
 const tagHeading=document.createElement('h3');
@@ -199,18 +201,18 @@ $c('collabSupportGroups').innerHTML=['Rebounds','Defense'].map(group=>
  '<button type="button" data-quick-coach-type="Kill">Kill</button>'+
  '<button type="button" data-quick-coach-type="Charge Taken">Charge taken</button>':'')+
  '</div>'+
- // Directly below opponent offensive and defensive rebounds: all opponent
- // makes, misses and turnovers are available without opening another menu.
+ // The partner records opponent kills and charges (NOT opponent shots or
+ // turnovers); both yellow one-tap controls sit below opponent rebounds.
  (group==='Rebounds'?
- '<div class="coach-opponent-below-rebounds"><h4>Opponent shots & turnovers <span>yellow = opponent</span></h4>'+
+ '<div class="coach-opponent-below-rebounds"><h4>Opponent kills & charges <span>yellow = opponent</span></h4>'+
  '<div class="coach-support-buttons coach-opponent-buttons">'+
- supportConfig.filter(x=>x[3]==='Opponent shots & turnovers').map(([type,label])=>
+ supportConfig.filter(x=>x[3]==='Opponent coach tags').map(([type,label])=>
  '<button type="button" class="opp" data-support-type="'+esc(type)+'">'+esc(label)+'</button>').join('')+
  '</div></div>':'')+
  '</div>').join('');
 const optionalBox=document.createElement('details');
 optionalBox.id='collabAllStatsOptions';optionalBox.className='coach-all-stats-options';
-optionalBox.innerHTML='<summary>Extra OUR TEAM box-score buttons · optional</summary><p>Opponent attempts and turnovers are the yellow buttons directly under opponent rebounds above. Only record plays not already entered by your partner.</p><div class="coach-support-groups" id="collabOptionalBoxGroups"></div>';
+optionalBox.innerHTML='<summary>Extra OUR TEAM box-score buttons · optional</summary><p>The box-score tracker handles opponent shot attempts and turnovers. These optional buttons are for unrecorded plays only.</p><div class="coach-support-groups" id="collabOptionalBoxGroups"></div>';
 supportQuick.append(optionalBox);
 $c('collabOptionalBoxGroups').innerHTML=['Offense (optional)'].map(group=>
  '<div class="coach-support-group"><h3>'+esc(group)+'</h3><div class="coach-support-buttons">'+
@@ -344,7 +346,7 @@ $c('collabSupportUndo').addEventListener('click',()=>{
  const last=supportRows(activeGameId).at(-1);if(last)undoSupport(last.id);
 });
 const splitNotice=document.createElement('p');splitNotice.className='collab-box-split-notice';
-splitNotice.textContent='60/40 split · You normally track shooting, assists, turnovers and opponent shots; your partner handles rebounds, steals, blocks, fouls and coach tags. Opponent buttons are yellow on both screens—record each play once.';
+splitNotice.textContent='60/40 split · You track shot attempts, turnovers and scoring; your partner tracks rebounds, steals, blocks, fouls, kills and charges (ours and opponent). Yellow buttons are for opponent plays.';
 document.querySelector('#tapBoard .opponent-stat-group')?.after(splitNotice);
 const workloadBadge=document.createElement('div');workloadBadge.id='collabBoxWorkload';workloadBadge.className='collab-box-workload';splitNotice.after(workloadBadge);
 // The box-score operator can delete any partner-entered play, including stats
