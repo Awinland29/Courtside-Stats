@@ -192,7 +192,7 @@ $c('collabActions').before(tagHeading);
 supportPanel.querySelector('.coach-support-top h2').textContent='Support play log';
 supportPanel.querySelector('.coach-support-top p').textContent='Review, undo, and reconcile the rebound and defensive plays you recorded for the current game.';
 $c('collabSupportGroups').innerHTML=['Rebounds','Defense','Opponent shots & turnovers'].map(group=>
- '<div class="coach-support-group"><h3>'+esc(group)+'</h3><div class="coach-support-buttons">'+
+ '<div class="coach-support-group'+(group==='Opponent shots & turnovers'?' opponent-stat-group':'')+'"><h3>'+esc(group)+'</h3><div class="coach-support-buttons">'+
  supportConfig.filter(x=>x[3]===group).map(([type,label,who])=>
  '<button type="button" data-support-type="'+esc(type)+'" class="'+(who==='opp'?'opp':'')+'">'+esc(label)+'</button>').join('')+
  '</div></div>').join('');
