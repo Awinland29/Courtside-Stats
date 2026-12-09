@@ -234,8 +234,10 @@ function buildReport(room){
   const totals={...Object.fromEntries(STAT_FIELDS.map(k=>[k,0])),reb:0};
   for(const p of playerList)for(const k of STAT_FIELDS)totals[k]+=p[k];
   totals.reb=totals.oreb+totals.dreb;
+  // These two historical games did not track opponent turnovers, kills or charges.
+  const historicalOpponentStatsUnknown=(g.date==='2026-12-04'&&/\bwewoka\b/i.test([g.opponent,g.label,g.note].join(' ')))||(g.date==='2026-12-05'&&/\bcarl\s+albert\b/i.test([g.opponent,g.label,g.note].join(' ')));
   const opponent={
-   oreb:oppOreb,dreb:oppDreb,reb:oppOreb+oppDreb,to:oppTo,kills:oppKills,chargesTaken:oppCharges,
+   oreb:oppOreb,dreb:oppDreb,reb:oppOreb+oppDreb,to:historicalOpponentStatsUnknown?null:oppTo,kills:historicalOpponentStatsUnknown?null:oppKills,chargesTaken:historicalOpponentStatsUnknown?null:oppCharges,
    fgm:oppFgm,fga:oppFga,tpm:oppTpm,tpa:oppTpa,ftm:oppFtm,fta:oppFta,
    // Previously, the box UI only logged opponent makes. A perfect 100%
    // with zero missed shots recorded could misleadingly represent partial data.
