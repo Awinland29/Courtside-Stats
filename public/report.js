@@ -112,6 +112,12 @@ function showError(message){
  $('errorMessage').textContent=message;
  $('reportBody').hidden=true;
 }
+function reportOpponentName(game){
+ const name=[game.opponentName,typeof game.opponent==='string'?game.opponent:null,game.opponent?.name].find(v=>typeof v==='string'&&v.trim()&&v!=='[object Object]'&&v!=='Opponent');
+ if(name)return name.trim();
+ const label=String(game.label||'').trim();
+ return label.match(/^vs\.?\s+(.+)$/i)?.[1]||'Opponent';
+}
 async function loadReport(){
  if(!/^[a-f0-9]{16}$/.test(room)||!key){showError('This report link is missing its access information. Ask the stat tracker to copy the Share with Coach link again.');return;}
  $('updatedLabel').textContent='Loading latest game reports…';
@@ -129,7 +135,7 @@ async function loadReport(){
   }
   if(!games.some(g=>g.id===selectedGameId))selectedGameId=games[0].id;
   $('gamePicker').replaceChildren(...games.map(g=>{
-   const op=new Option((g.date||'Undated')+' · vs '+(g.opponent||'Opponent')+' · '+g.score.our+'–'+g.score.opp,g.id);
+   const op=new Option((g.date||'Undated')+' · vs '+reportOpponentName(g)+' · '+g.score.our+'–'+g.score.opp,g.id);
    return op;
   }));
   $('gamePicker').value=selectedGameId;
@@ -146,7 +152,7 @@ function render(){
  const t=game.totals||{},players=game.players||[],coach=game.coach||{rows:[],totals:{},count:0};
  $('updatedLabel').textContent='Stats as recorded in Courtside · Refresh to see newer corrections';
  $('ourTeam').textContent=game.ourName||data.team||'Heritage Hall';
- $('otherTeam').textContent=game.opponent||'Opponent';
+ $('otherTeam').textContent=reportOpponentName(game);
  $('finalScore').textContent=good(game.score?.our)+' – '+good(game.score?.opp);
  $('gameStatus').textContent=game.status||'Game totals';
  $('gameDate').textContent=game.date?new Date(game.date+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}):'Game date not set';
@@ -181,7 +187,7 @@ function render(){
  $('coachTotal').innerHTML=coachLine({name:'TEAM TOTALS',counts,total:coach.count||0});
  const detailed=otherTags.filter(type=>good(counts[type])>0).map(type=>type+': '+counts[type]);
  $('otherTagsNote').textContent=detailed.length?'Other coaching tags: '+detailed.join(' · '):'This report includes all coaching tags logged for the selected game.';
- document.title=(game.ourName||'Heritage Hall')+' vs '+(game.opponent||'Opponent')+' | Courtside Coach Report';
+ document.title=(game.ourName||'Heritage Hall')+' vs '+reportOpponentName(game)+' | Courtside Coach Report';
 }
 $('gamePicker').addEventListener('change',e=>{selectedGameId=e.target.value;render();});
 $('refreshBtn').addEventListener('click',loadReport);
