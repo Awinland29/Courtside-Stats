@@ -41,6 +41,8 @@ const overviewConfig=[
  {id:'orebPct',label:'OREB%',make:g=>({value:pct(g.totals?.orebPct),detail:'Our offensive rebound rate'})},
  {id:'drebPct',label:'DREB%',make:g=>({value:pct(g.totals?.drebPct),detail:'Our defensive rebound rate'})},
  {id:'astPct',label:'AST%',make:g=>({value:pct(g.totals?.astPct),detail:'Assists / made field goals'})},
+ {id:'oppKills',label:'Opponent kills',make:g=>({value:good(g.opponent?.kills),detail:'Opponent coaching events'})},
+ {id:'oppCharges',label:'Opponent charges taken',make:g=>({value:good(g.opponent?.chargesTaken),detail:'Opponent coaching events'})},
  {id:'oppTo',label:'Opponent turnovers',make:g=>({value:good(g.opponent?.to),detail:'Logged opponent turnovers'})},
  {id:'oppFga',label:'Opponent FG attempts',make:g=>({value:good(g.opponent?.fga),detail:good(g.opponent?.fgm)+' made · attempts recorded'})}
 ];
@@ -171,7 +173,7 @@ function render(){
  const counts=coach.totals||{},otherTags=tags.filter(type=>!primary.includes(type));
  const grouped=primary.map(type=>[tagTitles[type],good(counts[type])]);
  const otherSum=otherTags.reduce((n,type)=>n+good(counts[type]),0);
- $('tagSummary').innerHTML=[...grouped,['Other',otherSum]].map(([name,count])=>'<div class="tag-pill"><strong>'+esc(count)+'</strong><span>'+esc(name)+'</span></div>').join('');
+ $('tagSummary').innerHTML=[...grouped,['Other',otherSum],['Opponent kills',good(game.opponent?.kills)],['Opponent charges taken',good(game.opponent?.chargesTaken)]].map(([name,count])=>'<div class="tag-pill"><strong>'+esc(count)+'</strong><span>'+esc(name)+'</span></div>').join('');
  const countFor=(row,type)=>good(row.counts?.[type]);
  const coachLine=(row)=>'<tr>'+cell(row.name)+primary.map(type=>cell(countFor(row,type))).join('')+
    cell(otherTags.reduce((n,type)=>n+countFor(row,type),0))+cell(row.total)+'</tr>';
