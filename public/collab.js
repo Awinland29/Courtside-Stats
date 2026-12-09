@@ -258,7 +258,7 @@ function selectSupport(type){
  const info=supportTypeMeta[type];if(!info)return;
  if(info.who==='opp'){addSupport(type,'Opponent');return;}
  selectedSupportType=type;selectedCoachType='';supportAssistedMode='';supportScorer='';
- document.querySelectorAll('[data-coach-type]').forEach(b=>b.classList.remove('active'));
+ document.querySelectorAll('[data-coach-type],[data-quick-coach-type]').forEach(b=>b.classList.remove('active'));
  $c('collabPicker').hidden=false;
  supportQuick.after($c('collabPicker'));
  $c('collabPickLabel').textContent=info.label+' · select player';
@@ -336,7 +336,7 @@ $c('collabSupportUndo').addEventListener('click',()=>{
 });
 const splitNotice=document.createElement('p');splitNotice.className='collab-box-split-notice';
 splitNotice.textContent='60/40 split · You normally track shooting, assists, turnovers and opponent shots; your partner handles rebounds, steals, blocks, fouls and coach tags. Opponent buttons are yellow on both screens—record each play once.';
-document.querySelector('#tapBoard .tap-opp-rebounds')?.after(splitNotice);
+document.querySelector('#tapBoard .opponent-stat-group')?.after(splitNotice);
 const workloadBadge=document.createElement('div');workloadBadge.id='collabBoxWorkload';workloadBadge.className='collab-box-workload';splitNotice.after(workloadBadge);
 // The box-score operator can delete any partner-entered play, including stats
 // and custom coach tags. Partner writes are deleted from the server's own event
