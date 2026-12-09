@@ -182,7 +182,7 @@ supportPanel.innerHTML=[
 coachView.append(supportPanel);
 const supportQuick=document.createElement('div');
 supportQuick.className='coach-support-quick';
-supportQuick.innerHTML='<h3>Live game stats <span class="coach-support-quick-help">Opponent buttons are yellow · one tap, no player</span></h3>';
+supportQuick.innerHTML='<h3>Rebounds & defense <span class="coach-support-quick-help">Kills and charges taken are right here · select player</span></h3>';
 supportQuick.append($c('collabSupportGroups'));
 $c('collabActions').before(supportQuick);
 const tagHeading=document.createElement('h3');
@@ -191,14 +191,17 @@ tagHeading.textContent='Coaching tags';
 $c('collabActions').before(tagHeading);
 supportPanel.querySelector('.coach-support-top h2').textContent='Support play log';
 supportPanel.querySelector('.coach-support-top p').textContent='Review, undo, and reconcile the rebound and defensive plays you recorded for the current game.';
-$c('collabSupportGroups').innerHTML=['Rebounds','Defense','Opponent shots & turnovers'].map(group=>
- '<div class="coach-support-group'+(group==='Opponent shots & turnovers'?' opponent-stat-group':'')+'"><h3>'+esc(group)+'</h3><div class="coach-support-buttons">'+
+$c('collabSupportGroups').innerHTML=['Rebounds','Defense'].map(group=>
+ '<div class="coach-support-group"><h3>'+esc(group)+'</h3><div class="coach-support-buttons">'+
  supportConfig.filter(x=>x[3]===group).map(([type,label,who])=>
  '<button type="button" data-support-type="'+esc(type)+'" class="'+(who==='opp'?'opp':'')+'">'+esc(label)+'</button>').join('')+
+ (group==='Defense'?
+ '<button type="button" data-quick-coach-type="Kill">Kill</button>'+
+ '<button type="button" data-quick-coach-type="Charge Taken">Charge taken</button>':'')+
  '</div></div>').join('');
 const optionalBox=document.createElement('details');
 optionalBox.id='collabAllStatsOptions';optionalBox.className='coach-all-stats-options';
-optionalBox.innerHTML='<summary>Extra OUR TEAM box-score buttons · optional</summary><p>Opponent shots and turnovers are already available above. Avoid double-entering any play your partner records.</p><div class="coach-support-groups" id="collabOptionalBoxGroups"></div>';
+optionalBox.innerHTML='<summary>Extra box-score buttons · optional</summary><p>The box-score tracker handles shooting attempts and turnovers. Use these only if you are specifically helping with an unrecorded play.</p><div class="coach-support-groups" id="collabOptionalBoxGroups"></div>';
 supportQuick.append(optionalBox);
 $c('collabOptionalBoxGroups').innerHTML=['Offense (optional)'].map(group=>
  '<div class="coach-support-group"><h3>'+esc(group)+'</h3><div class="coach-support-buttons">'+
@@ -318,6 +321,8 @@ async function flushSupportQueue(){
  fetchState(true);
 }
 function handleSupportAction(e){
+ const quickCoach=e.target.closest('[data-quick-coach-type]');
+ if(quickCoach){selectType(quickCoach.dataset.quickCoachType,true);return;}
  const assisted=e.target.closest('[data-support-assisted]');if(assisted){startAssistedSupport(assisted.dataset.supportAssisted);return;}
  const b=e.target.closest('[data-support-type]');if(b)selectSupport(b.dataset.supportType);
 }
@@ -433,7 +438,7 @@ $c('undo')?.addEventListener('click',undoLatestSharedPlay,true);
 const coachDetails=document.createElement('details');coachDetails.className='card';coachDetails.style.marginTop='14px';coachDetails.innerHTML='<summary>Season coach stats</summary><div id="collabSeasonCoachOperator" style="margin-top:12px"></div>';coachView.append(coachDetails);
 const legacyCoachSection=$c('coach');if(legacyCoachSection){const wrapper=document.createElement('div');wrapper.className='card';wrapper.id='collabSeasonCoachBox';wrapper.style.marginTop='16px';legacyCoachSection.append(wrapper);}
 document.body.addEventListener('click',e=>{if(e.target.closest('.collabExportSeason'))seasonCoachExport();});
-$c('collabActions').innerHTML=labels.map((a,i)=>`<button data-coach-type="${a}" type="button">${a}<span>${i<4?'Coach tag':'Optional'}</span></button>`).join('');
+$c('collabActions').innerHTML=labels.filter(a=>a!=='Kill'&&a!=='Charge Taken').map((a,i)=>`<button data-coach-type="${a}" type="button">${a}<span>${i<2?'Coach tag':'Optional'}</span></button>`).join('');
 
 // Share a simple live read-only stat report without exposing the owner's or
 // assistant tracker's private edit link. Only the box role can issue this URL.
@@ -749,8 +754,9 @@ function renderPicker(){
  $c('collabPlayers').innerHTML=(selectedSupportType?'':'<button class="coach-team-button" data-coach-player="Team" type="button">Team / no player</button>')+
  sortedRosterByJersey().filter(r=>(r[0]+' '+r[1]).toLowerCase().includes(q)&&!(supportAssistedMode==='passer'&&r[0]===supportScorer)).map(r=>`<button data-coach-player="${esc(r[0])}" type="button">#${esc(r[1])} ${esc(r[0])}</button>`).join('');
 }
-function selectType(type){selectedSupportType='';supportAssistedMode='';supportScorer='';selectedCoachType=type;$c('collabPicker').hidden=false;$c('collabActions').after($c('collabPicker'));$c('collabPickLabel').textContent=type+' · select player';
- document.querySelectorAll('[data-coach-type]').forEach(b=>b.classList.toggle('active',b.dataset.coachType===type));
+function selectType(type,quick=false){selectedSupportType='';supportAssistedMode='';supportScorer='';selectedCoachType=type;$c('collabPicker').hidden=false;
+ (quick?supportQuick:$c('collabActions')).after($c('collabPicker'));$c('collabPickLabel').textContent=type+' · select player';
+ document.querySelectorAll('[data-coach-type],[data-quick-coach-type]').forEach(b=>b.classList.toggle('active',(b.dataset.coachType||b.dataset.quickCoachType)===type));
  $c('collabSearch').value='';renderPicker();}
 function addCoach(player){
  if(selectedSupportType){
@@ -769,7 +775,7 @@ function addCoach(player){
  if(!shared||shared.role!=='coach'){alert('Open the coach invite link to record coach stats.');return;}
  const ev={id:'coach-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random()),gameId:activeGameId,ts:Date.now(),date:$c('date').value,period:$c('period').value,clock:$c('clock').value,player,type:selectedCoachType,related:'',detail:'',notes:''};
  queue.push({type:'add',event:ev});localStorage.setItem(queueFileKey(),JSON.stringify(queue));
- $c('collabPicker').hidden=true;selectedCoachType='';document.querySelectorAll('[data-coach-type]').forEach(b=>b.classList.remove('active'));
+ $c('collabPicker').hidden=true;selectedCoachType='';document.querySelectorAll('[data-coach-type],[data-quick-coach-type]').forEach(b=>b.classList.remove('active'));
  refreshCoach();flushQueue();
 }
 let sending=false;
