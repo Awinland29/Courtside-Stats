@@ -12,6 +12,8 @@ const pct=v=>v==null?'—':Number(v).toFixed(1)+'%';
 const cell=(v)=>'<td>'+esc(v)+'</td>';
 const statNames=[['PTS','pts'],['REB','reb'],['OREB','oreb'],['DREB','dreb'],['AST','ast'],['STL','stl'],['BLK','blk'],['TO','to'],['PF','pf']];
 const good=(v)=>Number(v)||0;
+const recordedCount=v=>v==null?'—':good(v);
+const opponentCountMetric=(v,detail)=>({value:recordedCount(v),detail:v==null?'Not tracked for this game':detail,incomplete:v==null});
 // Every report opens with the coach-requested eight metrics. Viewers may
 // personalize which tiles appear, but cannot change the underlying stats.
 const defaultOverview=['oppReb','turnovers','shotPct','efgPct','kills','charges','oppShotPct','oppEfgPct'];
@@ -41,9 +43,9 @@ const overviewConfig=[
  {id:'orebPct',label:'OREB%',make:g=>({value:pct(g.totals?.orebPct),detail:'Our offensive rebound rate'})},
  {id:'drebPct',label:'DREB%',make:g=>({value:pct(g.totals?.drebPct),detail:'Our defensive rebound rate'})},
  {id:'astPct',label:'AST%',make:g=>({value:pct(g.totals?.astPct),detail:'Assists / made field goals'})},
- {id:'oppKills',label:'Opponent kills',make:g=>({value:good(g.opponent?.kills),detail:'Opponent coaching events'})},
- {id:'oppCharges',label:'Opponent charges taken',make:g=>({value:good(g.opponent?.chargesTaken),detail:'Opponent coaching events'})},
- {id:'oppTo',label:'Opponent turnovers',make:g=>({value:good(g.opponent?.to),detail:'Logged opponent turnovers'})},
+ {id:'oppKills',label:'Opponent kills',make:g=>opponentCountMetric(g.opponent?.kills,'Opponent coaching events')},
+ {id:'oppCharges',label:'Opponent charges taken',make:g=>opponentCountMetric(g.opponent?.chargesTaken,'Opponent coaching events')},
+ {id:'oppTo',label:'Opponent turnovers',make:g=>opponentCountMetric(g.opponent?.to,'Logged opponent turnovers')},
  {id:'oppFga',label:'Opponent FG attempts',make:g=>({value:good(g.opponent?.fga),detail:good(g.opponent?.fgm)+' made · attempts recorded'})}
 ];
 const preferenceKey='courtsideCoachOverviewMetricsV1';
@@ -179,7 +181,7 @@ function render(){
  const counts=coach.totals||{},otherTags=tags.filter(type=>!primary.includes(type));
  const grouped=primary.map(type=>[tagTitles[type],good(counts[type])]);
  const otherSum=otherTags.reduce((n,type)=>n+good(counts[type]),0);
- $('tagSummary').innerHTML=[...grouped,['Other',otherSum],['Opponent kills',good(game.opponent?.kills)],['Opponent charges taken',good(game.opponent?.chargesTaken)]].map(([name,count])=>'<div class="tag-pill"><strong>'+esc(count)+'</strong><span>'+esc(name)+'</span></div>').join('');
+ $('tagSummary').innerHTML=[...grouped,['Other',otherSum],['Opponent kills',recordedCount(game.opponent?.kills)],['Opponent charges taken',recordedCount(game.opponent?.chargesTaken)]].map(([name,count])=>'<div class="tag-pill"><strong>'+esc(count)+'</strong><span>'+esc(name)+'</span></div>').join('');
  const countFor=(row,type)=>good(row.counts?.[type]);
  const coachLine=(row)=>'<tr>'+cell(row.name)+primary.map(type=>cell(countFor(row,type))).join('')+
    cell(otherTags.reduce((n,type)=>n+countFor(row,type),0))+cell(row.total)+'</tr>';
