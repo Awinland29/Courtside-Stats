@@ -32,7 +32,11 @@ const supportConfig=[
  ['Assist','Assist (manual)','ours','Offense (optional)'],
  ['Opponent FT Made','Opponent +1','opp','Opponent score (optional)'],
  ['Opponent 2PT Made','Opponent +2','opp','Opponent score (optional)'],
- ['Opponent 3PT Made','Opponent +3','opp','Opponent score (optional)']
+ ['Opponent 3PT Made','Opponent +3','opp','Opponent score (optional)'],
+ ['Opponent 2PT Missed','Opp. missed 2','opp','Opponent score (optional)'],
+ ['Opponent 3PT Missed','Opp. missed 3','opp','Opponent score (optional)'],
+ ['Opponent FT Missed','Opp. missed FT','opp','Opponent score (optional)'],
+ ['Opponent Turnover','Opp. turnover','opp','Opponent score (optional)']
 ];
 const supportTypeMeta=Object.fromEntries(supportConfig.map(([type,label,who,group])=>[type,{label,who,group}]));
 const supportPoints={'2PT Made':2,'3PT Made':3,'FT Made':1,'Opponent FT Made':1,'Opponent 2PT Made':2,'Opponent 3PT Made':3};
