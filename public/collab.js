@@ -30,13 +30,13 @@ const supportConfig=[
  ['FT Missed','Missed FT','ours','Offense (optional)'],
  ['Turnover','Turnover','ours','Offense (optional)'],
  ['Assist','Assist (manual)','ours','Offense (optional)'],
- ['Opponent FT Made','Opponent +1','opp','Opponent score (optional)'],
- ['Opponent 2PT Made','Opponent +2','opp','Opponent score (optional)'],
- ['Opponent 3PT Made','Opponent +3','opp','Opponent score (optional)'],
- ['Opponent 2PT Missed','Opp. missed 2','opp','Opponent score (optional)'],
- ['Opponent 3PT Missed','Opp. missed 3','opp','Opponent score (optional)'],
- ['Opponent FT Missed','Opp. missed FT','opp','Opponent score (optional)'],
- ['Opponent Turnover','Opp. turnover','opp','Opponent score (optional)']
+ ['Opponent FT Made','Opp FT made','opp','Opponent shots & turnovers'],
+ ['Opponent 2PT Made','Opp made 2','opp','Opponent shots & turnovers'],
+ ['Opponent 3PT Made','Opp made 3','opp','Opponent shots & turnovers'],
+ ['Opponent 2PT Missed','Opp missed 2','opp','Opponent shots & turnovers'],
+ ['Opponent 3PT Missed','Opp missed 3','opp','Opponent shots & turnovers'],
+ ['Opponent FT Missed','Opp missed FT','opp','Opponent shots & turnovers'],
+ ['Opponent Turnover','Opp turnover','opp','Opponent shots & turnovers']
 ];
 const supportTypeMeta=Object.fromEntries(supportConfig.map(([type,label,who,group])=>[type,{label,who,group}]));
 const supportPoints={'2PT Made':2,'3PT Made':3,'FT Made':1,'Opponent FT Made':1,'Opponent 2PT Made':2,'Opponent 3PT Made':3};
@@ -182,7 +182,7 @@ supportPanel.innerHTML=[
 coachView.append(supportPanel);
 const supportQuick=document.createElement('div');
 supportQuick.className='coach-support-quick';
-supportQuick.innerHTML='<h3>Rebounds & defense <span class="coach-support-quick-help">Opponent points stay with box score</span></h3>';
+supportQuick.innerHTML='<h3>Live game stats <span class="coach-support-quick-help">Opponent buttons are yellow · one tap, no player</span></h3>';
 supportQuick.append($c('collabSupportGroups'));
 $c('collabActions').before(supportQuick);
 const tagHeading=document.createElement('h3');
@@ -191,16 +191,16 @@ tagHeading.textContent='Coaching tags';
 $c('collabActions').before(tagHeading);
 supportPanel.querySelector('.coach-support-top h2').textContent='Support play log';
 supportPanel.querySelector('.coach-support-top p').textContent='Review, undo, and reconcile the rebound and defensive plays you recorded for the current game.';
-$c('collabSupportGroups').innerHTML=['Rebounds','Defense'].map(group=>
+$c('collabSupportGroups').innerHTML=['Rebounds','Defense','Opponent shots & turnovers'].map(group=>
  '<div class="coach-support-group"><h3>'+esc(group)+'</h3><div class="coach-support-buttons">'+
  supportConfig.filter(x=>x[3]===group).map(([type,label,who])=>
  '<button type="button" data-support-type="'+esc(type)+'" class="'+(who==='opp'?'opp':'')+'">'+esc(label)+'</button>').join('')+
  '</div></div>').join('');
 const optionalBox=document.createElement('details');
 optionalBox.id='collabAllStatsOptions';optionalBox.className='coach-all-stats-options';
-optionalBox.innerHTML='<summary>Extra box-score buttons · use when helping with offense</summary><p>All entries count in the shared scoreboard and box score. To avoid duplicate plays, use these only for plays your partner is not recording.</p><div class="coach-support-groups" id="collabOptionalBoxGroups"></div>';
+optionalBox.innerHTML='<summary>Extra OUR TEAM box-score buttons · optional</summary><p>Opponent shots and turnovers are already available above. Avoid double-entering any play your partner records.</p><div class="coach-support-groups" id="collabOptionalBoxGroups"></div>';
 supportQuick.append(optionalBox);
-$c('collabOptionalBoxGroups').innerHTML=['Offense (optional)','Opponent score (optional)'].map(group=>
+$c('collabOptionalBoxGroups').innerHTML=['Offense (optional)'].map(group=>
  '<div class="coach-support-group"><h3>'+esc(group)+'</h3><div class="coach-support-buttons">'+
  supportConfig.filter(x=>x[3]===group).map(([type,label,who])=>
  '<button type="button" data-support-type="'+esc(type)+'" class="'+(who==='opp'?'opp':'')+'">'+esc(label)+'</button>').join('')+
@@ -330,7 +330,7 @@ $c('collabSupportUndo').addEventListener('click',()=>{
  const last=supportRows(activeGameId).at(-1);if(last)undoSupport(last.id);
 });
 const splitNotice=document.createElement('p');splitNotice.className='collab-box-split-notice';
-splitNotice.textContent='60/40 split · You track shots, assists, turnovers AND opponent scoring. Your partner records all rebounds, steals, blocks, fouls and coach tags.';
+splitNotice.textContent='60/40 split · You normally track shooting, assists, turnovers and opponent shots; your partner handles rebounds, steals, blocks, fouls and coach tags. Opponent buttons are yellow on both screens—record each play once.';
 document.querySelector('#tapBoard .tap-opp-rebounds')?.after(splitNotice);
 const workloadBadge=document.createElement('div');workloadBadge.id='collabBoxWorkload';workloadBadge.className='collab-box-workload';splitNotice.after(workloadBadge);
 // The box-score operator can delete any partner-entered play, including stats
