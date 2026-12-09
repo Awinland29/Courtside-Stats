@@ -327,3 +327,12 @@ body.collab-box-split .coach-report-share-button{display:inline-flex!important;a
 .coach-report-share-bottom button{border:1px solid #d7e2eb;background:#f8fafc;color:#526b80;border-radius:8px;padding:10px;font-size:11px;font-weight:800}
 .coach-report-share-bottom span{font-size:11px;color:#54728a}
 @media(max-width:550px){.coach-report-share-dialog{padding:24px 17px}.coach-report-share-actions button{flex:1}.coach-report-share-bottom{flex-direction:column;align-items:start}}
+
+
+/* Optional opponent miss tracking, used to compute reliable FG/eFG% for coach. */
+.opp-shot-tracking{border:1px solid #dbe6ef;border-radius:10px;padding:10px 12px;margin:11px 0;background:#f8fafc}
+.opp-shot-tracking summary{cursor:pointer;color:#224b6b;font-size:12px;font-weight:850;list-style-position:inside}
+.opp-shot-tracking summary small{display:block;color:#6c8193;font-size:10px;font-weight:650;margin:3px 0 0 17px}
+.opp-shot-tracking .tap-opponent{margin:12px 0 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.opp-shot-tracking .tap-opponent button{min-height:37px;font-size:11px;font-weight:750}
+.opp-shot-tracking .tap-kicker{font-size:11px;line-height:1.5;margin:8px 0 1px;color:#5d788f}
