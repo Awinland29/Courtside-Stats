@@ -114,7 +114,9 @@ const SUPPORT_TYPES={
  'Opponent 2PT Missed':{team:'Opponent',points:0,needsPlayer:false},
  'Opponent 3PT Missed':{team:'Opponent',points:0,needsPlayer:false},
  'Opponent FT Missed':{team:'Opponent',points:0,needsPlayer:false},
- 'Opponent Turnover':{team:'Opponent',points:0,needsPlayer:false}
+ 'Opponent Turnover':{team:'Opponent',points:0,needsPlayer:false},
+ 'Opponent Kill':{team:'Opponent',points:0,needsPlayer:false},
+ 'Opponent Charge Taken':{team:'Opponent',points:0,needsPlayer:false}
 };
 function supportEvent(raw,room){
  if(!raw||typeof raw!=='object')return null;
@@ -179,7 +181,7 @@ function buildReport(room){
    if(!Array.isArray(r)||!r[0])continue;
    players.set(r[0],{name:String(r[0]),jersey:String(r[1]??''),...Object.fromEntries(STAT_FIELDS.map(k=>[k,0]))});
   }
-  let ourScore=0,oppScore=0,oppOreb=0,oppDreb=0,oppFgm=0,oppFga=0,oppTpm=0,oppTpa=0,oppFtm=0,oppFta=0,oppMissedFg=0,oppTo=0;
+  let ourScore=0,oppScore=0,oppOreb=0,oppDreb=0,oppFgm=0,oppFga=0,oppTpm=0,oppTpa=0,oppFtm=0,oppFta=0,oppMissedFg=0,oppTo=0,oppKills=0,oppCharges=0;
   for(const ev of events){
    const pts=Number(ev.points)||0;
    if(ev.team==='Our Team')ourScore+=pts;
@@ -196,6 +198,8 @@ function buildReport(room){
     }
     if(type==='Opponent FT Made'||type==='Opponent FT Missed'){oppFta++;if(type==='Opponent FT Made')oppFtm++;}
     if(type==='Opponent Turnover')oppTo++;
+    if(type==='Opponent Kill')oppKills++;
+    if(type==='Opponent Charge Taken')oppCharges++;
    }
    const p=players.get(ev.player);
    if(!p||ev.team!=='Our Team')continue;
@@ -231,7 +235,7 @@ function buildReport(room){
   for(const p of playerList)for(const k of STAT_FIELDS)totals[k]+=p[k];
   totals.reb=totals.oreb+totals.dreb;
   const opponent={
-   oreb:oppOreb,dreb:oppDreb,reb:oppOreb+oppDreb,to:oppTo,
+   oreb:oppOreb,dreb:oppDreb,reb:oppOreb+oppDreb,to:oppTo,kills:oppKills,chargesTaken:oppCharges,
    fgm:oppFgm,fga:oppFga,tpm:oppTpm,tpa:oppTpa,ftm:oppFtm,fta:oppFta,
    // Previously, the box UI only logged opponent makes. A perfect 100%
    // with zero missed shots recorded could misleadingly represent partial data.
