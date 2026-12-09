@@ -336,3 +336,44 @@ body.collab-box-split .coach-report-share-button{display:inline-flex!important;a
 .opp-shot-tracking .tap-opponent{margin:12px 0 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .opp-shot-tracking .tap-opponent button{min-height:37px;font-size:11px;font-weight:750}
 .opp-shot-tracking .tap-kicker{font-size:11px;line-height:1.5;margin:8px 0 1px;color:#5d788f}
+
+
+/* Live tracking: opponent actions are ALWAYS visible with the other stats.
+   Yellow fill is exclusively for opponent actions; our-team colors remain unchanged. */
+#live .tap-primary-card .opponent-stat-group{margin-top:18px;padding:13px 12px 12px;border:1px solid #e9d8a6;border-radius:12px;background:#fffcf4}
+#live .tap-primary-card .opponent-stat-group h3{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:0 0 10px;color:#755212;font-size:11px;font-weight:950;letter-spacing:.08em}
+#live .tap-primary-card .opp-group-hint{font-size:10px;letter-spacing:0;font-weight:750;color:#96762a;text-transform:none}
+#live .tap-primary-card .opponent-stat-group .tap-buttons{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#live .tap-primary-card .opponent-stat-group .tap-buttons button[data-tap-opp],
+#live .tap-primary-card .opponent-stat-group .tap-buttons button[data-tap-opp]:not(.made):not(.miss):not(.rebound){
+ background:#f9d577;color:#432e07;border:1px solid #e2b54b;font-size:12px;font-weight:900;
+ min-height:58px;box-shadow:none;border-radius:9px;
+}
+#live .tap-primary-card .opponent-stat-group .tap-buttons button[data-tap-opp] span{font-size:10px;color:#634b21;opacity:.85}
+#live .tap-primary-card .opponent-stat-group .tap-buttons button[data-tap-opp]:hover,
+#live .tap-primary-card .opponent-stat-group .tap-buttons button[data-tap-opp]:focus-visible{
+ background:#efbe49;color:#352407;border-color:#ce9b2b;box-shadow:0 3px 9px #ba8d2b29;
+}
+#live .tap-primary-card .opp-group-note{font-size:10px;line-height:1.45;margin:9px 0 0;color:#806b44}
+#collabCoachView .coach-support-quick .coach-support-group.opponent-stat-group{
+ grid-column:1/-1;border-color:#e7d4a0;background:#fffaf0;
+}
+#collabCoachView .coach-support-quick .opponent-stat-group h3{color:#795719}
+#collabCoachView .coach-support-quick .opponent-stat-group .coach-support-buttons{
+ grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
+}
+#collabCoachView .coach-support-quick .coach-support-buttons button.opp{
+ background:#f9d577;color:#432e07;border:1px solid #e2b54b;border-radius:9px;
+ font-weight:900;min-height:46px;
+}
+#collabCoachView .coach-support-quick .coach-support-buttons button.opp:hover,
+#collabCoachView .coach-support-quick .coach-support-buttons button.opp:focus-visible{
+ background:#efbe49;color:#352407;border-color:#ce9b2b;
+}
+@media(max-width:720px){
+ #collabCoachView .coach-support-quick .opponent-stat-group .coach-support-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:540px){
+ #live .tap-primary-card .opponent-stat-group .tap-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #live .tap-primary-card .opponent-stat-group{padding:10px 9px}
+}
