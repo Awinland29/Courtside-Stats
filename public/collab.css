@@ -389,3 +389,28 @@ body.collab-box-split .coach-report-share-button{display:inline-flex!important;a
 #collabCoachView .coach-support-quick button[data-quick-coach-type].active{
  background:#163b5b;color:#fff;border-color:#163b5b;
 }
+
+
+/* Coach Live: opponent shooting/turnovers sit immediately below the two yellow
+   opponent rebound buttons, INSIDE the same visible Rebounds card. */
+#collabCoachView .coach-support-quick .coach-opponent-below-rebounds{
+ margin-top:13px;padding-top:12px;border-top:1px solid #dbe5ed;
+}
+#collabCoachView .coach-support-quick .coach-opponent-below-rebounds h4{
+ display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;margin:0 0 9px;
+ font-size:12px;font-weight:900;color:#36536e;letter-spacing:0;
+}
+#collabCoachView .coach-support-quick .coach-opponent-below-rebounds h4 span{
+ font-size:10px;font-weight:750;color:#687f91;
+}
+#collabCoachView .coach-support-quick .coach-opponent-below-rebounds .coach-opponent-buttons{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+}
+#collabCoachView .coach-support-quick .coach-opponent-below-rebounds .coach-opponent-buttons button.opp{
+ background:#f9d577;color:#432e07;border:1px solid #e2b54b;
+ min-height:45px;font-size:11px;font-weight:900;padding:9px 4px;
+}
+#collabCoachView .coach-support-quick .coach-opponent-below-rebounds .coach-opponent-buttons button.opp:hover,
+#collabCoachView .coach-support-quick .coach-opponent-below-rebounds .coach-opponent-buttons button.opp:focus-visible{
+ background:#efbe49;color:#352407;border-color:#ce9b2b;
+}
