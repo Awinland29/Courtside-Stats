@@ -271,7 +271,7 @@ function buildReport(room){
    opp:override.opp!=null&&override.opp!==''?Number(override.opp):oppScore
   };
   output.push({
-   id:g.id,date:String(g.date||''),opponent:String(g.opponent||'Opponent'),
+   id:g.id,date:String(g.date||''),opponentName:String(g.opponent||'Opponent'),
    ourName:String(g.ourName||g.rosterName||selectedSchool),label:String(g.label||''),
    status:String(g.status||'In progress'),note:String(g.note||''),
    score,players:playerList,totals:{...totals,...stats},opponent,coach:{rows:tagRows,totals:tagTotals,count:tags.length},
