@@ -75,7 +75,7 @@ function filteredEntries(){
   player=$r('filmPlayer').value,stat=$r('filmStat').value,status=$r('filmFilter').value;
  return all.filter(e=>(!player||e.player===player)&&(!stat||e.type===stat)&&
   (status==='all'||stateOf(gid,e).status===status||status==='pending'&&stateOf(gid,e).status==='unreviewed')&&
-  (!q||[String(e.index),String(e.player||''),String(e.type||''),String(e.assistPlayer||e.related||''),
+  (!q||[String(e.index),String(e.player||''),String(statDisplayName(e.type)||''),String(e.assistPlayer||e.related||''),
     String(e.team||''),String(e.notes||''),String((season.find(g=>g.id===gid)?.roster||roster).find(p=>p[0]===e.player)?.[1]||'')]
     .some(value=>value.toLowerCase().includes(q))));
 }
@@ -107,7 +107,7 @@ function populateFilmSelects(){
  $r('filmPlayer').value=players.includes(selectedPlayer)?selectedPlayer:'';
  const selectedStat=$r('filmStat').value;
  const types=[...new Set(rows.map(e=>e.type).filter(Boolean))].sort();
- $r('filmStat').replaceChildren(new Option('All stats',''),...types.map(t=>new Option(t,t)));
+ $r('filmStat').replaceChildren(new Option('All stats',''),...types.map(t=>new Option(statDisplayName(t),t)));
  $r('filmStat').value=types.includes(selectedStat)?selectedStat:'';
 }
 function renderFilmPlayerTotals(all){
@@ -157,7 +157,7 @@ function renderFilmReview(){
   return '<button class="film-play-row '+(filmSelected===e.reviewKey?'selected':'')+
    '" type="button" role="option" aria-selected="'+(filmSelected===e.reviewKey)+'" data-film-entry="'+escapeText(e.reviewKey)+'">'+
    '<span class="film-play-index">'+e.index+'</span><span class="film-play-info"><strong>'+escapeText(e.player||e.team||'Team')+
-   '</strong><small>'+escapeText(e.type||'Event')+(e.assistPlayer||e.related?' · AST/related: '+escapeText(e.assistPlayer||e.related):'')+'</small></span>'+
+   '</strong><small>'+escapeText(statDisplayName(e.type)||'Event')+(e.assistPlayer||e.related?' · AST/related: '+escapeText(e.assistPlayer||e.related):'')+'</small></span>'+
    '<span class="film-play-source">'+escapeText(sourceLabel(e))+'</span>'+
    '<span class="film-play-status '+st+'">'+(st==='verified'?'✓':st==='flagged'?'!':'○')+'</span></button>';
  }).join(''):'<div class="film-empty">'+(isHidden?'No plays match these filters. Switch Status to All or clear the filters.':'No recorded plays in this game yet.')+'</div>';
@@ -175,7 +175,7 @@ function renderFilmDetail(e){
  const jersey=rosterForGame.find(r=>r[0]===e.player)?.[1];
  $r('filmDetail').innerHTML=[
  '<div class="film-current-eyebrow">REVIEWING PLAY <strong>#'+e.index+'</strong> OF '+allEntries(filmGameId).length+'</div>',
- '<h2>'+escapeText(e.type||'Event')+'</h2>',
+ '<h2>'+escapeText(statDisplayName(e.type)||'Event')+'</h2>',
  '<div class="film-detail-player">'+(jersey!=null&&jersey!=='—'?'<span>#'+escapeText(jersey)+'</span>':'')+
  escapeText(e.team==='Opponent'?'Opponent':e.player||'Team')+'</div>',
  '<div class="film-detail-meta"><span>'+escapeText(sourceLabel(e))+'</span><span>'+
@@ -289,7 +289,7 @@ $r('filmExport').addEventListener('click',()=>{
  const rows=allEntries(filmGameId),status=reviewStore(filmGameId);
  download('courtside_film_review_'+filmGameId+'.csv',csv([
   ['Play #','Entry source','Player','Stat','Points','Assist / Related','Review status','Review note'],
-  ...rows.map(e=>[e.index,sourceLabel(e),e.player,e.type,e.points||0,e.assistPlayer||e.related||'',stateOf(filmGameId,e).status||'unreviewed',stateOf(filmGameId,e).note||''])
+  ...rows.map(e=>[e.index,sourceLabel(e),e.player,statDisplayName(e.type),e.points||0,e.assistPlayer||e.related||'',stateOf(filmGameId,e).status||'unreviewed',stateOf(filmGameId,e).note||''])
  ]));
 });
 function ensureActiveFilmGame(){
@@ -315,7 +315,7 @@ function editFilmPlay(e){
 }
 async function deleteFilmPlay(e){
  if(e.kind==='box'){
-  if(!confirm('Delete '+e.type+' for '+(e.player||'Team')+'? This removes the stat from the game totals.'))return;
+  if(!confirm('Delete '+statDisplayName(e.type)+' for '+(e.player||'Team')+'? This removes the stat from the game totals.'))return;
   if(!ensureActiveFilmGame())return;
   const idx=events.findIndex(x=>String(x.id)===String(e.id)&&x.source!=='coach-support');
   if(idx<0)return setFilmMessage('Play was not found. Refresh the game.',true);

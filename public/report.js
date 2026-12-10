@@ -6,7 +6,7 @@ const key=params.get('key')||'';
 let data=null,selectedGameId='';
 const tags=['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','On the Floor','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other'];
 const primary=['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','On the Floor'];
-const tagTitles={'Missed Open Pass':'Missed passes','Kill':'Kills','Gap':'Gaps','Tag':'Tags','Deflection':'Deflections','Charge Taken':'Charges','On the Floor':'On the floor'};
+const tagTitles={'Missed Open Pass':'Missed passes','Kill':'Kills','Gap':'Gaps','Tag':'Tags','Deflection':'Deflections','Charge Taken':'Charges','On the Floor':'Floor Touches'};
 const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const pct=v=>v==null?'—':Number(v).toFixed(1)+'%';
 const cell=(v)=>'<td>'+esc(v)+'</td>';
@@ -46,8 +46,8 @@ const overviewConfig=[
  {id:'oppKills',label:'Opponent kills',make:g=>opponentCountMetric(g.opponent?.kills,'Opponent coaching events')},
  {id:'oppCharges',label:'Opponent charges taken',make:g=>opponentCountMetric(g.opponent?.chargesTaken,'Opponent coaching events')},
  {id:'oppTo',label:'Opponent turnovers',make:g=>opponentCountMetric(g.opponent?.to,'Logged opponent turnovers')},
- {id:'ourFloor',label:'Our times on the floor',make:g=>opponentCountMetric(g.coach?.floorTracked?g.coach?.totals?.['On the Floor']:null,'Coaching tags logged')},
- {id:'oppFloor',label:'Opponent times on the floor',make:g=>opponentCountMetric(g.opponent?.onFloor,'Opponent hustle events')},
+ {id:'ourFloor',label:'Our Floor Touches',make:g=>opponentCountMetric(g.coach?.floorTracked?g.coach?.totals?.['On the Floor']:null,'Coaching tags logged')},
+ {id:'oppFloor',label:'Opponent Floor Touches',make:g=>opponentCountMetric(g.opponent?.onFloor,'Opponent hustle events')},
  {id:'oppFga',label:'Opponent FG attempts',make:g=>({value:good(g.opponent?.fga),detail:good(g.opponent?.fgm)+' made · attempts recorded'})}
 ];
 const preferenceKey='courtsideCoachOverviewMetricsV2';
@@ -185,7 +185,7 @@ function render(){
  const counts=coach.totals||{},otherTags=tags.filter(type=>!primary.includes(type));
  const grouped=primary.map(type=>[tagTitles[type],type==='On the Floor'&&!coach.floorTracked?'—':good(counts[type])]);
  const otherSum=otherTags.reduce((n,type)=>n+good(counts[type]),0);
- $('tagSummary').innerHTML=[...grouped,['Other',otherSum],['Opponent kills',recordedCount(game.opponent?.kills)],['Opponent charges taken',recordedCount(game.opponent?.chargesTaken)],['Opponent on the floor',recordedCount(game.opponent?.onFloor)]].map(([name,count])=>'<div class="tag-pill"><strong>'+esc(count)+'</strong><span>'+esc(name)+'</span></div>').join('');
+ $('tagSummary').innerHTML=[...grouped,['Other',otherSum],['Opponent kills',recordedCount(game.opponent?.kills)],['Opponent charges taken',recordedCount(game.opponent?.chargesTaken)],['Opponent Floor Touches',recordedCount(game.opponent?.onFloor)]].map(([name,count])=>'<div class="tag-pill"><strong>'+esc(count)+'</strong><span>'+esc(name)+'</span></div>').join('');
  const detailed=otherTags.filter(type=>good(counts[type])>0).map(type=>type+': '+counts[type]);
  $('otherTagsNote').textContent=detailed.length?'Other coaching tags: '+detailed.join(' · '):'This report includes all coaching tags logged for the selected game.';
  document.title=(game.ourName||'Heritage Hall')+' vs '+reportOpponentName(game)+' | Courtside Coach Report';
