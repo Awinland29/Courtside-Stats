@@ -283,17 +283,29 @@ function clearSupportFromSnapshot(){
  return {events:deep(events.filter(e=>e.source!=='coach-support')),
          season:deep(season).map(g=>({...g,events:(g.events||[]).filter(e=>e.source!=='coach-support')}))};
 }
+function workloadCounts(boxEvents,support,coach){
+ const partnerSources=new Set(['coach-support','recovered-support','recovered-coach']);
+ const partnerIds=new Set([...support,...coach,...boxEvents.filter(e=>partnerSources.has(e.source))].map(e=>String(e.id)));
+ const boxIds=new Set(boxEvents.filter(e=>!partnerSources.has(e.source)&&!partnerIds.has(String(e.id))).map(e=>String(e.id)));
+ return {box:boxIds.size,partner:partnerIds.size};
+}
+function workloadMarkup(box,partner,role){
+ const total=box+partner,boxPct=total?Math.round(100*box/total):0,partnerPct=total?100-boxPct:0;
+ const boxLabel=role==='box'?'You':'Box-score operator',partnerLabel=role==='coach'?'You':'Partner';
+ return '<div class="workload-head"><strong>Live workload split</strong><span>60 / 40 goal</span></div>'+
+ '<div class="workload-numbers"><div><span>'+boxLabel+' · goal 60%</span><strong>'+box+' <small>plays</small></strong><b>'+(total?boxPct+'%':'—')+'</b></div>'+
+ '<div><span>'+partnerLabel+' · goal 40%</span><strong>'+partner+' <small>plays</small></strong><b>'+(total?partnerPct+'%':'—')+'</b></div></div>'+
+ '<div class="workload-track" role="img" aria-label="'+(total?boxPct+' percent box score, '+partnerPct+' percent partner':'No entries yet')+'"><div class="workload-fill" style="width:'+(total?box/total*100:0)+'%"></div><i class="workload-target"></i></div>'+
+ '<div class="workload-foot"><span>'+total+' total entries</span><span>Target marker: 60%</span></div>';
+}
 function refreshWorkload(){
  if(!shared)return;
- const boxCount=events.filter(e=>e.source!=='coach-support').length;
- const supportCount=supportRows(activeGameId).length;
- const coachCount=currentEvents().length;
- const extra=coachCount+supportCount;
- const total=boxCount+extra;
- const boxShare=total?Math.round(100*boxCount/total):0;
- const coachShare=total?100-boxShare:0;
- if($c('collabBoxWorkload'))$c('collabBoxWorkload').textContent='Workload: You '+boxCount+' plays ('+boxShare+'%) · Partner '+extra+' ('+coachShare+'%) · Target 60/40';
- if($c('collabSupportCount'))$c('collabSupportCount').textContent='You '+extra+' entries ('+coachShare+'%) · Box operator '+boxCount+' ('+boxShare+'%) · Goal 40/60';
+ const counts=workloadCounts(events,supportRows(activeGameId),currentEvents());
+ const total=counts.box+counts.partner,boxShare=total?Math.round(100*counts.box/total):0,coachShare=total?100-boxShare:0;
+ const owner=$c('collabBoxWorkload'),partner=$c('collabCoachWorkload');
+ if(owner)owner.innerHTML=workloadMarkup(counts.box,counts.partner,'box');
+ if(partner)partner.innerHTML=workloadMarkup(counts.box,counts.partner,'coach');
+ if($c('collabSupportCount'))$c('collabSupportCount').textContent='You '+counts.partner+' entries ('+coachShare+'%) · Box operator '+counts.box+' ('+boxShare+'%) · Goal 40/60';
 }
 function renderSupport(){
  if(shared?.role!=='coach')return;
@@ -386,7 +398,11 @@ $c('collabSupportUndo').addEventListener('click',()=>{
 const splitNotice=document.createElement('p');splitNotice.className='collab-box-split-notice';
 splitNotice.textContent='60/40 split · You track shot attempts, turnovers and scoring; your partner tracks rebounds, steals, blocks, fouls, kills and charges (ours and opponent). Yellow buttons are for opponent plays.';
 document.querySelector('#tapBoard .opponent-stat-group')?.after(splitNotice);
-const workloadBadge=document.createElement('div');workloadBadge.id='collabBoxWorkload';workloadBadge.className='collab-box-workload';splitNotice.after(workloadBadge);
+const workloadBadge=document.createElement('div');workloadBadge.id='collabBoxWorkload';workloadBadge.className='collab-box-workload';
+const quickToolsAnchor=$c('oppReboundsLogged');
+if(quickToolsAnchor)quickToolsAnchor.after(workloadBadge);else splitNotice.after(workloadBadge);
+const partnerWorkload=document.createElement('div');partnerWorkload.id='collabCoachWorkload';partnerWorkload.className='collab-coach-workload';
+$c('collabTotals').before(partnerWorkload);
 // The box-score operator can delete any partner-entered play, including stats
 // and custom coach tags. Partner writes are deleted from the server's own event
 // stream; never splice them out of the box snapshot (they would come back).

@@ -427,3 +427,16 @@ body.collab-box-split .coach-report-share-button{display:inline-flex!important;a
 .live-extra-table td:first-child,.live-extra-table th:first-child{text-align:left;}
 @media(max-width:1100px){#collabCoachView .coach-support-quick .coach-opponent-below-rebounds .coach-opponent-buttons{grid-template-columns:1fr;}}
 @media(max-width:650px){#collabSupportGroups{grid-template-columns:1fr;}#collabCoachView .coach-support-quick .coach-opponent-below-rebounds .coach-opponent-buttons{grid-template-columns:repeat(3,minmax(0,1fr));}}
+
+/* Operator workload: visible in Quick Tools and Coach Live, independent of game stats. */
+body.collab-box-split .collab-box-workload,.collab-coach-workload{display:block;padding:12px;margin:12px 0;background:#f6f9fc;border:1px solid #dbe5ed;border-radius:12px;color:#173651;font-size:12px}
+.workload-head,.workload-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.workload-head strong{font-size:13px}.workload-head>span,.workload-foot{font-size:10px;font-weight:750;color:#617b91}
+.workload-numbers{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.workload-numbers>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.workload-numbers>div:last-child{text-align:right}.workload-numbers span{font-size:10px;color:#617b91}
+.workload-numbers strong{font-size:22px;line-height:1.15;font-weight:900}.workload-numbers strong small{font-size:11px;font-weight:650}
+.workload-numbers b{font-size:13px}.workload-track{height:10px;position:relative;border-radius:8px;background:#e3c16d}
+.workload-fill{height:100%;background:#183d5c;border-radius:8px 0 0 8px;max-width:100%}
+.workload-target{position:absolute;left:60%;top:-3px;height:16px;border-left:2px solid #fff;box-shadow:1px 0 #52687b}
+.workload-foot{margin-top:8px}
