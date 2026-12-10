@@ -149,7 +149,7 @@ function liveExtraHtml(g,team){
  ['FT%',watchPercent(team.ftm,team.fta),recorded?watchPercent(ftm,fta):'—'],
  ['TS%',watchPercent(team.pts,2*(team.fga+.44*team.fta)),'—'],
  ['Offensive rebounds',team.oreb,reb.oreb],['Defensive rebounds',team.dreb,reb.dreb],['Total rebounds',team.reb,reb.oreb+reb.dreb],
- ['OREB%',rates.oreb,watchPercent(reb.oreb,reb.oreb+team.dreb)],['DREB%',rates.dreb,watchPercent(reb.dreb,reb.dreb+team.oreb)],
+ ['OREB%',rates.oreb,watchPercent(reb.oreb,reb.oreb+team.dreb)],['DREB%',rates.dreb,watchPercent(reb.dreb,reb.dreb+team.oreb)],['TRB%',rates.reb,rates.reb==='—'?'—':watchPercent(reb.oreb+reb.dreb,team.oreb+team.dreb+reb.oreb+reb.dreb)],
  ['Assists',team.ast,'—'],['AST%',rates.ast,'—'],['Steals',team.stl,'—'],['Blocks',team.blk,'—'],['Turnovers',team.to,historicalCount('Opponent Turnover')],['Personal fouls',team.pf,'—'],
  ...boxCoachLabels.map(type=>[statDisplayName(type),type==='On the Floor'&&!floorKnown?'—':tagCount(type),type==='Kill'?historicalCount('Opponent Kill'):type==='Charge Taken'?historicalCount('Opponent Charge Taken'):type==='On the Floor'?(oppFloorKnown?oppFloor:'—'):'—'])
  ];
@@ -208,6 +208,7 @@ function renderCoachWatch(){
   watchStat('FGM/A',team.fgm+'/'+team.fga),
   watchStat('OREB%',rates.oreb,'Our OREB / (our OREB + opp DREB)'),
   watchStat('DREB%',rates.dreb,'Our DREB / (our DREB + opp OREB)'),
+  watchStat('TRB%',rates.reb,'Our total rebounds / combined team and opponent rebounds'),
   watchStat('AST%',rates.ast,'Assists / made field goals')
  ].join('');
  $c('coachWatchGameRows').innerHTML=players.map(p=>watchRow(watchPlayerLine(p))).join('');
@@ -219,12 +220,13 @@ function renderCoachWatch(){
  const sRates=teamRateData(total,opponent);
  if(d.games.some(g=>opponentReboundCounts(g.events||[]).dreb===0))sRates.oreb='—';
  if(d.games.some(g=>opponentReboundCounts(g.events||[]).oreb===0))sRates.dreb='—';
+ if(d.games.some(g=>{const o=opponentReboundCounts(g.events||[]);return o.oreb+o.dreb===0;}))sRates.reb='—';
  $c('coachWatchGameCount').textContent=num+' games';
  $c('coachWatchSeasonMetrics').innerHTML=[
   watchStat('Games',num),watchStat('Total points',total.pts),
   watchStat('Points/game',num?(total.pts/num).toFixed(1):'—'),
   watchStat('Team assists',total.ast),
-  watchStat('OREB%',sRates.oreb),watchStat('DREB%',sRates.dreb),
+  watchStat('OREB%',sRates.oreb),watchStat('DREB%',sRates.dreb),watchStat('TRB%',sRates.reb),
   watchStat('AST%',sRates.ast)
  ].join('');
  function seasonLine(p){

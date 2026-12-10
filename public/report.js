@@ -42,6 +42,7 @@ const overviewConfig=[
  {id:'ftPct',label:'FT%',make:g=>({value:pct(g.totals?.ftPct),detail:good(g.totals?.ftm)+'/'+good(g.totals?.fta)+' free throws'})},
  {id:'orebPct',label:'OREB%',make:g=>({value:pct(g.totals?.orebPct),detail:'Our offensive rebound rate'})},
  {id:'drebPct',label:'DREB%',make:g=>({value:pct(g.totals?.drebPct),detail:'Our defensive rebound rate'})},
+ {id:'rebPct',label:'TRB%',make:g=>({value:pct(g.totals?.rebPct),detail:'Our share of both teams’ recorded rebounds'})},
  {id:'astPct',label:'AST%',make:g=>({value:pct(g.totals?.astPct),detail:'Assists / made field goals'})},
  {id:'oppKills',label:'Opponent kills',make:g=>opponentCountMetric(g.opponent?.kills,'Opponent coaching events')},
  {id:'oppCharges',label:'Opponent charges taken',make:g=>opponentCountMetric(g.opponent?.chargesTaken,'Opponent coaching events')},
@@ -178,9 +179,9 @@ function render(){
  $('boxScoreNote').textContent=mismatch?'Player points reflect recorded box-score corrections. The scoreboard uses the recorded or final adjusted game score.':'';
  $('teamRates').innerHTML=[
   ['FG%',pct(t.fgPct)],['3PT%',pct(t.threePct)],['FT%',pct(t.ftPct)],
-  ['OREB%',pct(t.orebPct)],['DREB%',pct(t.drebPct)],['AST%',pct(t.astPct)]
+  ['OREB%',pct(t.orebPct)],['DREB%',pct(t.drebPct)],['TRB%',pct(t.rebPct)],['AST%',pct(t.astPct)]
  ].map(([label,value])=>'<div class="rate"><strong>'+esc(value)+'</strong><span>'+esc(label)+'</span></div>').join('');
- $('rateNote').textContent='OREB% and DREB% show — when the corresponding opponent rebounds have not been recorded. AST% = assists divided by made field goals.';
+ $('rateNote').textContent='OREB% and DREB% show — when the corresponding opponent rebounds have not been recorded. TRB% = our rebounds divided by both teams’ recorded rebounds; unavailable when no opponent rebounds are logged. AST% = assists divided by made field goals.';
  $('coachTagCount').textContent=(coach.count||0)+' coaching tags';
  const counts=coach.totals||{},otherTags=tags.filter(type=>!primary.includes(type));
  const grouped=primary.map(type=>[tagTitles[type],type==='On the Floor'&&!coach.floorTracked?'—':good(counts[type])]);

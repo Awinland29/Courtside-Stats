@@ -496,7 +496,7 @@ body{overflow-x:clip}
       <div class="score-side"><span class="score-team" id="sbOppName">Opponent</span><strong id="scoreOpp">0</strong></div>
     </div>
     <div class="score-footer">
-      <div class="score-mini"><span>FG <strong id="ourFG">0/0</strong></span><span>3PT <strong id="our3">0/0</strong></span><span>FT <strong id="ourFT">0/0</strong></span><span>Events <strong id="eventTotal">0</strong></span></div><div class="team-rate-live" aria-label="Live team rebound and assist percentages"><span><small>OREB%</small><strong id="liveOrebRate">—</strong></span><span><small>DREB%</small><strong id="liveDrebRate">—</strong></span><span><small>AST%</small><strong id="liveAssistRate">—</strong></span></div>
+      <div class="score-mini"><span>FG <strong id="ourFG">0/0</strong></span><span>3PT <strong id="our3">0/0</strong></span><span>FT <strong id="ourFT">0/0</strong></span><span>Events <strong id="eventTotal">0</strong></span></div><div class="team-rate-live" aria-label="Live team rebound and assist percentages"><span><small>OREB%</small><strong id="liveOrebRate">—</strong></span><span><small>DREB%</small><strong id="liveDrebRate">—</strong></span><span><small>TRB%</small><strong id="liveRebRate">—</strong></span><span><small>AST%</small><strong id="liveAssistRate">—</strong></span></div>
       <details class="game-settings"><summary>Game settings</summary><div class="settings-content"><div class="grid"><div><label for="ourName">Our team</label><input id="ourName" value="Heritage Hall"></div><div><label for="oppName">Opponent</label><input id="oppName" placeholder="Opponent name"></div><div><label for="date">Game date</label><input id="date" type="date"></div><div><label for="finalOurScore">Correct our final score (optional)</label><input id="finalOurScore" type="number" min="0" placeholder="From play log"></div><div><label for="finalOppScore">Correct opponent final score (optional)</label><input id="finalOppScore" type="number" min="0" placeholder="From play log"></div></div><p class="muted">The scoreboard can be corrected separately. Team box-score totals are the sum of player stats.</p></div></details>
     </div>
   </div>
@@ -635,7 +635,7 @@ body{overflow-x:clip}
 <div class="card box-card"><div class="section-kicker">INDIVIDUAL GAME</div><h2 id="boxGameTitle">Player box score</h2><p class="muted">Your team stats sum automatically from all player box scores, including postgame corrections. No minutes or on/off needed.</p><div class="tablewrap"><table><thead><tr><th>Player</th><th>PTS</th><th>OREB</th><th>DREB</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th><th>FGM/A</th><th>3PM/A</th><th>FTM/A</th><th>eFG%</th><th>TS%</th><th>GmScr</th><th>Correct</th></tr></thead><tbody id="boxRows"></tbody><tfoot id="boxTeamTotalRow"></tfoot></table></div>
 <div class="actions"><button id="boxCsv">Export Box Score CSV</button><button class="secondary" id="boxGameSave">✓ Save this game</button></div>
 <p class="muted">Use <b>Edit</b> next to any player to add or correct stats after the game. Manual values override that player's play-log totals for the selected fields. Team and season totals update automatically.</p><p class="muted">Team totals may differ from the scoreboard if a scoring play is missing or a player was corrected afterward.</p><div id="boxAdvancedQuality" class="advanced-quality" hidden></div></div>
-<div class="card"><h2>Team summary · sum of players</h2><div id="teamSummary" class="metrics"></div><h3>Rebound and assisted-shot rates</h3><div id="gameRateMetrics" class="metrics"></div><p id="gameRateNote" class="muted"></p><p class="muted">OREB% = our offensive rebounds ÷ (our OREB + opponent defensive rebounds). DREB% = our defensive rebounds ÷ (our DREB + opponent offensive rebounds). AST% = assists ÷ made field goals.</p></div>
+<div class="card"><h2>Team summary · sum of players</h2><div id="teamSummary" class="metrics"></div><h3>Rebound and assisted-shot rates</h3><div id="gameRateMetrics" class="metrics"></div><p id="gameRateNote" class="muted"></p><p class="muted">OREB% = our offensive rebounds ÷ (our OREB + opponent defensive rebounds). DREB% = our defensive rebounds ÷ (our DREB + opponent offensive rebounds). TRB% = our total rebounds ÷ both teams’ total rebounds. AST% = assists ÷ made field goals.</p></div>
 </section>
 
 <section id="lineups" class="view">
@@ -1445,6 +1445,7 @@ function teamRateData(team,opponentCounts){
  return {
   oreb:opponentCounts.dreb>0?percent(team.oreb,team.oreb+opponentCounts.dreb):"—",
   dreb:opponentCounts.oreb>0?percent(team.dreb,team.dreb+opponentCounts.oreb):"—",
+  reb:opponentCounts.oreb+opponentCounts.dreb>0?percent(team.oreb+team.dreb,team.oreb+team.dreb+opponentCounts.oreb+opponentCounts.dreb):"—",
   ast:percent(team.ast,team.fgm)
  };
 }
@@ -1454,12 +1455,14 @@ function renderReboundAssistRates(){
  const live=teamRateData(currentTeam,currentOpp);
  $("liveOrebRate").textContent=live.oreb;
  $("liveDrebRate").textContent=live.dreb;
+ $("liveRebRate").textContent=live.reb;
  $("liveAssistRate").textContent=live.ast;
  $("oppReboundsLogged").textContent="Opponent OREB: "+currentOpp.oreb+" · DREB: "+currentOpp.dreb;
  const metric=(label,value,desc)=>'<div class="metric" title="'+esc(desc)+'"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';
  $("gameRateMetrics").innerHTML=[
   metric("Offensive rebound %",live.oreb,currentTeam.oreb+" our OREB / ("+currentTeam.oreb+" our OREB + "+currentOpp.dreb+" opp DREB)"),
   metric("Defensive rebound %",live.dreb,currentTeam.dreb+" our DREB / ("+currentTeam.dreb+" our DREB + "+currentOpp.oreb+" opp OREB)"),
+  metric("Total rebound % (TRB%)",live.reb,(currentTeam.oreb+currentTeam.dreb)+" our REB / "+(currentTeam.oreb+currentTeam.dreb+currentOpp.oreb+currentOpp.dreb)+" combined REB"),
   metric("Assisted FG %",live.ast,currentTeam.ast+" AST / "+currentTeam.fgm+" made FGs")
  ].join("");
  const currentMissing=[];
@@ -1475,12 +1478,15 @@ function renderReboundAssistRates(){
  // for every counted game; otherwise an aggregate would silently overstate it.
  if(missingOrbs)seasonRates.oreb="—";
  if(missingDrbs)seasonRates.dreb="—";
+ const missingTrbs=d.games.filter(g=>{const o=opponentReboundCounts(g.events);return o.oreb+o.dreb===0;}).length;
+ if(missingTrbs)seasonRates.reb="—";
  $("seasonRateMetrics").innerHTML=[
   metric("Season OREB%",seasonRates.oreb,totalTeam.oreb+" our OREB / ("+totalTeam.oreb+" our OREB + "+totalOpp.dreb+" opp DREB)"),
   metric("Season DREB%",seasonRates.dreb,totalTeam.dreb+" our DREB / ("+totalTeam.dreb+" our DREB + "+totalOpp.oreb+" opp OREB)"),
+  metric("Season TRB%",seasonRates.reb,(totalTeam.oreb+totalTeam.dreb)+" our REB / "+(totalTeam.oreb+totalTeam.dreb+totalOpp.oreb+totalOpp.dreb)+" combined REB"),
   metric("Season AST%",seasonRates.ast,totalTeam.ast+" AST / "+totalTeam.fgm+" made FGs")
  ].join("");
- $("seasonRateNote").textContent=(missingOrbs?"OREB% unavailable: "+missingOrbs+" saved game(s) have no opponent defensive rebounds logged. ":"")+(missingDrbs?"DREB% unavailable: "+missingDrbs+" saved game(s) have no opponent offensive rebounds logged. ":"")+(totalTeam.ast>totalTeam.fgm?"Check assists: season assists exceed made field goals. ":"")+"A dash means data is missing; 0% means the chance was tracked but not secured.";
+ $("seasonRateNote").textContent=(missingTrbs?"TRB% unavailable: "+missingTrbs+" saved game(s) have no opponent rebounds logged. ":"")+(missingOrbs?"OREB% unavailable: "+missingOrbs+" saved game(s) have no opponent defensive rebounds logged. ":"")+(missingDrbs?"DREB% unavailable: "+missingDrbs+" saved game(s) have no opponent offensive rebounds logged. ":"")+(totalTeam.ast>totalTeam.fgm?"Check assists: season assists exceed made field goals. ":"")+"A dash means data is missing; 0% means the chance was tracked but not secured.";
 }
 
 const originalRender=render;

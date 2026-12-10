@@ -258,6 +258,7 @@ function buildReport(room){
    ftPct:reportPercent(totals.ftm,totals.fta),
    orebPct:oppDreb>0?reportPercent(totals.oreb,totals.oreb+oppDreb):null,
    drebPct:oppOreb>0?reportPercent(totals.dreb,totals.dreb+oppOreb):null,
+   rebPct:opponent.reb>0?reportPercent(totals.reb,totals.reb+opponent.reb):null,
    astPct:reportPercent(totals.ast,totals.fgm)
   };
   const tags=[
