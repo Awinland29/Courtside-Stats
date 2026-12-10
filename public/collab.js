@@ -157,6 +157,21 @@ function liveExtraHtml(g,team){
 }
 const ownerExtra=document.createElement('div');ownerExtra.id='ownerLiveExtra';ownerExtra.className='card live-extra-stats';document.getElementById('box').append(ownerExtra);
 const watchExtra=document.createElement('div');watchExtra.id='coachWatchExtra';watchExtra.className='live-extra-stats';document.getElementById('coachWatchGameRows').closest('.tablewrap').after(watchExtra);
+const ownerTeamSeason=document.createElement('div');ownerTeamSeason.id='ownerTeamSeason';ownerTeamSeason.className='card season-team-dashboard';$c('seasonSummary').after(ownerTeamSeason);
+const partnerTeamSeason=document.createElement('div');partnerTeamSeason.id='partnerTeamSeason';partnerTeamSeason.className='season-team-dashboard';$c('coachWatchSeasonMetrics').after(partnerTeamSeason);
+let teamSeasonSignature='';
+function renderTeamSeasonDashboard(){
+ if(!window.CourtsideTeamSeason)return;
+ const games=visibleGames();
+ const tags=Object.fromEntries(games.map(g=>[g.id,coachTagRows(g.id)]));
+ // Do not recompute the dashboard merely because the sync poll repeats.
+ const signature=JSON.stringify([activeRosterName,games.map(g=>[g.id,g.date,g.opponent,g.status,g.score,g.finalScoreOverride,g.events,g.roster,g.boxOverrides]),tags]);
+ if(signature===teamSeasonSignature)return;
+ const result=window.CourtsideTeamSeason.build(games,g=>teamFromPlayers(Object.values(calculateStats(g.events||[],g.roster||roster,g.boxOverrides||{}).b)),g=>tags[g.id]||[]);
+ const html=window.CourtsideTeamSeason.render(result,activeRosterName);
+ ownerTeamSeason.innerHTML=html;partnerTeamSeason.innerHTML=html;teamSeasonSignature=signature;
+}
+
 function renderCoachWatch(){
  if(shared?.role!=='coach')return;
  const g=watchGame();
@@ -807,6 +822,7 @@ function renderCoachSeason(){
 }
 
 function refreshCoach(){renderCoachBoxReport();renderPartnerTagsForOwner();
+ renderTeamSeasonDashboard();
  const g={id:activeGameId,events,roster,boxOverrides,score:calcScore(),ourName:$c('ourName').value,opponent:$c('oppName').value,date:$c('date').value};
  ownerExtra.innerHTML=liveExtraHtml(g,teamFromPlayers(Object.values(calculateStats(events,roster,boxOverrides).b)));if(!shared)return;lockCoachDashboardEditing();renderCoachSeason();renderCoachWatch();renderSupport();refreshWorkload();
  const team=$c('ourName')?.value||activeRosterName,opp=$c('oppName')?.value||'Opponent';
@@ -908,6 +924,7 @@ window.CourtsideCollabReview={
  deleteCoach:(id,gameId)=>deletePartnerCoachTag(id,gameId)
 };
 // Distinguish a browser opened directly from the disk: no real-time sync is possible with file://.
+renderTeamSeasonDashboard();
 const url=new URL(location.href);const room=url.searchParams.get('room'),role=url.searchParams.get('role'),key=url.searchParams.get('key');
 if(room&&role&&key){history.replaceState({},'',location.pathname);activate({room,role,key});}
 else{try{const remembered=JSON.parse(localStorage.getItem(sessionKey)||'null');if(remembered?.room&&remembered?.key)activate(remembered);}catch{}}
