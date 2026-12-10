@@ -369,6 +369,11 @@ async function api(req,res,url){
  if(action==='box'&&req.method==='PUT'){
   if(role!=='box')return err(res,403,'Only the box-score operator can update game data');
   const b=await readJson(req);if(!b.box||typeof b.box!=='object')return err(res,400,'Invalid game data');
+  // Refuse a stale or partner-only snapshot that would erase an existing game’s box plays.
+  const ownerCount=arr=>(arr||[]).filter(e=>e&&e.source!=='coach-support').length;
+  const snapshots=box=>{const m=new Map((box?.season||[]).map(g=>[g.id,ownerCount(g.events)]));if(box?.activeGameId)m.set(box.activeGameId,ownerCount(box.events));return m;};
+  const before=snapshots(room.box),after=snapshots(b.box);
+  for(const [gid,n] of before)if(n>=10&&after.has(gid)&&after.get(gid)===0)return err(res,409,'Protected saved game: upload would erase all recorded box-score plays. Use game recovery instead.');
   normalizeVarsityGames(b.box);invalidateEditedFilmReviews(room,b.box);room.box=b.box;await bump(id);return json(res,200,{revision:room.revision});
  }
  if(action==='support'&&req.method==='POST'){

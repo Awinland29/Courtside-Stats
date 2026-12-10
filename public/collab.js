@@ -644,7 +644,7 @@ function boxSnapshot(){
 function queueFileKey(){return 'courtsideCoachPending:'+shared?.room;}
 function boxPendingKey(){return 'courtsideBoxPending:'+shared?.room;}
 function normalizedSnapshot(){const b=boxSnapshot();const stable=deep(b);for(const g of stable.season||[])delete g.updatedAt;return {b,signature:JSON.stringify(stable)};}
-function enqueueUpload(){if(!shared||shared.role!=='box'||applying)return;const {b,signature}=normalizedSnapshot();if(signature===lastSignature)return;lastSignature=signature;dirty=true;localStorage.setItem(boxPendingKey(),JSON.stringify(b));clearTimeout(uploadTimer);uploadTimer=setTimeout(sendBox,220);}
+function enqueueUpload(){if(!shared||shared.role!=='box'||applying||!hydrated)return;const {b,signature}=normalizedSnapshot();if(signature===lastSignature)return;lastSignature=signature;dirty=true;localStorage.setItem(boxPendingKey(),JSON.stringify(b));clearTimeout(uploadTimer);uploadTimer=setTimeout(sendBox,220);}
 async function request(endpoint,{method='GET',body=null}={}){
  if(!shared)throw new Error('No shared game selected');
  const r=await fetch('/api/rooms/'+shared.room+endpoint,{method,headers:{'Authorization':'Bearer '+shared.key,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'});
@@ -653,6 +653,7 @@ async function request(endpoint,{method='GET',body=null}={}){
 async function sendBox(){
  if(!shared||shared.role!=='box'||applying||busy||!dirty||!hydrated)return;
  busy=true;dirty=false;const snap=boxSnapshot();
+ window.CourtsideRecoveryArchive?.();
  try{await request('/box',{method:'PUT',body:{box:snap}});if(!dirty)localStorage.removeItem(boxPendingKey());status('● Live sync · Box score');}
  catch(e){dirty=true;status('● Offline · box score pending',true);}
  finally{busy=false;if(dirty){clearTimeout(uploadTimer);uploadTimer=setTimeout(sendBox,1600);}}
@@ -663,7 +664,7 @@ function applyRemote(data){
   applying=true;try{mergeSupport();baseRender();basePersist();}finally{applying=false;}
   return;
  }
- const d=data.box;applying=true;
+ const d=data.box;window.CourtsideRecoveryArchive?.();applying=true;
  try{
    events=deep(d.events||[]);lineups=deep(d.lineups||[]);boxOverrides=deep(d.boxOverrides||{});
    season=deep(d.season||[]);activeGameId=d.activeGameId||activeGameId;
@@ -682,7 +683,7 @@ async function fetchState(force=false){
  lastFetchAt=Date.now();
  try{
    const data=await request('/state');
-   if(force||data.revision!==version){version=data.revision;coachEvents=data.coach||{};supportEvents=data.support||{};if(shared.role==='box'&&!hydrated&&localStorage.getItem(boxPendingKey())){hydrated=true;dirty=true;mergeSupport();baseRender();sendBox();}else applyRemote(data);refreshCoach();}
+   if(force||data.revision!==version){version=data.revision;coachEvents=data.coach||{};supportEvents=data.support||{};if(shared.role==='box'&&!hydrated&&localStorage.getItem(boxPendingKey())){window.CourtsideRecoveryArchive?.();localStorage.removeItem(boxPendingKey());dirty=false;applyRemote(data);}else applyRemote(data);refreshCoach();}
    status('● Live sync · '+(shared.role==='box'?'Box score':'Coach stats')+(queue.length&&shared.role==='coach'?' · '+queue.length+' pending':''));
    if(shared.role==='coach'&&queue.length)flushQueue();
  }catch(e){status('● Disconnected · Reconnecting',true);}

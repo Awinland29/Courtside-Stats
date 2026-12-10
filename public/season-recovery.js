@@ -121,6 +121,28 @@ function localCandidates(){
  }
  return items;
 }
+// The box and partner streams must remain separate when repairing an existing game.
+function ownerPlays(g){return (g?.events||[]).filter(e=>e&&e.id!=null&&!['coach-support','recovered-support','recovered-coach'].includes(e.source));}
+function richer(a,b){return ownerPlays(a).length>ownerPlays(b).length||(ownerPlays(a).length===ownerPlays(b).length&&a.events.length>b.events.length);}
+function repairTarget(g){
+ const current=season.find(x=>String(x.id)===String(g.id));
+ if(!current||current.date!==g.date||String(current.opponent||'').trim().toLowerCase()!==String(g.opponent||'').trim().toLowerCase())return null;
+ return ownerPlays(current).length===0&&ownerPlays(g).length>0?current:null;
+}
+function repairGame(g,target){
+ const current=target.id===activeGameId?events:target.events;
+ const existing=new Set(current.map(e=>String(e.id)));
+ const restored=ownerPlays(g).filter(e=>!existing.has(String(e.id)));
+ if(!restored.length)return 0;
+ const merged=[...copy(current),...copy(restored)].sort((a,b)=>(Number(a.ts)||Number(a.id)||0)-(Number(b.ts)||Number(b.id)||0));
+ const overrides={...copy(g.boxOverrides||{}),...copy(target.boxOverrides||{})};
+ const scoreOverride=copy(target.finalScoreOverride||{our:null,opp:null});
+ const raw={our:merged.filter(e=>e.team==='Our Team').reduce((n,e)=>n+pts(e),0),opp:merged.filter(e=>e.team==='Opponent').reduce((n,e)=>n+pts(e),0)};
+ const repaired={...target,events:merged,boxOverrides:overrides,score:{our:scoreOverride.our??raw.our,opp:scoreOverride.opp??raw.opp},updatedAt:Date.now()};
+ season=season.map(x=>x.id===target.id?repaired:x);
+ if(target.id===activeGameId){events=copy(merged);boxOverrides=copy(overrides);}
+ return restored.length;
+}
 function deduped(list){
  const found=new Map(),sigSet=new Set();
  for(const entry of list){
@@ -129,7 +151,7 @@ function deduped(list){
   const key=g.id?String(g.id):signature(g);
   const sig=signature(g);
   if(!found.has(key)&&!sigSet.has(sig)){found.set(key,g);sigSet.add(sig);}
-  else if(found.has(key)&&g.events.length>found.get(key).events.length)found.set(key,g);
+  else if(found.has(key)&&richer(g,found.get(key)))found.set(key,g);
  }
  return [...found.values()].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
 }
@@ -153,15 +175,17 @@ function renderFound(){
  const rows=list.map((g,i)=>{
   const already=currentIds.has(String(g.id))||currentSigns.has(signature(g));
   const probable=looksHH(g);
-  const select=!already&&probable;
+  const repair=repairTarget(g);
+  const select=(!already||!!repair)&&probable;
   return '<label class="season-recovery-result">'+
-   '<input type="checkbox" data-recover="'+i+'"'+(select?' checked':'')+(already?' disabled':'')+'>'+
+   '<input type="checkbox" data-recover="'+i+'"'+(select?' checked':'')+(already&&!repair?' disabled':'')+'>'+
    '<span><strong>'+esc(g.date||'Unknown date')+' · '+esc(g.opponent||g.label||'Game')+'</strong>'+
-   '<small>'+g.events.length+' plays · '+esc(g.rosterName||'Unknown roster')+' · '+esc(g._recoverSource||'Saved game')+(already?' · Already in this session':'')+
+   '<small>'+g.events.length+' plays · '+esc(g.rosterName||'Unknown roster')+' · '+esc(g._recoverSource||'Saved game')+(repair?' · Recover '+ownerPlays(g).length+' missing box-score plays · Existing partner plays kept':already?' · Already in this session':'')+
    (!probable?' · Check only if this was a varsity game':'')+'</small></span></label>';
  }).join('');
  el('recoverCandidates').innerHTML=rows;
- el('recoverImport').hidden=!list.some(g=>!currentIds.has(String(g.id))&&!currentSigns.has(signature(g)));
+ el('recoverImport').hidden=!list.some(g=>repairTarget(g)||!currentIds.has(String(g.id))&&!currentSigns.has(signature(g)));
+ el('recoverImport').textContent=list.some(g=>repairTarget(g))?'Restore selected missing plays / games':'Add selected games to Varsity';
  el('recoverImport').disabled=!canImport();
  if(!canImport())report('Open your Box Score operator link to import or reclassify games. Coach links can view but cannot change the saved season.',true);
  if(!list.length&&!lastMessage)report('No saved plays found on this device yet. If game one was tracked in another live session, use the older private link above.');
@@ -171,7 +195,7 @@ function findLocal(){
  archiveGames(candidates);
  scanVersion++;lastMessage='';
  renderFound();
- if(candidates.length)report('Found '+candidates.length+' stored game'+(candidates.length===1?'':'s')+'. Select the varsity game and choose Add selected games to Varsity.');
+ if(candidates.length)report('Found '+candidates.length+' stored game'+(candidates.length===1?'':'s')+'. Select the game with missing plays and use the restore button.');
 }
 el('recoverScan').onclick=findLocal;
 el('recoverFetch').onclick=async()=>{
@@ -221,11 +245,15 @@ el('recoverImport').onclick=()=>{
  const selected=[...el('recoverCandidates').querySelectorAll('input[data-recover]:checked')]
    .map(input=>list[Number(input.dataset.recover)]).filter(Boolean);
  if(!selected.length){report('Select at least one game first.',true);return;}
- if(!confirm('Add '+selected.length+' selected game(s) to Heritage Hall Varsity season? Existing games and box-score entries will not be deleted.'))return;
+ const repairs=selected.filter(g=>repairTarget(g));
+ const description=repairs.map(g=>g.opponent+': '+ownerPlays(g).length+' original box-score plays; archived score '+(g.score?.our??'?')+'–'+(g.score?.opp??'?')).join('\n');
+ if(!confirm('Restore selected games or missing plays? Existing plays will not be deleted or duplicated.'+(description?'\n\n'+description:'')))return;
  const existingIds=new Set(season.map(g=>String(g.id))),existingSignatures=new Set(season.map(signature));
- let added=0;
+ let added=0,repaired=0;
+ archiveGames(localCandidates());
  for(const source of selected){
   const g=copy(source);
+  const target=repairTarget(g);if(target){repaired+=repairGame(g,target);continue;}
   if(existingIds.has(String(g.id))||existingSignatures.has(signature(g)))continue;
   delete g._recoverSource;
   g.originalRosterName=g.rosterName||'';
@@ -235,12 +263,13 @@ el('recoverImport').onclick=()=>{
   if(!g.boxOverrides)g.boxOverrides={};
   season.push(g);existingIds.add(String(g.id));existingSignatures.add(signature(g));added++;
  }
- if(!added){report('These games are already in the current season. Nothing was duplicated.');renderFound();return;}
+ if(!added&&!repaired){report('These games are already in the current season. Nothing was duplicated.');renderFound();return;}
  persist();render();
- report('Restored '+added+' game'+(added===1?'':'s')+' to Heritage Hall Varsity, without replacing your current game.');
+ report('Restored '+added+' missing game(s) and '+repaired+' original box-score plays. Existing partner entries were preserved.');
  candidates=deduped([...candidates,...localCandidates()]);
  renderFound();
 };
+window.CourtsideRecoveryArchive=()=>archiveGames(localCandidates());
 // Save any previous browser-local game before a different live session hydrates
 // and replaces the local view. This archive is only stored in this browser.
 archiveGames(deduped(localCandidates()));
