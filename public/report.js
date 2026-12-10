@@ -4,9 +4,9 @@ const params=new URLSearchParams(location.search);
 const room=params.get('room')||'';
 const key=params.get('key')||'';
 let data=null,selectedGameId='';
-const tags=['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other'];
-const primary=['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken'];
-const tagTitles={'Missed Open Pass':'Missed passes','Kill':'Kills','Gap':'Gaps','Tag':'Tags','Deflection':'Deflections','Charge Taken':'Charges'};
+const tags=['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','On the Floor','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other'];
+const primary=['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','On the Floor'];
+const tagTitles={'Missed Open Pass':'Missed passes','Kill':'Kills','Gap':'Gaps','Tag':'Tags','Deflection':'Deflections','Charge Taken':'Charges','On the Floor':'On the floor'};
 const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const pct=v=>v==null?'—':Number(v).toFixed(1)+'%';
 const cell=(v)=>'<td>'+esc(v)+'</td>';
@@ -16,7 +16,7 @@ const recordedCount=v=>v==null?'—':good(v);
 const opponentCountMetric=(v,detail)=>({value:recordedCount(v),detail:v==null?'Not tracked for this game':detail,incomplete:v==null});
 // Every report opens with the coach-requested eight metrics. Viewers may
 // personalize which tiles appear, but cannot change the underlying stats.
-const defaultOverview=['oppReb','turnovers','shotPct','efgPct','kills','charges','oppShotPct','oppEfgPct'];
+const defaultOverview=['oppReb','turnovers','shotPct','efgPct','kills','charges','oppShotPct','oppEfgPct','ourFloor','oppFloor'];
 const overviewConfig=[
  {id:'oppReb',label:'Opponent rebounds',make:g=>{
   const o=g.opponent||{};return {value:o.reb??'—',detail:'Offensive '+good(o.oreb)+' · Defensive '+good(o.dreb)};}},
@@ -46,12 +46,16 @@ const overviewConfig=[
  {id:'oppKills',label:'Opponent kills',make:g=>opponentCountMetric(g.opponent?.kills,'Opponent coaching events')},
  {id:'oppCharges',label:'Opponent charges taken',make:g=>opponentCountMetric(g.opponent?.chargesTaken,'Opponent coaching events')},
  {id:'oppTo',label:'Opponent turnovers',make:g=>opponentCountMetric(g.opponent?.to,'Logged opponent turnovers')},
+ {id:'ourFloor',label:'Our times on the floor',make:g=>opponentCountMetric(g.coach?.floorTracked?g.coach?.totals?.['On the Floor']:null,'Coaching tags logged')},
+ {id:'oppFloor',label:'Opponent times on the floor',make:g=>opponentCountMetric(g.opponent?.onFloor,'Opponent hustle events')},
  {id:'oppFga',label:'Opponent FG attempts',make:g=>({value:good(g.opponent?.fga),detail:good(g.opponent?.fgm)+' made · attempts recorded'})}
 ];
-const preferenceKey='courtsideCoachOverviewMetricsV1';
+const preferenceKey='courtsideCoachOverviewMetricsV2';
 function loadOverviewPreference(){
  try{
-  const stored=JSON.parse(localStorage.getItem(preferenceKey)||'null');
+  const saved=localStorage.getItem(preferenceKey);
+  const previous=saved?null:JSON.parse(localStorage.getItem('courtsideCoachOverviewMetricsV1')||'null');
+  const stored=saved?JSON.parse(saved):Array.isArray(previous)?[...previous,'ourFloor','oppFloor']:null;
   if(Array.isArray(stored)&&stored.length){
    const allowed=new Set(overviewConfig.map(x=>x.id));
    const result=[...new Set(stored)].filter(x=>allowed.has(x));
@@ -179,13 +183,13 @@ function render(){
  $('rateNote').textContent='OREB% and DREB% show — when the corresponding opponent rebounds have not been recorded. AST% = assists divided by made field goals.';
  $('coachTagCount').textContent=(coach.count||0)+' coaching tags';
  const counts=coach.totals||{},otherTags=tags.filter(type=>!primary.includes(type));
- const grouped=primary.map(type=>[tagTitles[type],good(counts[type])]);
+ const grouped=primary.map(type=>[tagTitles[type],type==='On the Floor'&&!coach.floorTracked?'—':good(counts[type])]);
  const otherSum=otherTags.reduce((n,type)=>n+good(counts[type]),0);
- $('tagSummary').innerHTML=[...grouped,['Other',otherSum],['Opponent kills',recordedCount(game.opponent?.kills)],['Opponent charges taken',recordedCount(game.opponent?.chargesTaken)]].map(([name,count])=>'<div class="tag-pill"><strong>'+esc(count)+'</strong><span>'+esc(name)+'</span></div>').join('');
+ $('tagSummary').innerHTML=[...grouped,['Other',otherSum],['Opponent kills',recordedCount(game.opponent?.kills)],['Opponent charges taken',recordedCount(game.opponent?.chargesTaken)],['Opponent on the floor',recordedCount(game.opponent?.onFloor)]].map(([name,count])=>'<div class="tag-pill"><strong>'+esc(count)+'</strong><span>'+esc(name)+'</span></div>').join('');
  const countFor=(row,type)=>good(row.counts?.[type]);
- const coachLine=(row)=>'<tr>'+cell(row.name)+primary.map(type=>cell(countFor(row,type))).join('')+
+ const coachLine=(row)=>'<tr>'+cell(row.name)+primary.map(type=>cell(type==='On the Floor'&&!coach.floorTracked?'—':countFor(row,type))).join('')+
    cell(otherTags.reduce((n,type)=>n+countFor(row,type),0))+cell(row.total)+'</tr>';
- $('coachRows').innerHTML=(coach.rows||[]).length?coach.rows.map(coachLine).join(''):'<tr><td colspan="9">No coaching tags entered for this game yet.</td></tr>';
+ $('coachRows').innerHTML=(coach.rows||[]).length?coach.rows.map(coachLine).join(''):'<tr><td colspan="10">No coaching tags entered for this game yet.</td></tr>';
  $('coachTotal').innerHTML=coachLine({name:'TEAM TOTALS',counts,total:coach.count||0});
  const detailed=otherTags.filter(type=>good(counts[type])>0).map(type=>type+': '+counts[type]);
  $('otherTagsNote').textContent=detailed.length?'Other coaching tags: '+detailed.join(' · '):'This report includes all coaching tags logged for the selected game.';

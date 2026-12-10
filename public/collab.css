@@ -414,3 +414,16 @@ body.collab-box-split .coach-report-share-button{display:inline-flex!important;a
 #collabCoachView .coach-support-quick .coach-opponent-below-rebounds .coach-opponent-buttons button.opp:focus-visible{
  background:#efbe49;color:#352407;border-color:#ce9b2b;
 }
+
+/* Three-column quick tracking; retain a usable touch layout on narrow screens. */
+#collabSupportGroups{grid-template-columns:repeat(3,minmax(0,1fr));}
+#collabCoachView .coach-support-quick .coach-opponent-below-rebounds .coach-opponent-buttons{grid-template-columns:repeat(3,minmax(0,1fr));}
+#collabCoachView .coach-support-quick .coach-opponent-buttons button{overflow-wrap:anywhere;min-width:0;}
+#collabTotals .coach-count-opp{background:#fff5d9;border-color:#e7cb82;}
+.live-extra-stats{margin-top:16px}
+.live-extra-stats h3{margin:18px 0 8px}
+.live-extra-stats .tablewrap{overflow-x:auto;}
+.live-extra-table{width:100%;}
+.live-extra-table td:first-child,.live-extra-table th:first-child{text-align:left;}
+@media(max-width:1100px){#collabCoachView .coach-support-quick .coach-opponent-below-rebounds .coach-opponent-buttons{grid-template-columns:1fr;}}
+@media(max-width:650px){#collabSupportGroups{grid-template-columns:1fr;}#collabCoachView .coach-support-quick .coach-opponent-below-rebounds .coach-opponent-buttons{grid-template-columns:repeat(3,minmax(0,1fr));}}

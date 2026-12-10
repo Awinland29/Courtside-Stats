@@ -89,7 +89,7 @@ function invalidateEditedFilmReviews(room,newBox){
 }
 
 function sanitizeEvent(e){if(!e || typeof e!=='object')return null;const trim=(v,max=180)=>String(v??'').slice(0,max);return {id:trim(e.id,120),gameId:trim(e.gameId,120),ts:Number(e.ts)||Date.now(),date:trim(e.date,30),period:trim(e.period,20),clock:trim(e.clock,20),player:trim(e.player,120),type:trim(e.type,50),related:trim(e.related,120),detail:trim(e.detail,250),notes:trim(e.notes,300)};}
-const ALLOWED=new Set(['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other']);
+const ALLOWED=new Set(['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','On the Floor','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other']);
 // Dedicated, limited box-score support permissions for the coach role.
 // Never allow the coach key to write full box-score snapshots.
 const SUPPORT_TYPES={
@@ -116,7 +116,8 @@ const SUPPORT_TYPES={
  'Opponent FT Missed':{team:'Opponent',points:0,needsPlayer:false},
  'Opponent Turnover':{team:'Opponent',points:0,needsPlayer:false},
  'Opponent Kill':{team:'Opponent',points:0,needsPlayer:false},
- 'Opponent Charge Taken':{team:'Opponent',points:0,needsPlayer:false}
+ 'Opponent Charge Taken':{team:'Opponent',points:0,needsPlayer:false},
+ 'Opponent On the Floor':{team:'Opponent',points:0,needsPlayer:false}
 };
 function supportEvent(raw,room){
  if(!raw||typeof raw!=='object')return null;
@@ -142,7 +143,7 @@ function supportEvent(raw,room){
 // A coach-facing report contains only aggregate basketball statistics, not event
 // timelines, session keys, or any edit permissions. Every report link has a
 // distinct, high-entropy key, separate from both operators' credentials.
-const REPORT_TAGS=['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other'];
+const REPORT_TAGS=['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','On the Floor','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other'];
 const STAT_FIELDS=['pts','oreb','dreb','ast','stl','blk','to','pf','fgm','fga','tpm','tpa','ftm','fta'];
 function sameReportSchool(name){return name==='Heritage Hall'||name==='Heritage Hall Varsity'?'Heritage Hall':String(name||'');}
 function reportPercent(a,b){return b>0?Number((100*a/b).toFixed(1)):null;}
@@ -181,7 +182,7 @@ function buildReport(room){
    if(!Array.isArray(r)||!r[0])continue;
    players.set(r[0],{name:String(r[0]),jersey:String(r[1]??''),...Object.fromEntries(STAT_FIELDS.map(k=>[k,0]))});
   }
-  let ourScore=0,oppScore=0,oppOreb=0,oppDreb=0,oppFgm=0,oppFga=0,oppTpm=0,oppTpa=0,oppFtm=0,oppFta=0,oppMissedFg=0,oppTo=0,oppKills=0,oppCharges=0;
+  let ourScore=0,oppScore=0,oppOreb=0,oppDreb=0,oppFgm=0,oppFga=0,oppTpm=0,oppTpa=0,oppFtm=0,oppFta=0,oppMissedFg=0,oppTo=0,oppKills=0,oppCharges=0,oppFloor=0;
   for(const ev of events){
    const pts=Number(ev.points)||0;
    if(ev.team==='Our Team')ourScore+=pts;
@@ -200,6 +201,7 @@ function buildReport(room){
     if(type==='Opponent Turnover')oppTo++;
     if(type==='Opponent Kill')oppKills++;
     if(type==='Opponent Charge Taken')oppCharges++;
+    if(type==='Opponent On the Floor')oppFloor++;
    }
    const p=players.get(ev.player);
    if(!p||ev.team!=='Our Team')continue;
@@ -238,6 +240,7 @@ function buildReport(room){
   const historicalOpponentStatsUnknown=(g.date==='2026-12-04'&&/\bwewoka\b/i.test([g.opponent,g.label,g.note].join(' ')))||(g.date==='2026-12-05'&&/\bcarl\s+albert\b/i.test([g.opponent,g.label,g.note].join(' ')));
   const opponent={
    oreb:oppOreb,dreb:oppDreb,reb:oppOreb+oppDreb,to:historicalOpponentStatsUnknown?null:oppTo,kills:historicalOpponentStatsUnknown?null:oppKills,chargesTaken:historicalOpponentStatsUnknown?null:oppCharges,
+   onFloor:(String(g.date||'')>='2026-12-10'||oppFloor>0)?oppFloor:null,
    fgm:oppFgm,fga:oppFga,tpm:oppTpm,tpa:oppTpa,ftm:oppFtm,fta:oppFta,
    // Previously, the box UI only logged opponent makes. A perfect 100%
    // with zero missed shots recorded could misleadingly represent partial data.
@@ -276,7 +279,7 @@ function buildReport(room){
    id:g.id,date:String(g.date||''),opponentName:String(g.opponent||'Opponent'),
    ourName:String(g.ourName||g.rosterName||selectedSchool),label:String(g.label||''),
    status:String(g.status||'In progress'),note:String(g.note||''),
-   score,players:playerList,totals:{...totals,...stats},opponent,coach:{rows:tagRows,totals:tagTotals,count:tags.length},
+   score,players:playerList,totals:{...totals,...stats},opponent,coach:{rows:tagRows,totals:tagTotals,count:tags.length,floorTracked:String(g.date||'')>='2026-12-10'||tagTotals['On the Floor']>0},
    updatedAt:Number(g.updatedAt)||0
   });
  }
