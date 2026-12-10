@@ -645,7 +645,7 @@ body{overflow-x:clip}
 </section>
 
 <section id="coach" class="view">
-<div class="card"><h2>Coach's custom tracking</h2><p class="muted">Use these entries live. Add the coach's exact definitions for “kill” and “gap” in Notes or Tags until the definitions are confirmed.</p><div class="metrics"><div class="metric"><span>Missed open passes</span><strong id="missedPasses">0</strong></div><div class="metric"><span>Kills</span><strong id="kills">0</strong></div><div class="metric"><span>Gaps</span><strong id="gaps">0</strong></div><div class="metric"><span>Tags</span><strong id="tagsCount">0</strong></div><div class="metric"><span>Deflections</span><strong id="deflections">0</strong></div><div class="metric"><span>Charges taken</span><strong id="charges">0</strong></div></div><h3>Coach event log</h3><div class="tablewrap"><table><thead><tr><th>Period</th><th>Clock</th><th>Player</th><th>Event</th><th>Related</th><th>Tag / detail</th></tr></thead><tbody id="coachRows"></tbody></table></div><div class="actions"><button id="coachCsv">Export Coach Report CSV</button></div></div>
+<div class="card"><h2>Coach's custom tracking</h2><p class="muted">Use these entries live. Add the coach's exact definitions for “kill” and “gap” in Notes or Tags until the definitions are confirmed.</p><div class="metrics"><div class="metric"><span>Missed open passes</span><strong id="missedPasses">0</strong></div><div class="metric"><span>Kills</span><strong id="kills">0</strong></div><div class="metric"><span>Gaps</span><strong id="gaps">0</strong></div><div class="metric"><span>Tags</span><strong id="tagsCount">0</strong></div><div class="metric"><span>Deflections</span><strong id="deflections">0</strong></div><div class="metric"><span>Charges taken</span><strong id="charges">0</strong></div><div class="metric"><span>On the floor</span><strong id="floorCount">—</strong></div></div><h3>Coach event log</h3><div class="tablewrap"><table><thead><tr><th>Period</th><th>Clock</th><th>Team</th><th>Event</th><th>Related</th><th>Tag / detail</th></tr></thead><tbody id="coachRows"></tbody></table></div><div class="actions"><button id="coachCsv">Export Coach Report CSV</button></div></div>
 </section>
 
 <section id="season" class="view">
@@ -671,7 +671,8 @@ body{overflow-x:clip}
 <script>
 const initialRoster=
 [["Kingston Rivers",0,"SG","Senior",0,false,"",""],["Josiah Wilks",2,"—","Freshman",0,false,"",""],["Bennett Richardson",3,"SG","Junior",0,false,"6'3\"",165],["Gabe Calderon",4,"SG","Sophomore",0,false,"",""],["Vincent Oliver",4,"PG","Sophomore",0,false,"6'2\"",170],["Rohan Narotam",5,"—","Freshman",0,false,"",""],["Preston Banks",10,"SG","Senior",0,false,"6'0\"",""],["Colton Burch",10,"C","Sophomore",0,false,"",""],["Timothy Young",11,"PG","Sophomore",0,false,"",""],["Ayden Birch",12,"PG","Freshman",0,false,"",""],["Blaine Kirk",13,"SF","Senior",0,false,"",""],["Aiden Newin",15,"PG","Sophomore",0,false,"",""],["Ben Whitworth",15,"SG","Senior",0,false,"",""],["Harvey Gray-Adams",22,"PF","Sophomore",0,false,"",""],["Nate Seres",24,"PG","Senior",0,false,"",""],["Kobe White",24,"SF","Junior",0,false,"6'2\"",180],["Sohum Poludasu",30,"C","Junior",0,false,"",""],["Rastin Mazroei",31,"—","Junior",0,false,"",""],["Porter Gillispie",33,"PG","Senior",0,false,"6'1\"",175],["Luke Belisle",40,"PF","Senior",0,false,"6'5\"",227],["Zach Harvey",41,"C","Junior",0,false,"",""],["Austin King",44,"SF","Senior",0,false,"6'2\"",205],["Carson Phelps",50,"PF","Senior",0,false,"6'3\"",225],["Yahya Latif",55,"—","Junior",0,false,"",""],["Bennett Burns","—","—","Junior",0,false,"6'4\"",170],["Desmond Dixon","—","—","Freshman",0,false,"",""],["Charley Long","—","—","Freshman",0,false,"",""],["Knight Schroeder","—","—","Freshman",0,false,"",""],["Boone Travis","—","—","Unknown",0,false,"",""]];
-const eventTypes=["Opponent Offensive Rebound","Opponent Defensive Rebound","2PT Made","2PT Missed","3PT Made","3PT Missed","FT Made","FT Missed","Offensive Rebound","Defensive Rebound","Assist","Potential Assist","Steal","Block","Deflection","Charge Taken","Turnover","Foul","Opponent 2PT Made","Opponent 2PT Missed","Opponent 3PT Made","Opponent 3PT Missed","Opponent FT Made","Opponent FT Missed","Missed Open Pass","Kill","Gap","Tag","Screen Assist","Box Out","Contested Shot","Forced Pickup","Paint Touch","Drive","Post Touch","Transition Chance","Substitution","Timeout","Other"];
+const teamCoachTypes=new Set(['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','On the Floor','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other']);
+const eventTypes=["Opponent Offensive Rebound","Opponent Defensive Rebound","2PT Made","2PT Missed","3PT Made","3PT Missed","FT Made","FT Missed","Offensive Rebound","Defensive Rebound","Assist","Potential Assist","Steal","Block","Deflection","Charge Taken","Turnover","Foul","Opponent 2PT Made","Opponent 2PT Missed","Opponent 3PT Made","Opponent 3PT Missed","Opponent FT Made","Opponent FT Missed","Missed Open Pass","Kill","Gap","Tag","On the Floor","Screen Assist","Box Out","Contested Shot","Forced Pickup","Paint Touch","Drive","Post Touch","Transition Chance","Substitution","Timeout","Other"];
 const details=["—","Rim / Paint","Short Midrange","Long Midrange","Left Corner 3","Right Corner 3","Left Wing 3","Right Wing 3","Top of Key 3","Free Throw Line","Transition","Half Court","Pick-and-Roll","Post-up","Catch-and-Shoot","Pull-up","Pass / Read","Help Defense","Closeout","Ball Screen","Weak Side","Other"];
 let roster=JSON.parse(localStorage.getItem("hhTrackerRoster")||"null")||initialRoster;
 let rosterProfiles=JSON.parse(localStorage.getItem("hhTrackerRosterProfiles")||"null")||{"Heritage Hall":JSON.parse(JSON.stringify(roster))};
@@ -793,7 +794,7 @@ function setupForm(){
  $("oppQuick").innerHTML=[["Opponent 2PT Made","+2 pts"],["Opponent 3PT Made","+3 pts"],["Opponent FT Made","+1 pt"]].map(a=>makeAction(...a)).join("");
 }
 function logQuick(type,team="Our Team"){
- if(team==="Our Team"&&!$("player").value){$("status").textContent="Choose a player first.";return;}
+ if(team==="Our Team"&&!teamCoachTypes.has(type)&&!$("player").value){$("status").textContent="Choose a player first.";return;}
  $("team").value=team;
  $("type").value=type;
  $("related").value="";
@@ -804,7 +805,7 @@ function logQuick(type,team="Our Team"){
  $("notes").value="";
  // Opponent scoring has no matching player in our roster.
  if(team==="Opponent"){$("player").dataset.previousPlayer=$("player").value;}
- addEvent(team==="Opponent"?"Opponent":null);
+ addEvent(team==="Opponent"?"Opponent":teamCoachTypes.has(type)?"Team":null);
  if(team==="Opponent"){$("player").value=$("player").dataset.previousPlayer||roster[0]?.[0]||"";$("team").value="Our Team";}
 }
 function renderLive(c){
@@ -837,7 +838,7 @@ function renderPlayerTiles(){
  const matching=sorted.filter(r=>`${r[0]} ${r[1]}`.toLowerCase().includes(q));
  $("playerTiles").innerHTML=matching.map(r=>`<button type="button" class="player-tile ${r[0]===name?"active":""}" data-player="${esc(r[0])}" aria-pressed="${r[0]===name}"><span class="jersey">${esc(r[1])}</span><span class="pname">${esc(r[0])}${isSet&&on.includes(r[0])?'<span class="on-court">● On court</span>':""}</span></button>`).join("")||'<span class="muted">No matching players.</span>';
 }
-function addEvent(playerOverride=null){const type=$("type").value,team=$("team").value,player=playerOverride||$("player").value;let points=$("points").value;if(points===""){points=({"2PT Made":2,"3PT Made":3,"FT Made":1,"Opponent 2PT Made":2,"Opponent 3PT Made":3,"Opponent FT Made":1}[type]||0)}else points=+points;
+function addEvent(playerOverride=null){const type=$("type").value,team=$("team").value,player=team==="Our Team"&&teamCoachTypes.has(type)?"Team":playerOverride||$("player").value;let points=$("points").value;if(points===""){points=({"2PT Made":2,"3PT Made":3,"FT Made":1,"Opponent 2PT Made":2,"Opponent 3PT Made":3,"Opponent FT Made":1}[type]||0)}else points=+points;
 const e={id:Date.now()+Math.random(),date:$("date").value,period:$("period").value,clock:$("clock").value,team,player,type,related:$("related").value==="— none —"?"":$("related").value,detail:$("detail").value==="—"?"":$("detail").value,tag:$("tag").value,notes:$("notes").value,points};
 events.push(e);
 if(["2PT Made","3PT Made","FT Made","Opponent 2PT Made","Opponent 3PT Made","Opponent FT Made"].includes(type)&&e.related&&team==="Our Team"){events[events.length-1].assistPlayer=e.related;}
@@ -1056,7 +1057,7 @@ function tapRenderDialog(){
 function tapRecord(type,player,team="Our Team",assister=""){
  if(assister&&(team!=="Our Team"||!["2PT Made","3PT Made"].includes(type)||assister===player))return;
  const e={id:Date.now()+Math.random(),date:$("date").value,period:$("period").value,clock:$("clock").value,team,player,type,related:assister,assistPlayer:assister,detail:"",tag:"",notes:"",points:tapPoints[type]||0};
- events.push(e);tapLastPlayer=team==="Our Team"?player:tapLastPlayer;
+ events.push(e);tapLastPlayer=team==="Our Team"&&player!=="Team"?player:tapLastPlayer;
  tapAssistFor=(!assister&&team==="Our Team"&&["2PT Made","3PT Made"].includes(type))?e.id:null;
  tapClose();render();
  $("tapStatus").textContent=`✓ ${team==="Opponent"?"Opponent":player}: ${type}${assister?" · AST: "+assister:""}`;
@@ -1079,7 +1080,7 @@ function tapRefresh(){
 // Attach after all existing UI listeners; reused event data and calculation functions.
 $("tapBoard").addEventListener("click",e=>{
  const assisted=e.target.closest("[data-tap-assisted-shot]");if(assisted){tapShowDialog("assisted-scorer",assisted.dataset.tapAssistedShot);return}
- const a=e.target.closest("[data-tap-event]");if(a){tapShowDialog("player",a.dataset.tapEvent);return}
+ const a=e.target.closest("[data-tap-event]");if(a){if(teamCoachTypes.has(a.dataset.tapEvent))tapRecord(a.dataset.tapEvent,"Team");else tapShowDialog("player",a.dataset.tapEvent);return}
  const o=e.target.closest("[data-tap-opp]");if(o){tapRecord(o.dataset.tapOpp,"Opponent","Opponent");return}
 });
 $("tapDialogBackdrop").addEventListener("click",e=>{if(e.target===$("tapDialogBackdrop"))tapClose()});

@@ -264,12 +264,8 @@ function buildReport(room){
    ...(room.coach?.[g.id]||[]),
    ...(g.events||[]).filter(e=>e.team==='Our Team'&&REPORT_TAGS.includes(e.type))
   ].filter(e=>e&&REPORT_TAGS.includes(e.type));
-  const tagPlayerNames=new Set(tags.map(t=>t.player||'Team'));
-  const tagRows=[...tagPlayerNames].map(name=>{
-   const counts=Object.fromEntries(REPORT_TAGS.map(type=>[type,tags.filter(e=>(e.player||'Team')===name&&e.type===type).length]));
-   return {name,counts,total:Object.values(counts).reduce((a,b)=>a+b,0)};
-  }).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name));
   const tagTotals=Object.fromEntries(REPORT_TAGS.map(type=>[type,tags.filter(t=>t.type===type).length]));
+  const tagRows=[{name:'Team',counts:tagTotals,total:tags.length}];
   const override=g.finalScoreOverride||{};
   const score={
    our:override.our!=null&&override.our!==''?Number(override.our):ourScore,
@@ -398,6 +394,7 @@ async function api(req,res,url){
   if(role!=='coach')return err(res,403,'Only the coach operator can record coaching tags');
   const b=await readJson(req);const e=sanitizeEvent(b.event);
   if(!e||!e.id||!e.gameId||!ALLOWED.has(e.type))return err(res,400,'Invalid coach event');
+  e.player='Team';
   const known=(room.box.activeGameId===e.gameId)||(Array.isArray(room.box.season)&&room.box.season.some(g=>g.id===e.gameId));
   if(!known)return err(res,409,'The active game changed. Please refresh.');
   if(!room.coach[e.gameId])room.coach[e.gameId]=[];

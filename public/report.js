@@ -186,11 +186,6 @@ function render(){
  const grouped=primary.map(type=>[tagTitles[type],type==='On the Floor'&&!coach.floorTracked?'—':good(counts[type])]);
  const otherSum=otherTags.reduce((n,type)=>n+good(counts[type]),0);
  $('tagSummary').innerHTML=[...grouped,['Other',otherSum],['Opponent kills',recordedCount(game.opponent?.kills)],['Opponent charges taken',recordedCount(game.opponent?.chargesTaken)],['Opponent on the floor',recordedCount(game.opponent?.onFloor)]].map(([name,count])=>'<div class="tag-pill"><strong>'+esc(count)+'</strong><span>'+esc(name)+'</span></div>').join('');
- const countFor=(row,type)=>good(row.counts?.[type]);
- const coachLine=(row)=>'<tr>'+cell(row.name)+primary.map(type=>cell(type==='On the Floor'&&!coach.floorTracked?'—':countFor(row,type))).join('')+
-   cell(otherTags.reduce((n,type)=>n+countFor(row,type),0))+cell(row.total)+'</tr>';
- $('coachRows').innerHTML=(coach.rows||[]).length?coach.rows.map(coachLine).join(''):'<tr><td colspan="10">No coaching tags entered for this game yet.</td></tr>';
- $('coachTotal').innerHTML=coachLine({name:'TEAM TOTALS',counts,total:coach.count||0});
  const detailed=otherTags.filter(type=>good(counts[type])>0).map(type=>type+': '+counts[type]);
  $('otherTagsNote').textContent=detailed.length?'Other coaching tags: '+detailed.join(' · '):'This report includes all coaching tags logged for the selected game.';
  document.title=(game.ourName||'Heritage Hall')+' vs '+reportOpponentName(game)+' | Courtside Coach Report';
