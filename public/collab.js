@@ -306,12 +306,8 @@ function workloadCounts(boxEvents,support,coach){
 }
 function workloadMarkup(box,partner,role){
  const total=box+partner,boxPct=total?Math.round(100*box/total):0,partnerPct=total?100-boxPct:0;
- const boxLabel=role==='box'?'You':'Box-score operator',partnerLabel=role==='coach'?'You':'Partner';
- return '<div class="workload-head"><strong>Live workload split</strong><span>60 / 40 goal</span></div>'+
- '<div class="workload-numbers"><div><span>'+boxLabel+' · goal 60%</span><strong>'+box+' <small>plays</small></strong><b>'+(total?boxPct+'%':'—')+'</b></div>'+
- '<div><span>'+partnerLabel+' · goal 40%</span><strong>'+partner+' <small>plays</small></strong><b>'+(total?partnerPct+'%':'—')+'</b></div></div>'+
- '<div class="workload-track" role="img" aria-label="'+(total?boxPct+' percent box score, '+partnerPct+' percent partner':'No entries yet')+'"><div class="workload-fill" style="width:'+(total?box/total*100:0)+'%"></div><i class="workload-target"></i></div>'+
- '<div class="workload-foot"><span>'+total+' total entries</span><span>Target marker: 60%</span></div>';
+ const boxLabel=role==='box'?'You':'Box operator',partnerLabel=role==='coach'?'You':'Partner';
+ return '<strong>'+boxLabel+' '+(total?boxPct+'%':'—')+'</strong> ('+box+') · <strong>'+partnerLabel+' '+(total?partnerPct+'%':'—')+'</strong> ('+partner+') · Goal 60/40';
 }
 function refreshWorkload(){
  if(!shared)return;
