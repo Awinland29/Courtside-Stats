@@ -118,5 +118,5 @@ function render(result,teamName){
  groups.map(group=>'<div class="season-team-group"><h3>'+safe(group.title)+'</h3><div class="tablewrap"><table class="season-team-table"><thead><tr><th rowspan="2">Statistic</th><th colspan="3">'+safe(teamName)+'</th><th colspan="3">Opponents</th></tr><tr><th>Season</th><th>Per game</th><th>Games used</th><th>Season</th><th>Per game</th><th>Games used</th></tr></thead><tbody>'+group.rows.map(rowHtml).join('')+'</tbody></table></div></div>').join('')+
  '<p class="muted">Opponent attempts and historical coaching stats are only included where tracking evidence is available. Possession ratings are estimates, not exact play-by-play possessions; minutes and on/off are not required.</p>';
 }
-root.CourtsideTeamSeason={build,render};
+root.CourtsideTeamSeason={build,render,gameData};
 })(typeof window!=='undefined'?window:globalThis);

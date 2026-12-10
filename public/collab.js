@@ -159,6 +159,18 @@ const ownerExtra=document.createElement('div');ownerExtra.id='ownerLiveExtra';ow
 const watchExtra=document.createElement('div');watchExtra.id='coachWatchExtra';watchExtra.className='live-extra-stats';document.getElementById('coachWatchGameRows').closest('.tablewrap').after(watchExtra);
 const ownerTeamSeason=document.createElement('div');ownerTeamSeason.id='ownerTeamSeason';ownerTeamSeason.className='card season-team-dashboard';$c('seasonSummary').after(ownerTeamSeason);
 const partnerTeamSeason=document.createElement('div');partnerTeamSeason.id='partnerTeamSeason';partnerTeamSeason.className='season-team-dashboard';$c('coachWatchSeasonMetrics').after(partnerTeamSeason);
+function advancedPanel(anchor,id,after=true){
+ const panel=document.createElement('details');panel.className='advanced-analytics card';panel.id=id;
+ panel.innerHTML='<summary>Advanced analytics <span>Optional · calculated from existing stats</span></summary><div class="advanced-analytics-content"></div>';
+ if(after)anchor.after(panel);else anchor.append(panel);
+ return panel.querySelector('.advanced-analytics-content');
+}
+const advOwnerGame=advancedPanel(ownerExtra,'advOwnerGame'),advPartnerGame=advancedPanel(watchExtra,'advPartnerGame');
+const advOwnerSeason=advancedPanel(ownerTeamSeason,'advOwnerSeason'),advPartnerSeason=advancedPanel(partnerTeamSeason,'advPartnerSeason');
+function renderAdvancedAnalytics(node,games){
+ if(!window.CourtsideAdvanced)return;
+ window.CourtsideAdvanced.mount(node,games,g=>Object.values(calculateStats(g.events||[],g.roster||roster,g.boxOverrides||{}).b),gamePlayerActive,g=>coachTagRows(g.id));
+}
 let teamSeasonSignature='';
 function renderTeamSeasonDashboard(){
  if(!window.CourtsideTeamSeason)return;
@@ -170,6 +182,7 @@ function renderTeamSeasonDashboard(){
  const result=window.CourtsideTeamSeason.build(games,g=>teamFromPlayers(Object.values(calculateStats(g.events||[],g.roster||roster,g.boxOverrides||{}).b)),g=>tags[g.id]||[]);
  const html=window.CourtsideTeamSeason.render(result,activeRosterName);
  ownerTeamSeason.innerHTML=html;partnerTeamSeason.innerHTML=html;teamSeasonSignature=signature;
+ renderAdvancedAnalytics(advOwnerSeason,games);renderAdvancedAnalytics(advPartnerSeason,games);
 }
 
 function renderCoachWatch(){
@@ -200,6 +213,7 @@ function renderCoachWatch(){
  $c('coachWatchGameRows').innerHTML=players.map(p=>watchRow(watchPlayerLine(p))).join('');
  $c('coachWatchGameTotal').innerHTML=watchRow(watchPlayerLine({...team,name:'TEAM TOTALS'}),true);
  watchExtra.innerHTML=liveExtraHtml(g,team);
+ renderAdvancedAnalytics(advPartnerGame,[g]);
  const d=computeSeason(),total=teamFromPlayers(d.players),num=d.games.length;
  const opponent=d.games.reduce((a,g)=>{const c=opponentReboundCounts(g.events||[]);a.oreb+=c.oreb;a.dreb+=c.dreb;return a;},{oreb:0,dreb:0});
  const sRates=teamRateData(total,opponent);
@@ -820,7 +834,7 @@ function renderCoachSeason(){
 function refreshCoach(){renderCoachBoxReport();renderPartnerTagsForOwner();
  renderTeamSeasonDashboard();
  const g={id:activeGameId,events,roster,boxOverrides,score:calcScore(),ourName:$c('ourName').value,opponent:$c('oppName').value,date:$c('date').value};
- ownerExtra.innerHTML=liveExtraHtml(g,teamFromPlayers(Object.values(calculateStats(events,roster,boxOverrides).b)));if(!shared)return;lockCoachDashboardEditing();renderCoachSeason();renderCoachWatch();renderSupport();refreshWorkload();
+ ownerExtra.innerHTML=liveExtraHtml(g,teamFromPlayers(Object.values(calculateStats(events,roster,boxOverrides).b)));renderAdvancedAnalytics(advOwnerGame,[{...g,status:activeGameStatus,finalScoreOverride}]);if(!shared)return;lockCoachDashboardEditing();renderCoachSeason();renderCoachWatch();renderSupport();refreshWorkload();
  const team=$c('ourName')?.value||activeRosterName,opp=$c('oppName')?.value||'Opponent';
  $c('collabMatch').textContent=team+' vs '+opp;
  $c('collabPeriod').textContent=`Game totals · ${$c('date').value||''}`;
