@@ -131,3 +131,23 @@ button{cursor:pointer}
  .coach-overview-detail{font-size:9px}
  .coach-overview-note{font-size:9px;margin-top:6px}
 }
+
+/* Compact, coach-first comparisons. No changes to report permissions. */
+.matchup-highlights,.player-leaders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.matchup-highlights>div,.player-leaders>div{padding:10px 12px;background:#f5f8fb;border:1px solid #e0e8ef;border-radius:8px;min-width:0}
+.matchup-highlights span,.player-leaders span{display:block;font-size:10px;font-weight:750;color:#5e768c}
+.matchup-highlights strong,.player-leaders strong{display:block;font-size:21px;font-weight:850;margin-top:4px}
+.player-leaders{grid-template-columns:repeat(5,minmax(0,1fr))}
+.player-leaders small{display:block;font-size:11px;line-height:1.4;margin-top:3px;color:#37536a;overflow-wrap:anywhere}
+.comparison-table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;min-width:440px}
+.comparison-table thead th{background:#edf2f6;font-size:11px;text-align:right;color:#34546d;padding:10px 12px}
+.comparison-table thead th:first-child,.comparison-table tbody th{text-align:left}
+.comparison-table tbody th,.comparison-table td{padding:9px 12px;border-top:1px solid #edf1f5;text-align:right}
+.comparison-table tbody th{text-align:left;color:#29475f;font-weight:650}
+.comparison-table tbody tr:nth-child(even){background:#fafbfd}
+.comparison-table .our-col{font-weight:850;color:#143752}
+.edge{font-weight:800}.positive{color:#236647}.negative{color:#a04736}.neutral{color:#667e92}.unknown{color:#94a1ad}
+.season-record{font-size:13px;font-weight:750;color:#284b66;margin:0 0 10px}
+.legacy-tags{font-size:12px;color:#637d91}.legacy-tags summary{cursor:pointer;font-weight:750}
+@media(max-width:720px){.matchup-highlights,.player-leaders{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{.matchup-highlights,.player-leaders{gap:5px;margin-bottom:8px}.matchup-highlights>div,.player-leaders>div{padding:6px 8px}.matchup-highlights strong,.player-leaders strong{font-size:15px}.comparison-table{font-size:10px;min-width:0}.comparison-table thead th,.comparison-table tbody th,.comparison-table td{padding:5px 7px}.report-matchup,.season-context{break-inside:auto}.comparison-table thead{display:table-header-group}.comparison-table tr{break-inside:avoid}.legacy-tags{display:none}}

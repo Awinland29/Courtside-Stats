@@ -39,19 +39,32 @@
     </div>
     <p class="coach-overview-note" id="coachOverviewNote"></p>
   </section>
+  <section class="section-card report-matchup">
+    <div class="section-heading"><div><span class="eyebrow">01 / GAME COMPARISON</span><h2>Head-to-head</h2><p>See where we gained or lost the statistical edge.</p></div></div>
+    <div id="matchupHighlights" class="matchup-highlights"></div>
+    <div class="table-scroll"><table class="comparison-table"><thead><tr><th>Stat</th><th id="comparisonOur">Our team</th><th id="comparisonOpp">Opponent</th><th>Our advantage</th></tr></thead><tbody id="comparisonRows"></tbody></table></div>
+    <p class="footnote" id="comparisonNote"></p>
+  </section>
   <section class="section-card">
-    <div class="section-heading"><div><span class="eyebrow">01 / PERFORMANCE</span><h2>Player Box Score</h2><p>Individual stats and team totals for this game.</p></div><span class="section-note">Recorded game totals</span></div>
+    <div class="section-heading"><div><span class="eyebrow">02 / PERFORMANCE</span><h2>Player Box Score</h2><p>Individual stats and team totals for this game.</p></div><span class="section-note">Recorded game totals</span></div>
+    <div id="playerLeaders" class="player-leaders"></div>
     <div class="table-scroll"><table class="stats-table"><thead><tr><th class="name-col"># / Player</th><th>PTS</th><th>REB</th><th>OREB</th><th>DREB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th><th>FG</th><th>3PT</th><th>FT</th><th>FG%</th></tr></thead><tbody id="playerRows"></tbody><tfoot id="teamRow"></tfoot></table></div><p class="footnote" id="boxScoreNote" hidden></p>
   </section>
   <section class="section-card">
-    <div class="section-heading"><div><span class="eyebrow">02 / EFFICIENCY</span><h2>Team Rates</h2><p>Simple percentages from the recorded team totals.</p></div></div>
+    <div class="section-heading"><div><span class="eyebrow">03 / EFFICIENCY</span><h2>Team Rates</h2><p>Simple percentages from the recorded team totals.</p></div></div>
     <div class="rate-grid" id="teamRates"></div><p class="footnote" id="rateNote"></p>
   </section>
   <section class="section-card">
-    <div class="section-heading"><div><span class="eyebrow">03 / COACHING</span><h2>Team Coaching Report</h2><p>Kills, gaps, missed open passes, deflections, floor touches, and other coach-tracked events.</p></div><span class="section-note" id="coachTagCount">0 tags</span></div>
+    <div class="section-heading"><div><span class="eyebrow">04 / COACHING</span><h2>Team Coaching Report</h2><p>Team hustle and coaching priorities, with opponent comparisons above.</p></div><span class="section-note" id="coachTagCount">0 tags</span></div>
     <div class="tag-summary" id="tagSummary"></div>
 
-    <p class="footnote" id="otherTagsNote"></p>
+    <details class="legacy-tags"><summary>Other recorded coaching tags</summary><p class="footnote" id="otherTagsNote"></p></details>
+  </section>
+  <section class="section-card season-context">
+    <div class="section-heading"><div><span class="eyebrow">05 / SEASON CONTEXT</span><h2>Compared with previous games</h2><p>Selected game against earlier completed games with usable records.</p></div><span class="section-note" id="seasonSample"></span></div>
+    <div id="seasonRecord" class="season-record"></div>
+    <div class="table-scroll"><table class="comparison-table season-context-table"><thead><tr><th>Stat</th><th>This game</th><th>Previous season</th><th>Games used</th></tr></thead><tbody id="seasonContextRows"></tbody></table></div>
+    <p class="footnote">Previous games must be marked Final and have dates before the selected game. Season shooting percentages are weighted by attempts. Incomplete records are excluded from affected metrics.</p>
   </section>
   <footer class="report-footer"><span>COURTSIDE STATS · HERITAGE HALL</span><span>Read-only report. Refresh to see recent corrections.</span></footer>
  </div>
