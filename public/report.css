@@ -147,7 +147,6 @@ button{cursor:pointer}
 .comparison-table tbody tr:nth-child(even){background:#fafbfd}
 .comparison-table .our-col{font-weight:850;color:#143752}
 .edge{font-weight:800}.positive{color:#236647}.negative{color:#a04736}.neutral{color:#667e92}.unknown{color:#94a1ad}
-.season-record{font-size:13px;font-weight:750;color:#284b66;margin:0 0 10px}
 .legacy-tags{font-size:12px;color:#637d91}.legacy-tags summary{cursor:pointer;font-weight:750}
 @media(max-width:720px){.matchup-highlights,.player-leaders{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media print{.matchup-highlights,.player-leaders{gap:5px;margin-bottom:8px}.matchup-highlights>div,.player-leaders>div{padding:6px 8px}.matchup-highlights strong,.player-leaders strong{font-size:15px}.comparison-table{font-size:10px;min-width:0}.comparison-table thead th,.comparison-table tbody th,.comparison-table td{padding:5px 7px}.report-matchup,.season-context{break-inside:auto}.comparison-table thead{display:table-header-group}.comparison-table tr{break-inside:avoid}.legacy-tags{display:none}}
+@media print{.matchup-highlights,.player-leaders{gap:5px;margin-bottom:8px}.matchup-highlights>div,.player-leaders>div{padding:6px 8px}.matchup-highlights strong,.player-leaders strong{font-size:15px}.comparison-table{font-size:10px;min-width:0}.comparison-table thead th,.comparison-table tbody th,.comparison-table td{padding:5px 7px}.report-matchup{break-inside:auto}.comparison-table thead{display:table-header-group}.comparison-table tr{break-inside:avoid}.legacy-tags{display:none}}

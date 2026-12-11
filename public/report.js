@@ -165,7 +165,7 @@ function render(){
  $('gameDate').textContent=game.date?new Date(game.date+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}):'Game date not set';
  $('gameNote').textContent=game.note||game.label||'';
  renderOverview(game);
- renderMatchup(game);renderPlayerLeaders(game);renderSeasonContext(game,data.games||[]);
+ renderMatchup(game);renderPlayerLeaders(game);
  const stats=p=>[p.pts,p.reb,p.oreb,p.dreb,p.ast,p.stl,p.blk,p.to,p.pf,
    good(p.fgm)+'/'+good(p.fga),good(p.tpm)+'/'+good(p.tpa),
    good(p.ftm)+'/'+good(p.fta),pct(p.fgPct!=null?p.fgPct: (p.fga?100*p.fgm/p.fga:null))];
@@ -247,38 +247,6 @@ function leaders(g){
 function renderPlayerLeaders(g){
  $('playerLeaders').innerHTML=leaders(g).map(x=>'<div><span>'+esc(x.name)+' leader'+(x.players.length>1?'s':'')+'</span><strong>'+esc(x.value)+'</strong><small>'+esc(x.players.join(' / '))+'</small></div>').join('');
 }
-function seasonContext(g,games){
- const previous=games.filter(x=>x.id!==g.id&&x.status==='Final'&&x.date&&g.date&&x.date<g.date);
- const recordGames=previous.filter(usableScore);
- const wins=recordGames.filter(x=>x.score.our>x.score.opp).length,losses=recordGames.filter(x=>x.score.our<x.score.opp).length;
- const avg=(label,get,valid)=>{const sample=previous.filter(valid).map(get).filter(x=>nullable(x)!=null);const current=valid(g)?nullable(get(g)):null;return {label,current,baseline:sample.length?sample.reduce((a,b)=>a+b,0)/sample.length:null,gp:sample.length,kind:'avg'};};
- const rate=(label,num,den,valid)=>{const sample=previous.filter(x=>valid(x)&&den(x)>0);return {label,current:valid(g)?percentage(num(g),den(g)):null,baseline:sample.length?percentage(sample.reduce((a,x)=>a+num(x),0),sample.reduce((a,x)=>a+den(x),0)):null,gp:sample.length,kind:'pct'};};
- const t=x=>x.totals||{},o=x=>x.opponent||{},tags=x=>x.coach?.totals||{};
- const coach=x=>ownShooting(x)||good(x.coach?.count)>0;
- const rows=[
- avg('Points scored',x=>nullable(x.score?.our),usableScore),avg('Points allowed',x=>nullable(x.score?.opp),usableScore),
- rate('FG%',x=>good(t(x).fgm),x=>good(t(x).fga),ownShooting),
- rate('eFG%',x=>good(t(x).fgm)+.5*good(t(x).tpm),x=>good(t(x).fga),ownShooting),
- rate('3P%',x=>good(t(x).tpm),x=>good(t(x).tpa),ownShooting),
- rate('FT%',x=>good(t(x).ftm),x=>good(t(x).fta),ownShooting),
- avg('Rebounds',x=>nullable(t(x).reb),x=>ownShooting(x)||good(t(x).reb)>0),
- rate('TRB%',x=>good(t(x).reb),x=>good(t(x).reb)+good(o(x).reb),oppRebs),
- avg('Turnovers',x=>nullable(t(x).to),ownShooting),
- avg('Assists',x=>nullable(t(x).ast),ownShooting),
- avg('Kills',x=>nullable(tags(x).Kill),coach),
- avg('Charges taken',x=>nullable(tags(x)['Charge Taken']),coach),
- avg('Missed open passes',x=>nullable(tags(x)['Missed Open Pass']),coach),
- avg('Floor Touches',x=>nullable(tags(x)['On the Floor']),x=>!!x.coach?.floorTracked)
- ];
- return {previous:previous.length,wins,losses,recordCount:recordGames.length,rows};
-}
-function renderSeasonContext(g,games){
- const s=seasonContext(g,games);
- $('seasonSample').textContent=s.previous+' previous final game'+(s.previous===1?'':'s');
- $('seasonRecord').textContent=s.recordCount?'Previous record: '+s.wins+'–'+s.losses+' · '+s.recordCount+' games with usable scores':'No earlier completed games with usable scores.';
- $('seasonContextRows').innerHTML=s.rows.map(r=>'<tr><th scope="row">'+esc(r.label)+'</th><td class="our-col">'+esc(displayVal(r.current,r.kind==='pct'?'pct':'count'))+'</td><td>'+esc(displayVal(r.baseline,r.kind))+'</td><td>'+r.gp+'/'+s.previous+'</td></tr>').join('');
-}
-
 $('gamePicker').addEventListener('change',e=>{selectedGameId=e.target.value;render();});
 $('refreshBtn').addEventListener('click',loadReport);
 $('printBtn').addEventListener('click',()=>window.print());
