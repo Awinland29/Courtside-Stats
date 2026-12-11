@@ -1,0 +1,39 @@
+/* Local OFL fonts for the tracker and the read-only report. */
+@font-face{font-family:InterUI;src:url(fonts/Inter_400Regular.woff) format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:InterUI;src:url(fonts/Inter_700Bold.woff) format('woff');font-weight:700;font-display:swap}
+@font-face{font-family:BarlowScore;src:url(fonts/BarlowCondensed_700Bold.woff) format('woff');font-weight:700;font-display:swap}
+:root{
+ --ui:InterUI,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ --display:BarlowScore,"Arial Narrow",var(--ui);
+ --navy:#102848;--text:#132944;--muted:#586c83;--bg:#f1f4f8;--line:#dce3ec;
+ --card:#fff;--blue:#244777;--gold:#ffcf57;--gold-light:#fff6dc;
+ --green:#06714c;--red:#ae3936;
+ --shade:0 2px 4px #0c244408,0 1px 1px #0c244403;
+}
+.court{
+ position:relative;isolation:isolate;overflow:hidden;
+ background:linear-gradient(105deg,#0c213f,#17375e 51%,#0c213f);
+}
+.court::before,.court::after{
+ content:"";position:absolute;inset:0 auto 0 0;width:42%;pointer-events:none;
+ background:url(court.svg) left center / auto 100% no-repeat;z-index:-1;
+}
+.court::after{left:auto;right:0;transform:scaleX(-1)}
+.brand{display:flex;align-items:center;gap:11px;white-space:nowrap}
+.brand .brand-mark,.brand .brandmark{
+ width:56px;height:46px;border:0;background:none;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);place-items:center;overflow:hidden;
+ padding:0;border-radius:0;flex-shrink:0;
+}
+.brand img{width:100%;height:100%;object-fit:contain;display:block}
+.brand .logo-fallback::after{
+ content:"HH";font:italic 700 30px/1 var(--display);color:var(--navy);letter-spacing:-.07em;
+ padding:0 5px 4px 1px;border-bottom:4px solid #edb841;transform:skew(-8deg)
+}
+.brand h1,.brand strong{font:700 23px/1 var(--display);color:var(--navy);letter-spacing:.025em;text-transform:uppercase}
+.brand p,.brand .brand-subtitle{font:700 9px/1.25 var(--ui);text-transform:uppercase;letter-spacing:.165em;color:#566981;margin:4px 0 0}
+@media(max-width:540px){
+ .brand{gap:6px}
+ .brand .brand-mark,.brand .brandmark{width:44px;height:39px}
+ .brand h1,.brand strong{font-size:20px}
+ .brand p,.brand .brand-subtitle{font-size:8px}
+}

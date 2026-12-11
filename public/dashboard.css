@@ -1,0 +1,631 @@
+/* Layout and controls shared by the operator views */
+:root{--pad:clamp(14px,2.9vw,46px);--page:1540px;--gap:16px;--radius:14px;--top:72px}
+html{scroll-padding-top:calc(var(--top) + 14px)}
+body{font:14px/1.45 var(--ui);background:var(--bg);color:var(--text);font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+button,summary{touch-action:manipulation;cursor:pointer}
+button{border-radius:8px;color:white;transition:background .12s,box-shadow .12s,transform .12s;font-size:13px}
+button:disabled{cursor:default}
+button:disabled:hover{filter:none}
+button:focus-visible,summary:focus-visible{outline:3px solid #3375ce;outline-offset:2px}
+input:not([type=checkbox]),select,textarea{min-height:40px;min-width:0;border-radius:8px;font-size:14px}
+input[type=checkbox]{accent-color:var(--navy)}
+label{font-size:12px}
+svg.ui-icon{display:block;flex:none;pointer-events:none}
+[data-icon],#collabLaunch,#seasonNewGame,#seasonBackup{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.app-header{
+ position:sticky;top:0;z-index:20;background:white;border-bottom:1px solid var(--line);
+ box-shadow:0 2px 5px #0c244405;
+}
+.app-bar,main{width:100%;max-width:var(--page);margin:auto;padding-inline:var(--pad)}
+.app-bar{display:flex;gap:clamp(16px,2.2vw,36px);min-height:var(--top);align-items:center;justify-content:space-between}
+.navigation{display:contents}
+#morePages,.short-label{display:none}
+.app-bar nav{
+ position:relative;display:flex;align-self:stretch;justify-content:safe center;gap:clamp(8px,1.5vw,24px);
+ overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;min-width:0;
+}
+.app-bar nav::-webkit-scrollbar{display:none}
+.app-bar nav button[data-view]{
+ position:relative;flex:none;align-items:center;justify-content:center;gap:7px;
+ background:none;color:#52647b;border:0;white-space:nowrap;border-radius:0;
+ font:700 13px/1 var(--ui);padding:0 3px;
+}
+.app-bar nav button:not([data-coach-nav]){display:flex}
+.app-bar nav [data-coach-nav]{order:-1}
+body.collab-coach nav button[data-coach-nav]{display:flex!important}
+body.collab-coach nav button[data-view=live]{order:1}
+.app-bar nav button[data-view]:hover,.app-bar nav button.active{color:var(--navy)}
+.app-bar nav button.active::after{
+ content:"";position:absolute;bottom:0;left:0;right:0;height:4px;
+ background:#efb93b;border-radius:4px 4px 0 0;
+}
+.app-bar nav button.active svg{stroke-width:2.2}
+.app-bar nav button:focus-visible{outline-offset:-4px}
+.app-tools{flex:none;align-items:center;flex-wrap:nowrap;gap:8px}
+.app-tools>*{flex:none;min-width:0}
+#collabBadge{font-size:11px;color:var(--green);letter-spacing:0;max-width:135px}
+#collabBadge.offline{color:var(--red)}
+#collabLaunch,.tool-menu>summary{border:1px solid var(--line);border-radius:8px;height:38px}
+#collabLaunch{background:var(--navy);border-color:var(--navy);color:#fff;font-size:13px;padding:0 14px}
+.tool-menu{position:relative}
+.tool-menu>summary{width:38px;color:var(--navy);list-style:none}
+.tool-menu>summary::-webkit-details-marker,.extra-tools summary::-webkit-details-marker{display:none}
+.tool-menu-list{
+ position:absolute;right:0;top:calc(100% + 8px);z-index:2;display:grid;gap:3px;
+ padding:6px;width:212px;border-radius:10px;background:white;
+ border:1px solid var(--line);box-shadow:0 8px 32px #0c234626;
+}
+.tool-menu-list button{background:none;color:var(--navy);justify-content:start;padding:11px}
+.tool-menu-list button:hover,.tool-menu>summary:hover,.tool-menu[open]>summary{background:#ecf1f7}
+main{display:block;min-width:0;padding-block:20px 40px}
+.view.active{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
+.view>*{min-width:0}
+.card,.score-shell,.coach-main,.coach-side,.coach-watch-panel{border:1px solid var(--line);border-radius:var(--radius);background:white;box-shadow:var(--shade)}
+h2{font-size:21px;letter-spacing:-.035em;color:var(--navy)}
+.muted{font-size:13px;line-height:1.55;color:var(--muted)}
+.section-kicker,.eyebrow{display:block;color:#846015;font-size:11px;letter-spacing:.12em;margin-bottom:5px}
+.actions{gap:9px;margin-top:15px}
+.actions>button{flex:0 1 auto;min-height:40px}
+.game-topbar,.game-heading,.game-actions,.settings-actions{display:flex;align-items:center;gap:12px}
+.game-topbar{justify-content:space-between}
+.game-heading{gap:13px}
+#gameDateLabel{font-weight:700;letter-spacing:-.02em;font-size:15px}
+#gameDateLabel svg{color:#62748c}
+.game-badge{display:inline-flex;align-items:center;gap:6px;border-radius:20px;background:#e1e7ef;padding:4px 9px;color:#465c74;font-size:11px;font-weight:700}
+.game-badge:before{content:"";height:6px;width:6px;border-radius:100%;background:currentColor}
+.game-badge.recording{color:#087049;background:#d5f4e7}
+.game-actions,.settings-actions{gap:8px}
+.game-actions button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:37px;padding:6px 12px;font-size:12px;color:#263d59;background:#fff;border:1px solid #d6dfeb;box-shadow:0 1px 1px #101f3606}
+.game-actions button:hover,.game-actions button[aria-expanded=true]{background:#e6edf7;filter:none}
+.game-actions svg,#collabLaunch svg{width:16px;height:16px}
+#gameNewLive{background:#142f52;color:white;border-color:#142f52}
+#gameNewLive:hover,#collabLaunch:hover{background:#224773}
+.game-settings .grid{grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;gap:12px}
+.settings-actions{justify-content:flex-end}
+.settings-actions button{min-width:100px}
+.score-shell{border:none;overflow:hidden;box-shadow:0 1px 3px #0c24441a}
+.score-main{
+ display:grid;align-items:stretch;grid-template-columns:minmax(0,1fr) clamp(94px,10vw,150px) minmax(0,1fr);
+ min-height:clamp(102px,8.3vw,130px);color:white;
+}
+.score-side{display:flex;align-items:center;gap:clamp(16px,4.4vw,80px);min-width:0}
+.score-side.us{justify-content:end;padding-left:15%;text-align:right}
+.score-side:not(.us){flex-direction:row-reverse;justify-content:start;padding-right:15%}
+.score-side .score-team{
+ font:700 clamp(26px,2.45vw,40px)/1.05 var(--display);letter-spacing:.025em;text-transform:uppercase;
+ overflow-wrap:anywhere;padding-block:10px;
+}
+.score-side strong{font:700 clamp(64px,6.1vw,94px)/1 var(--display);letter-spacing:-.025em;padding-bottom:.06em;flex:none}
+.score-side.us strong{color:#ffd265}
+.score-mid{display:grid;place-items:center;position:relative}
+.versus{
+ display:grid;place-items:center;width:58px;aspect-ratio:1;border-radius:50%;
+ border:1.6px solid #adc8e34d;font:700 18px/1 var(--display);color:#d0dcec;letter-spacing:.06em;
+}
+.score-mid::before,.score-mid::after{content:"";position:absolute;height:calc(50% - 29px);width:1.5px;background:#adc8e34d;top:0}
+.score-mid::after{bottom:0;top:auto}
+.score-footer{display:grid;grid-template-columns:repeat(8,1fr);padding:13px 0;background:#fff}
+.score-footer>span{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:11px;color:#63758b;line-height:1.25}
+.score-footer>span+span{border-left:1px solid #e3e8ef}
+.score-footer strong{font-size:19px;color:var(--navy);letter-spacing:-.025em;line-height:1.15}
+
+/* Matched shot positions for both teams. The shared operator layout uses the same grid. */
+.tap-board{display:grid;grid-template-columns:minmax(0,2.64fr) minmax(300px,1fr);gap:var(--gap);align-items:start}
+.tap-primary-card,.play-feed{--inset:clamp(14px,1.55vw,24px);padding:0;min-width:0;overflow:hidden}
+.team-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.entry-panel,.defense-panel{padding:var(--inset)}
+.entry-panel+.entry-panel{border-left:1px solid var(--line)}
+.panel-heading{display:flex;align-items:center;gap:8px;margin-bottom:15px}
+.panel-heading h2,.panel-heading h3{margin:0;font-size:18px;line-height:1.25}
+.panel-heading h3{font-size:15px}
+.panel-heading>span{color:var(--muted);font-size:12px;line-height:1.3;margin-left:auto}
+.panel-heading h2>.ui-icon{height:21px;width:21px}
+#otherPlayTitle svg{color:#eeb42d}
+.tap-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.tap-buttons button{
+ display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;color:#183654;background:#f3f6fa;
+ border:1px solid #d9e1eb;min-height:clamp(55px,4.4vw,70px);padding:6px 3px;
+ font-size:clamp(13px,1.05vw,16px);line-height:1.2;letter-spacing:-.015em;border-radius:9px;
+}
+.tap-buttons button:hover{box-shadow:0 2px 4px #0c244416;filter:brightness(.96)}
+.tap-buttons button:active{transform:scale(.97);box-shadow:none;filter:brightness(.9)}
+.tap-buttons button.made{background:#123155;border-color:#123155;color:white}
+.tap-buttons button.miss{background:#fff4f3;color:#9d3533;border-color:#f2cfcd}
+.tap-buttons .assisted-shot{background:#e6effc;color:#194477;border-color:#cadcf5}
+.opponent-stat-group button{background:#ffe599;color:#513704;border-color:#ecc35e}
+.opponent-stat-group button.made{background:#ffcf53;color:#342500;border-color:#edb72c}
+.opponent-stat-group button.miss{background:#fff4ce;color:#684604;border-color:#f3d887}
+.opponent-stat-group button.made:hover{filter:brightness(.95)}
+.defense-panel{border-top:1px solid var(--line);padding-block:17px}
+.defense-panel .tap-buttons{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.defense-panel .tap-buttons button{min-height:52px;font-size:13px}
+.defense-panel .panel-heading{margin-bottom:12px}
+body.collab-box-split .defense-panel{display:none}
+body.collab-box-split .opponent-stat-group .turnover{grid-column:1/-1}
+body.collab-box-split .collab-box-split-notice,body.collab-box-split .collab-box-workload{
+ margin:0;padding:12px var(--inset);border:0;border-top:1px solid var(--line);background:#f7f9fc;border-radius:0;color:#435b76;font-size:12px;
+}
+body.collab-box-split .collab-box-workload{background:white}
+.extra-tools{border-top:1px solid var(--line);padding:0 var(--inset);position:relative;min-height:49px}
+.extra-tools summary,#tapLegacy{
+ display:flex;align-items:center;gap:10px;height:48px;list-style:none;padding:0;
+ font:700 13px/1.25 var(--ui);color:#294866;background:none;
+}
+.extra-tools summary{width:fit-content}
+.extra-tools .log-details{border:0;padding:0;margin:0}
+.extra-tools .tap-buttons{margin:0 0 18px!important}
+.extra-tools summary::after,#tapLegacy::after{content:"";width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0;margin:-3px 2px 0 0}
+.extra-tools details[open] summary::after,#tapLegacy[aria-expanded=true]::after{transform:rotate(225deg);margin-top:3px}
+#tapLegacy{position:absolute;right:var(--inset);top:0}
+.play-feed{display:flex;flex-direction:column;align-self:stretch}
+@media(min-width:1001px){
+ .play-feed{contain:size}
+ .play-feedback:has(.tap-assist-strip.show) #tapStatus{display:none}
+}
+.play-feed>.panel-heading{padding:15px var(--inset);margin:0;border-bottom:1px solid var(--line)}
+#tapEventCount{margin:0;font-weight:700;color:#425d78;background:#edf2f8;border-radius:20px;font-size:11px;padding:3px 7px}
+#tapOpenLog{margin-left:auto;padding:5px 0 5px 3px;background:none;color:#2c537d;font-size:12px;flex-direction:row-reverse;gap:4px}
+#tapOpenLog svg{width:15px}
+.tap-recent{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.tap-row{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:10px var(--inset);border-bottom:1px solid #e7ecf3}
+.tap-row>div{min-width:0;overflow-wrap:anywhere}
+.tap-row:first-child{background:#f6f9fd}
+.tap-index{display:grid;place-items:center;font-weight:700;font-size:11px;height:28px;border-radius:7px;background:#e9eff8;color:#36557a}
+.tap-row strong,.tap-row small{display:block;font-size:13px}
+.tap-row small{font-size:12px;color:var(--muted);margin-top:2px}
+.tap-points{font-weight:700;font-size:17px;color:#167152}
+.away .tap-index{background:#fff1bf;color:#67460b}
+.away .tap-points{color:#875c05}
+.feed-empty{display:flex;flex-direction:column;height:100%;align-items:center;justify-content:center;text-align:center;padding:14px;color:#60748c;font-size:13px;gap:4px}
+.feed-empty strong{font-size:16px;color:#223955;letter-spacing:-.02em}
+.ball-art{display:block;width:100px;height:74px;background:url(ball.svg) center / contain no-repeat;margin-bottom:9px}
+.play-feedback{padding:14px var(--inset);border-top:1px solid var(--line)}
+#tapUndo{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:41px;background:#fff;color:#923f3c;border:1px solid #edcdca}
+#tapUndo:disabled{color:#74859a;background:#f7f9fb;border-color:#e1e6ed}
+#tapStatus{margin:0 0 9px;font-size:12px;font-weight:700;overflow-wrap:anywhere}
+#tapStatus:empty{display:none}
+#recentCaption{display:none}
+.tap-assist-strip{margin:0 0 12px}
+.tap-assist-strip .tap-assist-msg{flex-basis:100%;min-width:0}
+.tap-assist-strip button{flex:1;min-height:38px}
+
+/* Box score and reports */
+.tablewrap{border:1px solid var(--line);border-radius:10px;max-width:100%;min-width:0;overscroll-behavior-x:contain}
+.tablewrap table{border-collapse:separate;border-spacing:0;font-size:13px}
+.tablewrap thead th{padding:11px 9px;background:#edf2f8;font-size:11px;letter-spacing:.04em;color:#4b617a}
+.tablewrap tbody th{position:static}
+.tablewrap td{padding:9px;background:#fff;border-color:#e6ecf3}
+.tablewrap tbody tr:nth-child(even) td{background:#f8fafd}
+.tablewrap tbody tr:hover td{background:#eaf1fb}
+.tablewrap button.small{font-size:12px;min-height:30px;padding:4px 10px;border-radius:6px}
+:is(.box-card,.season-roster-card,.coach-watch-panel,.live-extra-stats,.advanced-analytics) table :is(th,td):not(:first-child){text-align:right}
+:is(.box-card,.season-roster-card,.coach-watch-panel,.live-extra-stats,.advanced-analytics,#roster) .tablewrap tr>:first-child:not([colspan]){
+ position:sticky;left:0;font-weight:700;box-shadow:1px 0 #dfe6ef;z-index:2;text-align:left
+}
+:is(.box-card,.season-roster-card,.coach-watch-panel,.live-extra-stats,.advanced-analytics,#roster) .tablewrap thead tr>th:first-child{z-index:4}
+:is(.box-card,.season-roster-card,.coach-watch-panel) .tablewrap tfoot td{
+ position:sticky;bottom:0;z-index:1;background:#fff4d6;color:#132d4b;font-weight:700;
+}
+:is(.box-card,.season-roster-card,.coach-watch-panel) .tablewrap tfoot td:first-child{z-index:3}
+:is(.box-card,.season-roster-card,.coach-watch-panel) .tablewrap thead th{z-index:3}
+.box-card .tablewrap{max-height:clamp(340px,60vh,720px)}
+.box-card .tablewrap tr>td:nth-child(2){font-weight:700}
+.jersey-num{display:inline-grid;place-items:center;margin-right:10px;min-width:27px;height:25px;padding-inline:3px;color:#395676;background:#e9eff7;border-radius:5px;font-size:11px}
+#roster table{min-width:710px;table-layout:fixed}
+#roster .tablewrap :is(th,td):first-child{width:29%}
+#roster .tablewrap :is(th,td):nth-child(2){width:10%}
+#roster .tablewrap td{padding:5px 7px}
+#roster .tablewrap input{height:35px;min-height:35px;font-size:13px}
+#roster .status:empty,#collabSeasonCoachBox:empty,.tap-log-table tbody tr:only-child [data-tap-edit][hidden]{display:none}
+#varsityChooser{scroll-margin-top:12px}
+#varsityBuilderButton{color:#fff;background:var(--navy);border-color:var(--navy)}
+.tap-log-toolbar{justify-content:start;gap:10px}
+.tap-log-toolbar button{min-height:40px}
+#coach .metrics{grid-template-columns:repeat(7,minmax(0,1fr));gap:9px}
+.metrics{gap:9px}
+.metric,.season-kpi,.coach-count,.coach-watch-stat{padding:13px 14px;border-color:#e0e7f0;background:#f6f9fd;border-radius:9px;display:flex;flex-direction:column;justify-content:space-between}
+.metric strong,.season-kpi strong,.coach-count strong{font-size:24px;letter-spacing:-.04em;color:var(--navy);line-height:1.25;margin-top:5px}
+.metric span,.season-kpi span{font-size:11px;font-weight:700;line-height:1.4;color:#576e87;letter-spacing:.04em}
+#gameRateMetrics,#seasonRateMetrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+#coach .card>h3,#box .card>h3{font-size:17px;margin:20px 0 12px}
+#ownerLiveExtra,#ownerTeamSeason,#collabSeasonCoachBox{margin:0!important}
+#ownerLiveExtra h3{margin-top:0}
+.tap-pick-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tap-dialog{max-width:910px}
+.tap-pick-grid button{min-height:56px;gap:8px;padding:8px}
+.tap-pick-grid button .num{background:#153458;color:white;font:700 21px/1 var(--display);border-radius:6px;flex:0 0 39px;height:37px}
+.tap-pick-grid button .p{font-size:12px}
+.tap-pick-grid button:hover{background:#e7effa;border-color:#adc1db}
+.tap-dialog-foot button,.tap-dialog-toolbar button{min-height:40px}
+#tapDialogSave,#saveBoxEdit{background:var(--navy);color:white}
+/* Season */
+.season-hero,.coach-hero,.coach-watch-hero{background:#102949;box-shadow:none;border:0;border-radius:var(--radius);padding:23px 25px;gap:15px}
+.season-hero h2,.coach-hero h2,.coach-watch-hero h2{font-size:26px;margin:4px 0 0;letter-spacing:-.03em;overflow-wrap:anywhere}
+.hero-actions button{background:#ffd267;padding:10px 14px;font-size:13px}
+.season-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;background:#fff;border-radius:var(--radius);border:1px solid var(--line);padding:18px 0;box-shadow:var(--shade)}
+.season-summary .season-kpi{margin:0;padding:1px 20px;background:none;box-shadow:none;border:0;border-radius:0}
+.season-summary .season-kpi+.season-kpi{border-left:1px solid var(--line)}
+.season-summary .season-kpi strong{font:700 34px/1.1 var(--display);letter-spacing:0}
+.season-pages{display:flex;overflow-x:auto;width:fit-content;max-width:100%;gap:5px;border-radius:10px;background:#e4eaf2;padding:4px}
+.season-pages button{white-space:nowrap;font-size:13px;min-height:36px;background:none;border-radius:7px;color:#4d617a;padding:7px 18px}
+.season-pages button[aria-pressed=true]{background:white;color:var(--navy);box-shadow:0 1px 4px #0c24441c}
+.season-pages button:focus-visible{outline-offset:-3px}
+#seasonGameRecovery{margin:0;background:white;border-color:var(--line);padding:0 20px}
+#seasonGameRecovery>summary{padding:15px 0;font-weight:700;color:#2e4b70}
+#seasonGameRecovery[open]{padding-bottom:18px}
+#seasonGameRecovery .muted{margin:0}
+#seasonGameRecovery :empty:not(input){padding:0}
+#season:not(.active){display:none}
+body.collab-box-split .storage-reminder,body.collab-coach :is(.storage-reminder,#seasonGameRecovery){display:none}
+#season .game-library{grid-template-columns:repeat(auto-fill,minmax(min(100%,354px),1fr))}
+.game-card.current{border:1px solid #dfbb60}
+.game-card-footer{flex-wrap:wrap;align-items:center;padding:10px;gap:6px}
+.game-card-footer button{padding-inline:7px;min-height:34px}
+.game-card-body>div:first-child{min-width:0}
+.game-card-body h3{overflow-wrap:anywhere}
+.game-card-note{max-width:100%}
+.season-team-table thead th{position:static}
+.season-team-table tbody th{white-space:normal}
+.advanced-analytics{margin-top:0}
+.advanced-definitions dd,.advanced-analytics p{overflow-wrap:anywhere}
+.advanced-analytics summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.advanced-analytics summary::before{content:"+";color:#476480}
+.advanced-analytics[open] summary::before{content:"−"}
+/* Partner's dedicated recording view */
+#collabCoachView,#collabCoachDashboard{max-width:none;width:100%;min-width:0}
+.coach-layout{margin-top:0;grid-template-columns:minmax(0,2.1fr) minmax(300px,1fr)}
+.coach-main,.coach-side,.coach-support-group,.coach-watch-panel{min-width:0}
+.coach-hero .coach-score,.coach-watch-hero .coach-watch-score{font:700 48px/1 var(--display);letter-spacing:0}
+.coach-hero .coach-score span{font-size:.7em;vertical-align:middle}
+.coach-support-quick{padding:0;border:0;background:none;margin-bottom:12px}
+.coach-hero,.coach-watch-hero{padding:15px 23px;border-radius:var(--radius);box-shadow:var(--shade)}
+.coach-hero h2,.coach-watch-hero h2{font-size:23px;margin:3px 0;overflow-wrap:anywhere}
+.coach-hero>div:first-child,.coach-watch-hero>div:first-child{min-width:0}
+.coach-main,.coach-side{padding:18px}
+#collabSupportGroups .coach-support-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+#collabSupportGroups h3{font-size:14px;margin-bottom:8px}
+@media(min-width:651px){
+ #collabSupportGroups{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 18px}
+ #collabSupportGroups .coach-support-group:first-child{grid-row:span 2}
+ #collabSupportGroups .coach-support-group:nth-child(2) button:last-child{grid-column:1/-1}
+ .coach-support-quick .coach-all-stats-options{padding:9px 12px;margin-top:13px}
+}
+.coach-side{display:flex;flex-direction:column}
+.coach-side .coach-title,.coach-side .coach-sub,#collabTotals{order:1}
+.coach-side .coach-title{border-top:1px solid var(--line);margin:15px 0 4px;padding-top:16px}
+.coach-side .coach-sub{display:none}
+.coach-side .coach-my-log-head{margin-top:10px}
+.coach-side .coach-all-my-plays{max-height:210px}
+.coach-side .coach-my-log-search{margin-block:10px}
+.coach-side .coach-my-log-head button{min-height:39px;padding-inline:12px;font-size:12px}
+.coach-side #collabTotals{margin-top:8px}
+.coach-side .coach-count{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;gap:5px}
+.coach-main .coach-title{font-size:20px}
+.coach-main .coach-sub{margin-bottom:13px}
+
+#collabCoachView .coach-support-quick .coach-support-group{padding:0;border:0;background:none}
+#collabCoachView .coach-support-buttons button{font-size:13px;line-height:1.2;min-height:45px;padding:9px 5px;overflow-wrap:anywhere}
+#collabCoachView .coach-support-quick .coach-support-buttons button.opp{background:#ffd45f;color:#392a0e;border-color:#efbf43}
+#collabCoachView .coach-support-quick .coach-opponent-below-rebounds{border:0;padding:0;margin:13px 0 0;background:none}
+#collabCoachView .coach-support-quick .coach-opponent-below-rebounds h4{font-size:12px;letter-spacing:0;text-transform:none}
+#collabCoachView .coach-support-quick .coach-opponent-below-rebounds h4 span{display:none}
+#collabCoachView .coach-support-quick .coach-opponent-below-rebounds .coach-opponent-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+#collabCoachView .coach-support-quick .coach-opponent-buttons button:last-child{grid-column:1/-1}
+.coach-action-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.coach-action-grid button{min-height:48px;border-radius:8px;font-size:13px;padding:5px}
+.coach-action-grid button span{display:none}
+.coach-count{padding:8px 3px}
+.coach-count strong{font-size:18px;margin:0}
+.coach-totals{gap:6px}
+.coach-pick:not([hidden]){scroll-margin-top:10px}
+.coach-my-log-head h3{font-size:16px}
+.coach-my-log-head button{white-space:nowrap}
+.coach-watch-panel{max-width:100%}
+.coach-watch-tabs{flex-wrap:wrap}
+.coach-watch-heading>*{min-width:0}
+.coach-all-stats-options{padding:12px}
+#filmReview .film-heading{margin-bottom:0}
+#filmReview .film-setup,#filmReview .film-kpis,#filmReview .film-disclaimer{margin-block:0}
+.film-detail-panel,.film-list-panel{min-width:0}
+
+@media(max-width:1660px){
+ .collab-box-split .app-bar{gap:16px}
+ .collab-box-split .app-bar nav{gap:10px}
+ .collab-box-split #collabBadge{max-width:106px}
+}
+@media(min-width:1001px) and (max-width:1440px){
+ .collab-box-split .app-bar nav button svg,.collab-coach .app-bar nav button svg{display:none}
+}
+@media(min-width:1001px) and (max-width:1200px){
+ .collab-box-split .app-bar,.collab-box-split .app-bar nav,.collab-coach .app-bar nav{gap:8px}
+ .collab-box-split .app-bar .brand h1{font-size:20px}
+ .collab-box-split .app-bar .brand .brand-mark{width:39px}
+ .collab-box-split #collabBadge{max-width:78px;font-size:10px}
+ .collab-box-split .app-bar #collabLaunch svg{display:none}
+ .collab-box-split .app-bar nav button[data-view]{font-size:11px;padding-inline:2px}
+}
+@media(max-width:1240px){
+ .app-bar{gap:15px}
+ .app-bar nav{gap:12px}
+ .app-bar nav button[data-view]{font-size:12px;gap:5px}
+ .app-bar nav button svg{width:16px}
+ .app-tools #collabLaunch{font-size:12px;padding:0 10px}
+ .tap-board{grid-template-columns:minmax(0,2.5fr) minmax(278px,1fr)}
+ .panel-heading>span{font-size:11px}
+ .defense-panel .tap-buttons button{font-size:12px}
+ .play-feed>.panel-heading{gap:6px;padding-inline:13px}
+ .play-feed h2{font-size:17px}
+}
+@media(max-width:1130px){
+ :root{--pad:18px;--gap:13px}
+ .app-bar nav button:not(.active) svg{display:none}
+ .app-bar nav{gap:13px}
+ .defense-panel .tap-buttons{gap:6px}
+ .tap-buttons{gap:7px}
+ .tap-buttons button{gap:4px}
+ .tap-buttons svg{width:15px}
+ #coach .metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .coach-action-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .game-settings .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:1000px){
+ :root{--top:102px}
+ .app-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;grid-template-rows:58px 44px;min-height:0}
+ .app-bar nav{grid-row:2;grid-column:1/-1;justify-content:safe space-between;border-top:1px solid #edf1f7;gap:15px}
+ .app-bar nav button:not(.active) svg{display:block}
+ .app-bar nav button[data-view]{font-size:13px;gap:7px}
+ #collabBadge,.collab-box-split #collabBadge{max-width:240px}
+ .app-bar .brand .brand-mark{height:39px;width:48px}
+ .app-bar .brand h1{font-size:20px}
+ .app-bar .brand p{font-size:8px}
+ .game-actions button{font-size:12px;padding-inline:10px}
+ .game-actions{gap:6px}
+ .game-heading{gap:9px}
+ #gameDateLabel{font-size:13px}
+ .game-actions button:not(#gameNewLive) svg{display:none}
+ .game-actions #gameFinishLive>span:first-child{display:none}
+ .tap-board{grid-template-columns:minmax(0,1fr)}
+ .panel-heading>span{font-size:12px}
+ .play-feed>.panel-heading{padding:10px var(--inset)}
+ .play-feed h2{font-size:18px}
+ .tap-recent{max-height:270px;flex:auto;min-height:0}
+ .feed-empty{height:155px}
+ .play-feedback:has(#tapUndo:enabled,#tapStatus:not(:empty)){
+   position:fixed;inset:auto 0 0;z-index:15;background:#fff;
+   box-shadow:0 -3px 16px #0c244410;display:flex;align-items:center;gap:10px;
+   padding:8px var(--pad) calc(8px + env(safe-area-inset-bottom));
+ }
+ #live:has(#tapUndo:enabled,#tapStatus:not(:empty)){padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+ .play-feedback #tapStatus{font-size:12px;margin:0}
+ .play-feedback:not(:has(.tap-assist-strip.show)) #tapStatus:empty+#recentCaption:not(:empty){
+   display:block;min-width:0;font-size:12px;font-weight:700;color:#2c4562;overflow-wrap:anywhere;
+ }
+ .play-feedback #tapUndo:enabled{width:auto;flex:none;margin-left:auto;font-size:12px}
+ .play-feedback .tap-assist-strip{flex:1;margin:0;padding:0;background:none;border:0}
+ .play-feedback .tap-assist-strip.show+#tapStatus{display:none}
+ .play-feedback .tap-assist-strip .tap-assist-msg{flex:1}
+ .play-feedback .tap-assist-strip button{flex:0 0 auto}
+ .app-bar nav{gap:8px}
+ .app-bar nav button[data-view]{font-size:12px}
+ .collab-box-split .app-bar nav button:not(.active) svg,.collab-coach .app-bar nav button:not(.active) svg{display:none}
+ .tap-pick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .coach-layout{grid-template-columns:minmax(0,1fr)}
+ .coach-totals{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .score-side.us{padding-left:7%}
+ .score-side:not(.us){padding-right:7%}
+ .score-footer strong{font-size:17px}
+ .score-footer>span{font-size:10px}
+ .score-main{min-height:93px}
+ .season-summary .season-kpi{padding-inline:13px}
+ .tap-dialog-header,.tap-dialog-content,.tap-dialog-foot{padding:14px}
+}
+@media(min-width:1001px) and (max-height:820px){
+ :root{--top:62px;--gap:12px}
+ main{padding-block:14px 15px}
+ .score-main{min-height:clamp(86px,13.5vh,108px)}
+ .score-side strong{font-size:clamp(64px,10vh,80px)}
+ .score-footer{padding:10px 0}
+ .tap-primary-card,.play-feed{--inset:16px}
+ .tap-buttons button{min-height:clamp(46px,7.3vh,59px)}
+ .defense-panel{padding-block:13px}
+ .defense-panel .tap-buttons button{min-height:46px}
+ .panel-heading{margin-bottom:12px}
+ .play-feedback{padding-block:10px}
+ .extra-tools{min-height:43px}
+ .extra-tools summary,#tapLegacy{height:42px}
+}
+@media(min-width:1001px) and (max-height:705px){
+ :root{--top:56px;--gap:10px}
+ main{padding-block:10px}
+ .score-main{min-height:78px}
+ .score-footer{padding-block:8px}
+ .score-footer strong{font-size:16px}
+ .score-side strong{font-size:60px}
+ .tap-primary-card,.play-feed{--inset:13px}
+ .defense-panel .panel-heading{margin-bottom:8px}
+}
+@media(min-width:761px) and (max-width:825px){
+ .collab-coach .app-bar nav{gap:5px}
+ .collab-coach .app-bar nav button[data-view]{font-size:11px;padding-inline:1px}
+}
+@media(max-width:825px){
+ .game-topbar{flex-wrap:wrap}
+ .game-actions button{font-size:11px;padding-inline:8px}
+ .app-bar nav{gap:13px}
+ .app-bar nav button[data-view]{font-size:12px}
+ .score-footer>span{letter-spacing:.04em}
+ .season-summary .season-kpi span{font-size:10px}
+ .metric span{font-size:10px}
+ .season-hero{padding:19px}
+}
+@media(max-width:760px){
+ :root{--pad:12px;--gap:12px}
+ main{padding-top:13px}
+ .game-actions{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+ .game-actions button{padding:5px;min-height:42px;font-size:12px}
+ .game-actions button svg{display:none}
+ .game-settings .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .game-settings .grid>div:nth-child(3){grid-column:1/-1}
+ .app-bar{grid-template-rows:58px auto}
+ .navigation{grid-column:1/-1;grid-row:2;display:flex;align-items:start;gap:14px;border-top:1px solid #edf1f7}
+ .app-bar .navigation nav{display:flex;flex:1;gap:8px;min-height:44px;border-top:none}
+ .navigation:not(.expanded) #dashboardNav button[data-priority="-1"],
+ .navigation:not(.expanded) #dashboardNav button[data-priority="3"]{display:none!important}
+ .navigation.expanded #dashboardNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+ .navigation.expanded #dashboardNav button{min-height:44px;justify-content:flex-start;white-space:normal;text-align:left;line-height:1.25}
+ .navigation.expanded #dashboardNav button.active{color:#1c528c}
+ #morePages{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 4px;background:none;color:var(--navy);font-size:12px;min-height:44px}
+ #morePages::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.7px 1.7px 0;transform:translateY(-2px) rotate(45deg)}
+ #morePages[aria-expanded=true]::after{transform:translateY(1px) rotate(225deg)}
+ .play-feedback .tap-assist-strip .tap-assist-msg{display:none}
+ .play-feedback .tap-assist-strip button{flex:auto;min-height:41px}
+ .play-feedback:has(.tap-assist-strip.show) #tapUndo{font-size:11px;padding-inline:7px}
+ .play-feedback:has(.tap-assist-strip.show) #tapUndo svg{display:none}
+ .app-bar nav button[data-view]{padding-inline:2px;font-size:13px}
+ .score-side.us{padding-left:5px}
+ .score-side:not(.us){padding-right:5px}
+ .defense-panel .tap-buttons{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .defense-panel .tap-buttons button{font-size:13px}
+ .entry-panel h2{font-size:16px}
+ .entry-panel .panel-heading>span{font-size:11px}
+ .entry-panel .tap-buttons button{font-size:12px;min-height:50px}
+ .tap-pick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .tap-dialog-toolbar{flex-wrap:wrap}
+ .tap-dialog-foot .hint{flex:1 1 190px}
+ .tap-dialog-toolbar input{flex-basis:100%}
+ .tap-edit-grid{grid-template-columns:minmax(0,1fr)}
+ .card:not(.tap-primary-card,.play-feed){padding:16px}
+ .season-summary .season-kpi{padding-inline:9px}
+ .season-summary .season-kpi strong{font-size:26px}
+ .season-summary .season-kpi span{font-size:10px;letter-spacing:.03em}
+ .season-summary{padding-block:14px}
+ .coach-totals{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .coach-hero .coach-score{font-size:35px}
+ .coach-hero,.coach-watch-hero{padding:15px;gap:8px}
+ .coach-hero h2,.coach-watch-hero h2{font-size:20px}
+ .coach-hero>div:first-child{flex:1 1 170px;min-width:0}
+ .coach-hero>div:first-child>div{font-size:9px!important;letter-spacing:.08em!important}
+ .hero-actions{gap:6px}
+ .hero-actions button{font-size:12px;padding:10px}
+ .tablewrap :is(td,th){font-size:12px}
+ .season-pages button{padding-inline:12px}
+ #gameRateMetrics,#seasonRateMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tap-log-toolbar>div{max-width:none!important;flex-basis:100%!important;min-width:0!important}
+}
+@media(max-width:650px){
+ :root{--top:101px;--gap:11px;--radius:12px}
+ .app-tools{gap:6px}
+ .app-tools #collabLaunch{height:36px;font-size:12px;gap:6px}
+ .tool-menu>summary{width:36px;height:36px}
+ .collab-box-split #collabBadge.show{display:block;grid-column:1/-1;max-width:none;font-size:11px;padding:0 0 7px}
+ .collab-box-split .app-tools{display:contents}
+ .collab-box-split .app-bar{grid-template-columns:1fr auto auto;grid-template-rows:55px auto auto}
+ .collab-box-split #collabLaunch{grid-row:1;grid-column:2}
+ .collab-box-split .tool-menu{grid-row:1;grid-column:3}
+ .collab-box-split .navigation{grid-row:3}
+ body.collab-box-split{--top:122px}
+ .app-bar nav button[data-view]{gap:6px;font-size:12px}
+ .app-bar nav button.active::after{height:3px}
+ .game-topbar{gap:9px}
+ .game-heading{justify-content:space-between;width:100%}
+ .game-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .game-actions button{font-size:11px;line-height:1.18;min-height:40px}
+ .wide-label{display:none}
+ .short-label{display:inline}
+ .settings-actions{gap:6px;display:grid;grid-template-columns:repeat(3,1fr)}
+ .settings-actions button{font-size:12px;min-width:0;padding-inline:6px;min-height:43px}
+ .settings-actions #gameSaveLive svg{display:none}
+ .coach-main,.coach-side{padding:13px}
+ .coach-hero .coach-score{font-size:35px}
+ #collabSupportGroups{grid-template-columns:minmax(0,1fr)}
+ .coach-support-group:nth-child(2) .coach-support-buttons button:last-child{grid-column:1/-1}
+ .score-main{grid-template-columns:minmax(0,1fr) 51px minmax(0,1fr);min-height:92px}
+ .score-side,.score-side.us,.score-side:not(.us){padding:10px 3px;gap:3px;justify-content:center;flex-direction:column-reverse;text-align:center}
+ .score-side .score-team{font-size:18px;letter-spacing:.015em;padding:0}
+ .score-side strong{font-size:46px;padding:0}
+ .versus{width:37px;font-size:15px}
+ .score-mid::before,.score-mid::after{height:calc(50% - 18.5px)}
+ .court::after,.court::before{background-size:auto 80%;opacity:.55}
+ .score-footer{grid-template-columns:repeat(4,1fr);padding:9px 0;row-gap:10px}
+ .score-footer>span:nth-child(5){border:0}
+ .score-footer>span{gap:2px;font-size:10px}
+ .score-footer strong{font-size:15px}
+ .team-panels{grid-template-columns:minmax(0,1fr)}
+ .entry-panel{padding:13px}
+ .entry-panel+.entry-panel{border-left:0;border-top:1px solid var(--line)}
+ .entry-panel h2,.play-feed h2{font-size:16px}
+ .panel-heading h2>.ui-icon{width:19px;height:19px}
+ .panel-heading{margin-bottom:10px}
+ .entry-panel .tap-buttons button{font-size:14px;gap:6px;min-height:47px}
+ .tap-buttons button{min-height:47px}
+ .tap-buttons svg{width:16px}
+ .defense-panel{padding-block:14px}
+ .defense-panel .panel-heading{flex-wrap:wrap;gap:5px}
+ .defense-panel .panel-heading span{margin:0;font-size:11px;flex-basis:100%}
+ .defense-panel .tap-buttons button{font-size:12px}
+ .panel-heading>span{font-size:11px}
+ .tap-dialog-backdrop{padding:8px}
+ .tap-dialog{max-height:95dvh;max-width:100%}
+ .tap-dialog-content{padding:12px}
+ .tap-pick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tap-pick-grid button{padding:5px;min-height:52px;gap:6px}
+ .tap-pick-grid button .p{font-size:12px}
+ .tap-pick-grid button .num{flex-basis:34px}
+ .tap-dialog-foot{padding:10px}
+ .tap-dialog-foot .hint{font-size:11px}
+ .tap-edit-grid>div{min-width:0}
+ .tap-dialog-toolbar{margin-bottom:10px}
+ .tap-dialog-toolbar button{padding:8px;font-size:12px}
+ .tap-dialog-header strong{font-size:18px}
+ input:not([type=checkbox]),select,textarea{font-size:16px}
+ #coach .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .season-summary .season-kpi{padding-inline:8px}
+ .season-summary .season-kpi strong{font-size:21px}
+ .season-summary .season-kpi span{font-size:9px}
+ .season-pages{width:100%;gap:1px}
+ .season-pages button{font-size:11px;letter-spacing:-.02em;flex:1 0 auto;padding:8px 5px;min-height:40px}
+ .hero-actions{width:100%}
+ .hero-actions button{flex:auto}
+ .box-card .tablewrap tr>:first-child,.season-roster-card table tr>:first-child,.coach-watch-table tr>:first-child,.advanced-analytics tr>:first-child{max-width:129px;white-space:normal;overflow-wrap:anywhere;min-width:108px}
+ .jersey-num{display:none}
+ .season-player-name{white-space:normal}
+ .actions>button{flex:auto;font-size:12px}
+ #collabSupportGroups .coach-support-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .coach-action-grid,.coach-totals{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .coach-player-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .coach-action-grid button{font-size:12px}
+ #collabCoachView .coach-support-quick .coach-opponent-buttons button:last-child{grid-column:auto}
+ #collabCoachView .coach-support-quick .coach-opponent-below-rebounds .coach-opponent-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:490px){
+ .navigation:not(.expanded) #dashboardNav button[data-priority="2"]{display:none!important}
+ .navigation.expanded #dashboardNav button svg,.app-bar .navigation #dashboardNav button:not(.active) svg{display:none}
+ .navigation:not(.expanded) #dashboardNav{justify-content:flex-start;gap:18px}
+ .navigation #dashboardNav button[data-view]{font-size:12px}
+}
+@media(max-width:375px){
+ .navigation:not(.expanded) #dashboardNav,.navigation{gap:8px}
+ .navigation #dashboardNav button[data-view]{font-size:11px}
+ .app-bar #dashboardNav button svg{display:none}
+ .play-feedback:has(.tap-assist-strip.show){gap:5px}
+ .play-feedback .tap-assist-strip{gap:5px}
+ .play-feedback .tap-assist-strip button{padding-inline:6px}
+
+ :root{--pad:8px}
+ .app-bar .brand .brand-mark{width:34px}
+ .app-bar .brand h1{font-size:18px}
+ .app-bar .brand p{font-size:7px}
+ .app-tools #collabLaunch{padding-inline:8px;font-size:11px}
+ .app-tools #collabLaunch svg{display:none}
+ .season-pages button{font-size:10px}
+ .season-summary .season-kpi span{font-size:8px}
+ .season-summary .season-kpi{padding-inline:5px}
+ .season-summary .season-kpi strong{font-size:18px}
+ .tap-buttons button,.entry-panel .tap-buttons button{font-size:12px}
+ .defense-panel .tap-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .panel-heading h2,.play-feed h2{font-size:15px}
+ .tap-pick-grid button .p{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}

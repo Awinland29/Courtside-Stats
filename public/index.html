@@ -4,13 +4,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Heritage Hall Basketball Stats</title>
 <link rel="stylesheet" href="film-review.css">
+<meta name="theme-color" content="#102847">
+<link rel="stylesheet" href="school.css">
 <style>
-:root{--navy:#071a33;--blue:#c5a34a;--bg:#f4f5f7;--card:#fff;--line:#d9dee7;--text:#152238;--muted:#647084;--green:#147847;--red:#b42318;--gold:#c5a34a;--gold-light:#f7f0dc}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{background:var(--navy);color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1{font-size:21px;margin:0}header p{margin:4px 0 0;color:#d7e0f1;font-size:12px}
-nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-nav button{background:#edf2fa;color:#263a5c;border:1px solid #d7e0ee;padding:9px 12px}nav button.active{background:var(--navy);color:var(--gold);border-color:var(--navy)}
+h1{font-size:21px;margin:0}
 main{max-width:1500px;margin:auto;padding:14px;display:grid;gap:12px}.view{display:none}.view.active{display:grid;gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 1px 4px #182b4b08}
 h2{font-size:17px;margin:0 0 11px}h3{font-size:13px;margin:13px 0 7px}
@@ -26,13 +24,6 @@ button{border:0;border-radius:7px;background:var(--navy);color:var(--gold);font:
 .pill{display:inline-block;border-radius:99px;background:var(--gold-light);color:#4e3b08;padding:3px 7px;font-size:10px;font-weight:800}.muted{font-size:11px;color:var(--muted)}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.actions>*{flex:1}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.checklist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.check{display:flex;gap:7px;align-items:center;border:1px solid var(--line);padding:7px;border-radius:7px}.check input{width:auto;min-height:0}.status{font-size:12px;color:var(--green);min-height:16px;margin-top:7px}
 @media(max-width:950px){.layout,.two{grid-template-columns:1fr}.setup{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){main{padding:7px}.card{padding:10px}.entry{grid-template-columns:repeat(2,minmax(0,1fr))}.buttons{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.checklist{grid-template-columns:repeat(2,minmax(0,1fr))}}
- 
-/* Live game: simple, high-contrast sideline layout */
-header{border-bottom:4px solid var(--gold)}
-header h1{color:#fff}
-.live-top .setup{grid-template-columns:repeat(5,minmax(95px,1fr))}
-.live-top .metrics{margin-top:8px!important}
-.live-layout{grid-template-columns:minmax(290px,.78fr) minmax(380px,1.4fr)}
 #live .entry{grid-template-columns:repeat(3,minmax(0,1fr))}
 #live .entry>div:nth-child(n+4){display:none}
 #live .buttons button{min-height:44px;background:var(--gold-light);color:#14233d;border:1px solid #e4d4a7}
@@ -40,38 +31,7 @@ header h1{color:#fff}
 .advanced-entry{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
 .advanced-entry summary{cursor:pointer;font-size:12px;font-weight:700;color:#24344e}
 #live .tablewrap{max-height:390px}
-@media(max-width:950px){.live-layout{grid-template-columns:1fr}.live-top .setup{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
-/* Live game v2: focus on two-tap collection and instantly-readable results */
 #live .advanced-entry .entry>div:nth-child(n+4){display:block}
-body{background:#eef1f5}
-header{padding:13px 20px}
-header p{font-size:11px}
-nav{padding:8px 14px;gap:7px}
-main{max-width:1640px;padding:14px 18px}
-#live{gap:12px}
-#live .card{padding:15px;border-radius:12px}
-.score-shell{background:var(--navy)!important;color:#fff!important;border:0!important;padding:0!important;overflow:hidden;box-shadow:0 7px 22px #071a3320!important}
-.score-main{display:grid;grid-template-columns:minmax(160px,1fr) 220px minmax(160px,1fr);align-items:center;gap:8px;padding:17px 26px 13px}
-.score-side{text-align:center;min-width:0}
-.score-side .score-team{display:block;font-size:14px;letter-spacing:.02em;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e9eaf2}
-.score-side strong{display:block;font-size:clamp(42px,6vw,76px);line-height:1.1;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
-.score-side.us strong{color:#f1c75d}
-.score-mid{text-align:center;display:grid;justify-items:center;gap:6px;color:#d8e1ef}
-.score-mid .versus{font-size:11px;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:#95a9c8}
-.score-controls{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap}
-.score-controls label{margin-bottom:3px;font-size:10px;color:#a9b9d0;text-align:center;text-transform:uppercase;letter-spacing:.07em}
-.score-controls select,.score-controls input{font-weight:850;text-align:center;min-height:36px;background:#172c4a;color:#fff;border:1px solid #4b607e;border-radius:9px;padding:6px;max-width:85px}
-.score-controls input{max-width:85px;font-variant-numeric:tabular-nums}
-.score-footer{border-top:1px solid #2e4461;background:#0b203d;padding:10px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.score-mini{display:flex;flex-wrap:wrap;gap:18px}
-.score-mini span{font-size:11px;color:#bccce0;white-space:nowrap}
-.score-mini strong{font-size:14px;color:#fff;font-variant-numeric:tabular-nums}
-.game-settings{margin-left:auto;min-width:120px}
-.game-settings summary{color:#f1d28a;font-size:12px;font-weight:750;cursor:pointer;text-align:right;list-style-position:inside}
-.game-settings .settings-content{margin-top:12px;background:#fff;padding:12px;border-radius:10px;color:var(--text)}
-.game-settings label{color:var(--muted)}
-.game-settings .grid{grid-template-columns:repeat(3,minmax(140px,1fr))}
 .live-board{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(435px,1.42fr) minmax(275px,.95fr);gap:12px;align-items:start}
 .live-board>.card{min-width:0}
 .live-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
@@ -129,46 +89,8 @@ main{max-width:1640px;padding:14px 18px}
 .log-details .row{margin:10px 0}
 #live .tablewrap{max-height:310px}
 @media(max-width:1260px){.live-board{grid-template-columns:minmax(230px,.75fr) minmax(400px,1.3fr)}.live-board .activity-card{grid-column:1/-1}.activity-list{grid-template-columns:repeat(3,minmax(0,1fr));max-height:unset}}
-@media(max-width:800px){.live-board{grid-template-columns:minmax(0,1fr)}.live-board .activity-card{grid-column:auto}.player-tiles{max-height:250px;grid-template-columns:repeat(3,minmax(0,1fr))}.activity-list{grid-template-columns:1fr}.score-main{grid-template-columns:minmax(0,1fr) 130px minmax(0,1fr);padding:12px 9px}.score-mid{gap:4px}.score-controls{gap:4px}.score-controls select,.score-controls input{max-width:65px;font-size:12px}.score-mini{gap:10px}.score-footer{padding:10px}.game-settings .grid{grid-template-columns:1fr}}
-@media(max-width:480px){main{padding:8px}.score-side .score-team{font-size:11px}.score-side strong{font-size:46px}.score-main{grid-template-columns:minmax(0,1fr) 110px minmax(0,1fr)}.score-mid .versus{font-size:9px}.score-controls{flex-direction:column}.score-controls>div{display:flex;align-items:center;gap:6px}.score-controls label{margin:0}.score-controls select,.score-controls input{min-height:30px}.player-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.action-grid.coach-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.action-grid .action-btn{font-size:11px}}
-
-/* v4: fast, event-first workflow. Old controls remain available in an expandable section. */
-#live .score-main{padding:9px 18px 8px;grid-template-columns:minmax(120px,1fr) 160px minmax(120px,1fr)}
-#live .score-side strong{font-size:clamp(39px,4.5vw,55px)}
-#live .score-footer{padding:8px 16px}
 #live .live-board{display:none}
 #live.show-advanced .live-board{display:grid;margin-top:8px}
-.tap-board{display:grid;grid-template-columns:minmax(0,1.66fr) minmax(300px,.84fr);gap:12px;align-items:start}
-.tap-title{display:flex;gap:14px;justify-content:space-between;align-items:center;margin:0 0 5px;flex-wrap:wrap}
-.tap-title h2{margin:0;font-size:19px}
-.tap-kicker{color:#627083;font-size:12px;margin:0 0 18px}
-.tap-group{margin:14px 0 0}
-.tap-group h3{margin:0 0 8px;text-transform:uppercase;letter-spacing:.08em;font-size:11px;color:#6a7486}
-.tap-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.tap-buttons button{min-height:73px;background:#f7f9fc;border:1px solid #d8e1ed;color:#122948;display:flex;align-items:center;justify-content:center;gap:6px;flex-direction:column;font-size:14px;border-radius:11px;transition:background .12s,transform .12s}
-.tap-buttons button:active{transform:scale(.975)}
-.tap-buttons button span{font-size:11px;font-weight:550;color:#758195}
-.tap-buttons .made{background:#eaf6ec;color:#195a3d;border-color:#b8dbc0}
-.tap-buttons .miss{background:#f9eeed;color:#8c3b37;border-color:#edcbc8}
-.tap-buttons .rebound{background:#edf3fb;border-color:#cddcf0}
-.tap-buttons .gold{background:#fcf4db;border-color:#ecd7a0}
-.tap-buttons .primary{background:#112746;color:#f7d786;border-color:#112746}
-.tap-buttons .primary span{color:#e5d09a}
-.tap-opponent{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.tap-opponent button{background:#112746;color:#f9d58a;padding:12px 5px;font-size:15px;min-height:53px}
-.tap-side-title{display:flex;justify-content:space-between;align-items:center;gap:6px}
-.tap-side-title h2{margin:0}
-.tap-recent{display:grid;gap:0;margin-top:9px}
-.tap-row{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:9px;padding:10px 2px;border-bottom:1px solid #e9edf2}
-.tap-row .tap-index{font-size:11px;font-weight:800;text-align:center;color:#8792a4;background:#f1f3f7;border-radius:7px;padding:5px 0}
-.tap-row strong{display:block;font-size:12px}
-.tap-row small{display:block;color:#6e7d8d;margin-top:2px;font-size:10px}
-.tap-row .tap-points{font-weight:900;color:#1b7447;font-size:15px}
-.tap-row .tap-points.opp{color:#bc473c}
-.tap-bottom{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.tap-bottom>*{flex:1;min-height:43px}
-.tap-utility{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}
-.tap-utility button{background:#f4f0e4;color:#31425d;border:1px solid #e5d9be;font-size:12px}
 .tap-assist-strip{margin-top:12px;background:#f9f5e8;border:1px solid #ead9ad;border-radius:10px;padding:10px;display:none;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 .tap-assist-strip.show{display:flex}
 .tap-assist-strip .tap-assist-msg{font-size:12px;font-weight:700;color:#4d431f;flex:1;min-width:190px}
@@ -200,9 +122,6 @@ main{max-width:1640px;padding:14px 18px}
 .tap-log-table tbody tr:hover{background:#f8fafc}
 .tap-log-table .small{font-size:11px}
 body.tap-lock{overflow:hidden}
-@media(max-width:1080px){.tap-board{grid-template-columns:1fr}.tap-pick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:670px){.tap-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}.tap-buttons button{min-height:64px}.tap-pick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tap-edit-grid{grid-template-columns:1fr}.tap-dialog-content{padding:12px}.tap-dialog-header{padding:12px}.tap-dialog-foot{padding:12px}.tap-title h2{font-size:17px}#live .score-main{grid-template-columns:minmax(0,1fr) 108px minmax(0,1fr);padding:8px}#live .score-side strong{font-size:38px}#live .score-footer{padding:7px}#live .score-mini{gap:9px}}
-
 .advanced-quality{font-size:12px;padding:10px 12px;border:1px solid #d7e0ea;border-radius:9px;background:#f8fafc;color:#34445c;margin:9px 0 13px}
 .advanced-quality.warning{border-color:#e8ce91;background:#fff9e8;color:#685016}
 .lineup-live-hint{font-size:12px;line-height:1.45;margin-top:8px;padding:9px 11px;border-radius:8px;border:1px solid #e4d8b6;background:#fffaf0;color:#665225}
@@ -210,47 +129,12 @@ body.tap-lock{overflow:hidden}
 .sub-pick-heading{margin:13px 0 8px;font-size:13px;color:#243853}
 .sub-pick-note{padding:8px 10px;background:#fff8e4;border:1px solid #ecdaa9;border-radius:7px;font-size:12px}
 #tapQuickSub{background:#112a49;color:#f9d58a;border-color:#243f60}
-
-/* v6 — Courtside design system. Fast field entry, polished season reporting. */
-:root{--navy:#10233e;--blue:#c7a253;--gold:#dfb95e;--bg:#f0f3f8;--card:#fff;--line:#e2e8f1;--text:#16273e;--muted:#718096;--gold-light:#fff6dd}
-body{background:radial-gradient(circle at 85% 0,#e9edf7 0,transparent 32%),#f2f5fa;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text)}
-header{padding:18px clamp(16px,4vw,56px);background:linear-gradient(115deg,#09192e 0%,#122944 68%,#1a3557 100%);border-bottom:3px solid #c8a357}
-header .brand{display:flex;align-items:center;gap:14px}
-.brand-mark{display:grid;place-items:center;border:1px solid #ffffff38;border-radius:14px;background:linear-gradient(135deg,#d5b36e,#9b732d);color:#112442;font-size:24px;font-weight:900;width:48px;height:48px;box-shadow:0 6px 24px #0003}
-header h1{font-size:21px;letter-spacing:.105em;font-weight:900}header h1 span{color:#e6c777}header p{letter-spacing:.12em;font-size:10px;font-weight:750;color:#b8c7dc}.brand-dot{color:#d7b467}
-header .row{gap:8px}header button{background:#ffffff12;color:#e5edfa;border:1px solid #ffffff3b;padding:9px 15px}header button.secondary{background:#e3b862;color:#152943;border:0}header button:hover{background:#ffffff25}
-nav{top:0;padding:9px clamp(12px,3vw,46px);gap:7px;box-shadow:0 5px 18px #16283b08;background:#fffffff2;backdrop-filter:blur(12px)}
-nav button{background:transparent;border:1px solid transparent;border-radius:9px;color:#64748b;padding:10px 15px;font-size:12px;font-weight:800}
-nav button:hover{background:#eff3f9;color:#183456}nav button.active{background:#152d4e;color:#fff;border-color:#152d4e;box-shadow:0 4px 12px #15304a23}
-main{max-width:1550px;padding:20px clamp(12px,3vw,38px);gap:18px}.view.active{gap:17px}
 .card{border-radius:16px;border:1px solid #e0e7ef;box-shadow:0 8px 29px #1b335008;padding:22px}h2{font-size:20px;letter-spacing:-.035em;color:#122541}h3{letter-spacing:-.015em}
 button{border-radius:10px;transition:filter .15s,transform .12s}button:hover{filter:brightness(.96)}button:focus-visible{outline:3px solid #d8b566;outline-offset:2px}button:active{transform:translateY(1px)}
 button.secondary{background:#f2f5fa;color:#27405f;border-color:#dbe3ee}.pill{background:#fff4d9;color:#79602c;font-size:11px;padding:5px 10px}
 input,select,textarea{border-radius:9px;border-color:#dbe2ed;outline-offset:2px}input:focus,select:focus{border-color:#c9a658;outline:2px solid #ead8a855}
 .tablewrap{border-radius:12px;border-color:#e3eaf1}.tablewrap th{background:#f5f7fb;color:#67768e;text-transform:uppercase;font-size:10px;letter-spacing:.055em;font-weight:900}.tablewrap td{padding:11px 9px}.tablewrap tr:hover td{background:#fbfcff}
-.game-topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;padding:5px 1px}
 .eyebrow,.section-kicker{font-size:10px;font-weight:900;letter-spacing:.16em;color:#9d7b35;text-transform:uppercase}
-.game-heading-line{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.game-heading-line strong{font-size:22px;font-weight:850;letter-spacing:-.045em;color:#112742}
-#activeGameInfo{color:#7e8b9e;font-size:12px;display:block;margin-top:4px}
-.game-badge{padding:5px 9px;border-radius:50px;background:#e8eef6;color:#66758b;font-size:10px;font-weight:900;letter-spacing:.06em}.game-badge.recording{background:#e1f5e8;color:#178154}
-.game-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.game-actions button{min-height:40px;font-size:12px}.game-actions button:last-child{background:#172d4b;color:#f4d385}
-#live .score-shell{padding:0;overflow:hidden;border:none;border-radius:17px;box-shadow:0 16px 36px #09213c25}
-#live .score-main{background:linear-gradient(112deg,#09213c,#152f50 68%,#23446c);padding:19px 18px 16px}
-#live .score-side strong{font-size:clamp(43px,5vw,69px);letter-spacing:-.045em}
-#live .score-side.us strong{color:#f3ca73}
-#live .score-footer{padding:12px 21px;background:#0e2543}
-#live .tap-board{gap:17px;grid-template-columns:minmax(0,1.55fr) minmax(300px,.8fr)}
-#live .tap-primary-card{border-top:4px solid #c7a04a}
-#live .tap-title h2{font-size:22px}#live .tap-kicker{font-size:12px;line-height:1.6}
-#live .tap-group{margin-top:18px}#live .tap-group h3{color:#8c99aa;letter-spacing:.11em;font-size:10px}
-#live .tap-buttons button{min-height:76px;border-radius:13px;font-weight:820;font-size:14px}
-#live .tap-buttons button:hover{transform:translateY(-2px);filter:brightness(.985)}
-#live .tap-buttons .made{background:#e8f6ef;border-color:#c6e7d5;color:#116641}
-#live .tap-buttons .miss{background:#fdf0ed;border-color:#f0d6d1;color:#aa4a44}
-#live .tap-buttons .rebound{background:#edf4fd;border-color:#d2e1f5;color:#234d7b}
-#live .tap-opponent button{min-height:60px;border-radius:11px}
-#live #tapQuickSub{background:#203e60;border-color:#203e60;color:#f5d18a}
-#live .tap-row{border-radius:9px}
 .season-hero{background:linear-gradient(112deg,#091d38 0%,#163657 72%,#23476d 100%);border-radius:19px;padding:28px 34px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;box-shadow:0 14px 32px #102d5320}
 .season-hero .eyebrow{color:#d6b663}.season-hero h2{font-size:30px;color:#fff;line-height:1.1;margin:7px 0}.season-hero h2 em{font-weight:450;color:#bdd0e4;font-style:normal}.season-hero p{color:#bdcde1;margin:0;font-size:12px}
 .hero-actions{display:flex;gap:10px;flex-wrap:wrap}.hero-actions button{background:#dab362;color:#102943;padding:12px 16px}.hero-actions button.secondary{background:#ffffff19;color:#fff;border:1px solid #ffffff44}
@@ -268,280 +152,131 @@ input,select,textarea{border-radius:9px;border-color:#dbe2ed;outline-offset:2px}
 .edit-stat-btn{white-space:nowrap}
 .box-edit-backdrop[hidden]{display:none!important}.box-edit-backdrop{position:fixed;inset:0;background:#0b1c30bc;z-index:110;display:grid;place-items:center;padding:18px;backdrop-filter:blur(6px)}.box-edit-modal{background:white;border-radius:20px;max-width:710px;width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 30px 75px #0004;overflow:hidden}.box-edit-head{padding:22px 26px 15px;display:flex;justify-content:space-between;gap:15px;border-bottom:1px solid #e7ebf1}.box-edit-head h2{margin:4px 0 4px}.box-edit-head p{font-size:12px;color:#758398;margin:0}.box-edit-head button{align-self:start}.box-edit-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;padding:23px 26px;overflow:auto}.box-edit-field{font-size:11px;color:#55677e;display:block}.box-edit-field span{display:block;margin-bottom:6px}.box-edit-field input{font-size:14px}.box-edit-field input::placeholder{font-size:11px;color:#a2acba}.box-edit-foot{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap;padding:18px 24px;background:#f8fafd;border-top:1px solid #e7ecf2}.box-edit-foot button{font-size:12px}
 @media(max-width:1130px){.season-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.game-library{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:820px){header{padding:16px 18px}nav{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}nav button{white-space:nowrap;flex:none}#live .tap-board{grid-template-columns:1fr}main{padding:12px}.season-hero{padding:22px}.season-hero h2{font-size:24px}.season-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.game-library{grid-template-columns:1fr 1fr}.box-edit-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:540px){header .brand-mark{width:40px;height:40px}header h1{font-size:17px}header .row{width:100%;justify-content:space-between}header .row>*{flex:auto;font-size:11px;padding:7px 10px}nav{padding:7px 9px}.card{padding:14px}.season-hero{padding:20px}.season-summary{gap:8px}.season-kpi{padding:13px}.season-kpi strong{font-size:25px}.game-library{grid-template-columns:1fr}.section-header{align-items:start}.inline-filter{width:100%}.season-edit-controls{grid-template-columns:1fr}.box-edit-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:14px}.box-edit-head{padding:16px}.box-edit-foot{padding:13px}.game-heading-line strong{font-size:17px}.game-actions{width:100%}.game-actions button{flex:1;font-size:11px;padding:9px 5px}#live .score-main{grid-template-columns:minmax(0,1fr) 100px minmax(0,1fr);padding:12px 6px}#live .score-side strong{font-size:42px}}
-#gameFinishLive{border:1px solid #d0b66e;background:#fff7e1;color:#735c24}.game-card-footer button{padding-inline:8px}.game-card-footer{gap:5px}@media(max-width:540px){.game-actions{display:grid;grid-template-columns:repeat(2,1fr)}.game-actions button{font-size:11px}}
-#live .game-settings .grid{grid-template-columns:repeat(3,minmax(135px,1fr))}@media(max-width:600px){#live .game-settings .grid{grid-template-columns:1fr}}
-
-/* v7 / CHARGER EDITION — intentional editorial redesign, not a reskin.
-   All existing IDs and event handlers remain untouched. */
-:root{
-  --navy:#102443;--blue:#d7b467;--bg:#f6f5f1;--card:#ffffff;
-  --line:#e5e6e5;--text:#172841;--muted:#748092;
-  --green:#14734b;--red:#b74740;--gold:#d3ad5b;--gold-light:#fff8e9;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{background:#f6f5f1;background-image:radial-gradient(circle at 80% 7%,#e9e5da65,transparent 36%);font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.012em}
-header{position:sticky;top:0;z-index:15;height:83px;padding:10px 27px;background:#0d203a;box-shadow:0 2px 18px #07142722;border-bottom:1px solid #3b4861;justify-content:space-between;flex-wrap:nowrap}
-header .brand{gap:14px;min-width:0}
-header .brand-mark{width:61px;height:57px;min-width:61px;border:1px solid #e5d8b7;background:#f7f1e2;box-shadow:inset 0 0 0 1px #fff9,0 6px 16px #0002;border-radius:13px;display:flex;align-items:center;justify-content:center;padding:6px}
-.heritage-logo{display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 1px 1px #0002)}
-.brand-mark.logo-fallback::after{content:'HH';font-size:18px;color:#092143;font-weight:950}
-.brand-overline{display:block;font-size:9px;color:#d8b871;letter-spacing:.17em;font-weight:900;margin-bottom:3px}
-header h1{font-size:21px;letter-spacing:-.018em;line-height:1.04;color:white;font-weight:900}
-header h1 span{color:#e8c77e}
-header p{letter-spacing:.14em;color:#9cadc6;font-size:9px;margin-top:6px}
-header .row{display:flex;flex-wrap:nowrap;gap:7px}
-header .row>*{min-width:0}
-header .row button{font-size:11px;min-height:38px;padding:8px 12px;border:1px solid #496079;background:#152c49;color:#e2e9f3;border-radius:9px;white-space:nowrap}
-header .row button.secondary{border:1px solid #e9c781;background:#dbb667;color:#0d243e}
-header .row button:hover{background:#243e5f;color:#fff}
-header .row button.secondary:hover{background:#ebc979;color:#0c2340}
-nav{position:fixed;left:0;top:83px;bottom:0;width:224px;z-index:9;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;padding:29px 12px 22px;background:#0d203a;border-right:1px solid #30425b;box-shadow:8px 0 36px #142a3610;overflow-y:auto;backdrop-filter:none}
-nav::before{content:'WORKSPACE';padding:0 14px 12px;font-weight:900;font-size:10px;letter-spacing:.18em;color:#8394ad}
-nav::after{content:'CHARGERS BASKETBALL\A 2026–27 SEASON';white-space:pre-line;display:block;margin-top:auto;padding:25px 14px 4px;border-top:1px solid #30415a;font-size:10px;line-height:1.9;font-weight:800;letter-spacing:.1em;color:#9fb0c6}
-nav button{border:1px solid transparent;border-radius:10px;background:transparent;color:#c1cee0;text-align:left;min-height:48px;padding:13px 12px 13px 16px;font-size:12px;font-weight:800;box-shadow:none;white-space:nowrap}
-nav button:hover{background:#1c3656;color:#fff}
-nav button.active{color:#f8ddb0!important;background:linear-gradient(105deg,#304768,#213d5d);border:1px solid #63718a;box-shadow:inset 3px 0 0 #e0bd76,0 5px 14px #0002}
-main{margin-left:224px;max-width:none;width:auto;padding:23px clamp(19px,3vw,46px) 50px;gap:17px}
-.view.active{gap:16px}
-.card{border-radius:14px;padding:22px;border:1px solid #e7e8e7;box-shadow:0 5px 21px #1429420b}
-button{font-weight:800;transition:background .16s,transform .12s,box-shadow .16s}
-button:hover{filter:none;box-shadow:0 3px 11px #17294712}
-button:focus-visible{outline:3px solid #d0a750;outline-offset:2px}
-input,select,textarea{border-radius:9px;background:white;border:1px solid #d9dfe7;min-height:40px}
-input:focus,select:focus{border-color:#ccaa68;outline:2px solid #d7b77540}
-.pill{background:#f6edda;border:1px solid #eedeb7;color:#806330;font-weight:850;font-size:10px;letter-spacing:.02em;padding:5px 9px}
-.game-topbar{padding:4px 0 2px;gap:12px}
-.eyebrow,.section-kicker{font-size:10px;letter-spacing:.17em;color:#97733b}
-.game-heading-line{margin-top:4px;gap:10px}
-.game-heading-line strong{font-weight:900;font-size:clamp(21px,2.5vw,27px);letter-spacing:-.046em}
-#activeGameInfo{font-size:12px;color:#7d899a}
-.game-actions button{min-height:39px;font-size:11px;box-shadow:none;background:#fff;border:1px solid #e1e3e5;color:#253d59}
-.game-actions button:hover{background:#f0efec}
-.game-actions button:last-child{background:#0f2745;color:#f5d38d;border-color:#0f2745}
-#gameFinishLive{border:1px solid #caa45a;background:#fff9e8;color:#7c5b21}
-#live .score-shell{border-radius:15px;overflow:hidden;box-shadow:0 15px 28px #152e4c23!important}
-#live .score-main{position:relative;isolation:isolate;background:linear-gradient(100deg,#0a1e37 0%,#163654 62%,#24405f 100%);padding:25px 34px 22px;min-height:174px}
-#live .score-main::before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(115deg,transparent,transparent 27px,#ffffff08 28px,#ffffff08 29px);opacity:.4;pointer-events:none}
-#live .score-main::after{content:'';position:absolute;right:-25px;top:-70px;width:350px;height:310px;background-image:url('https://production-gofan-assets.s3.amazonaws.com/uploads/school/logo/OK21060/ChargerHorse%20%282%29.png');background-position:center;background-repeat:no-repeat;background-size:contain;opacity:.065;filter:grayscale(1) brightness(5);pointer-events:none;z-index:-1}
-.score-side{display:flex;align-items:center;gap:21px;min-width:0;text-align:left}
-.score-side.us{flex-direction:row}
-.score-side:not(.us){flex-direction:row-reverse;text-align:right}
-.score-side .score-identity{display:flex;align-items:center;gap:12px;min-width:0}
-#live .score-side .score-team{font-size:15px;font-weight:850;letter-spacing:-.01em;color:#e0eaf5;white-space:normal;text-overflow:unset;line-height:1.2;max-width:140px}
-.score-logo{width:61px;height:62px;flex:0 0 61px;display:grid;place-items:center;border:1px solid #f3dfaa66;background:#fbf3dd;border-radius:12px;padding:7px;box-shadow:0 5px 14px #0003}
-.score-logo img{height:100%;width:100%;object-fit:contain;display:block}
-.score-logo.logo-fallback::after{content:'HH';font-weight:950;font-size:17px;color:#0e2746}
-#live .score-side strong{display:block;line-height:1;letter-spacing:-.07em;font-variant-numeric:tabular-nums;font-size:clamp(56px,5.5vw,83px);color:#fff}
-#live .score-side.us strong{color:#f0c771}
-#live .score-mid{min-width:130px;gap:7px}
-#live .score-mid .versus{font-size:10px;color:#e2c079;font-weight:900;letter-spacing:.24em}
-.score-controls label{color:#a9b6c8!important;font-size:10px;letter-spacing:.12em}
-.score-controls select,.score-controls input{background:#ffffff12;border:1px solid #72849b7a;border-radius:8px;color:#f1f4f6}
-#live .score-footer{background:#081c34;padding:12px 26px;min-height:45px}
-#live .score-mini{gap:19px}
-#live .score-mini span{color:#aabbd1;font-size:11px}
-#live .score-mini strong{color:#f8e3b4;font-size:14px}
-#live .tap-board{grid-template-columns:minmax(0,1.55fr) minmax(285px,.82fr);gap:16px;align-items:start}
-#live .tap-primary-card{border-top:0;position:relative}
-#live .tap-primary-card::before{content:'';position:absolute;top:-1px;left:22px;width:70px;height:4px;background:#c8a15c;border-radius:0 0 6px 6px}
-#live .tap-title h2{font-size:24px;letter-spacing:-.045em;color:#142944}
-#live .tap-kicker{font-size:12px;color:#8893a1;line-height:1.45;margin-top:3px}
-#live .tap-group{margin-top:17px}
-#live .tap-group h3{font-size:10px;font-weight:950;letter-spacing:.15em;color:#6c7b8e;margin-bottom:8px}
-#live .tap-buttons{gap:8px}
-#live .tap-buttons button{border-radius:10px;min-height:67px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;padding:10px 6px;font-size:13px;font-weight:850;box-shadow:none;letter-spacing:-.015em}
-#live .tap-buttons button span{font-size:10px;font-weight:650;opacity:.65}
-#live .tap-buttons button:hover{transform:translateY(-1px);box-shadow:0 5px 13px #0c27441e;filter:none}
-#live .tap-buttons .made{background:#0e2b45;border:1px solid #0e2b45;color:#ffe2a3}
-#live .tap-buttons .made span{color:#d8dfe9;opacity:.8}
-#live .tap-buttons .miss{background:#f8f5f2;border:1px solid #e5dcdb;color:#a74f46}
-#live .tap-buttons .rebound{background:#eaf0f5;border:1px solid #d2dbe4;color:#234767}
-#live .tap-buttons button:not(.made):not(.miss):not(.rebound){background:#f8f9fa;border:1px solid #e3e6e8;color:#17314d}
-#live .tap-buttons button:not(.made):not(.miss):not(.rebound):hover{background:#edf1f5}
-#live .tap-opponent button{background:#f0eee9;color:#1b3756;border:1px solid #e0d6bf;min-height:61px;border-radius:10px;font-size:19px}
-#live .tap-opponent button:hover{background:#e7d5a9}
-#live .tap-side-title h2{font-size:18px}
-#live .tap-utility button{border-radius:9px;background:#f7f3eb;color:#304762}
-#live #tapQuickSub{background:#132b4a;border-color:#132b4a;color:#f7d48a}
-#live .lineup-live-hint{font-size:11px;border-radius:9px;background:#fffbf0;border-color:#eee2c7;margin-top:11px}
-#live .tap-row{border-radius:0;padding:11px 3px;border-bottom:1px solid #e5e9ed}
-#live .tap-row .tap-index{background:#f2f3f2;color:#6e7e8f}
-#live .tap-bottom{margin-top:16px}
-#live .tap-bottom button{min-height:41px}
-#live .tap-recent{max-height:315px;overflow-y:auto}
-#live .tap-assist-strip{border-radius:9px}
-/* Season reporting */
-.season-hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#0a1d36,#183959);border:1px solid #273e5b;border-radius:17px;min-height:160px;padding:27px 33px;box-shadow:0 14px 28px #10243a21}
-.season-hero::after{content:'';position:absolute;right:3%;top:-35px;width:320px;height:260px;z-index:-1;opacity:.12;background:url('https://production-gofan-assets.s3.amazonaws.com/uploads/school/logo/OK21060/ChargerHorse%20%282%29.png') no-repeat center/contain;filter:grayscale(1) brightness(5)}
-.season-hero h2{font-size:32px;letter-spacing:-.05em}
-.season-kpi{position:relative;border-radius:11px;box-shadow:0 4px 13px #0d29450a;border:1px solid #e4e6e8;padding:17px 19px}
-.season-kpi::before{content:'';display:block;width:28px;height:3px;background:#d9b269;border-radius:4px;margin-bottom:10px}
-.season-kpi strong{color:#152e4e;font-size:30px}
-.season-roster-card,.game-card{border-radius:13px}
-.game-card.current{border:1px solid #c7a45c;box-shadow:0 4px 17px #d7b46724}
-.game-card-body h3{font-size:19px}
-.game-card-footer{background:#fbfaf8}
-.tablewrap th{border-bottom:1px solid #e6e7e9;background:#f9f9f7;color:#68798d}
-.tablewrap tr:nth-child(even) td{background:#fcfcfb}
-/* Keep tools responsive; sidebar only on desktop. */
-@media(max-width:1370px){
- nav{width:202px}main{margin-left:202px;padding:18px 22px 40px}
- nav button{font-size:11px;padding:12px 10px}
- #live .score-main{padding:20px 18px}
- .score-side{gap:12px}
- .score-logo{width:46px;height:48px;flex-basis:46px}
- #live .score-side .score-team{font-size:13px}
-}
-@media(max-width:1080px){
- #live .tap-board{grid-template-columns:1fr 1fr}
- .score-side{gap:11px}
- #live .score-side strong{font-size:58px}
- .score-logo{display:none}
- #live .score-main{grid-template-columns:minmax(0,1fr) 135px minmax(0,1fr)}
-}
-@media(max-width:940px){
- header{height:auto;min-height:77px;padding:11px 16px;gap:9px}
- header .brand-mark{width:50px;height:48px;min-width:50px}
- header .row button{font-size:10px;padding:8px 10px}
- nav{position:sticky;top:0;bottom:auto;width:auto;flex-direction:row;flex-wrap:nowrap;padding:9px 12px;overflow-x:auto;gap:5px;background:#0d203a;z-index:14;border-right:0;border-bottom:1px solid #223c5d;box-shadow:0 4px 15px #10243c12}
- nav::before,nav::after{display:none}
- nav button{flex:0 0 auto;min-height:39px;text-align:center;padding:10px 12px;white-space:nowrap}
- main{margin-left:0;padding:15px 15px 35px}
- #live .tap-board{grid-template-columns:minmax(0,1.5fr) minmax(275px,.8fr)}
-}
-@media(max-width:750px){
- header{flex-wrap:wrap}
- header .row{width:100%;display:flex;justify-content:space-between}
- header .row button{flex:1;font-size:10px}
- #live .tap-board{grid-template-columns:1fr}
- #live .score-main{padding:17px 11px;grid-template-columns:minmax(0,1fr) 110px minmax(0,1fr);min-height:144px}
- .score-side{display:block;text-align:center}
- .score-side:not(.us){display:block;text-align:center}
- .score-identity{justify-content:center}
- #live .score-side strong{font-size:55px;margin-top:9px}
- #live .score-side .score-team{font-size:12px}
- #live .score-footer{padding:12px 14px}
- #live .score-mini{gap:10px}
- .season-hero{padding:22px}
-}
-@media(max-width:480px){
- header{padding:10px 12px}
- header .brand{gap:9px}
- header h1{font-size:18px}
- .brand-overline{font-size:8px}
- header p{font-size:8px;letter-spacing:.06em}
- nav{padding:6px 9px}
- main{padding:12px 9px 25px}
- #live .card{padding:14px}
- #live .tap-title h2{font-size:21px}
- #live .score-shell{padding:0}
- #live .score-main{grid-template-columns:minmax(0,1fr) 102px minmax(0,1fr);padding:12px 8px}
- #live .score-side strong{font-size:47px}
- .score-controls{gap:3px}
- .score-controls select,.score-controls input{max-width:60px;min-height:34px;padding:4px}
- #live .score-footer{padding:8px 10px}
- #live .score-mini{gap:8px}
- #live .score-mini strong{font-size:12px}
- #live .tap-buttons{gap:6px}
- #live .tap-buttons button{min-height:65px;font-size:12px}
- .season-summary{gap:8px}
- .season-kpi{padding:12px}
- .season-hero h2{font-size:24px}
-}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-
-/* Keep authentic athletics logo ahead of a readable offline fallback. */
-.brand-mark,.score-logo{position:relative}
-.logo-lettermark{display:none}
-.brand-mark .heritage-logo,.score-logo img{position:relative;z-index:1;object-fit:contain}
-.brand-mark.logo-fallback img,.score-logo.logo-fallback img{display:none}
-/* Long toolbars never push the page sideways. */
-header .row{min-width:0;flex:0 1 auto}
-header .row button{white-space:normal;line-height:1.15}
-body{overflow-x:clip}
+@media(max-width:820px){main{padding:12px}.season-hero{padding:22px}.season-hero h2{font-size:24px}.season-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.game-library{grid-template-columns:1fr 1fr}.box-edit-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.card{padding:14px}.season-hero{padding:20px}.season-summary{gap:8px}.season-kpi{padding:13px}.season-kpi strong{font-size:25px}.game-library{grid-template-columns:1fr}.section-header{align-items:start}.inline-filter{width:100%}.season-edit-controls{grid-template-columns:1fr}.box-edit-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:14px}.box-edit-head{padding:16px}.box-edit-foot{padding:13px}}
 #tapSetFive,#tapQuickSub,#lineupLiveHint,#boxAdvancedQuality{display:none!important} #boxTeamTotalRow td,#seasonTeamTotalRow td{background:#fff1ce!important;color:#123352!important;font-weight:850;border-top:2px solid #cca34b!important} #boxTeamTotalRow td:first-child,#seasonTeamTotalRow td:first-child{min-width:130px} 
-/* Simple, readable coach-requested team percentages */
-.team-rate-live{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0}
-.team-rate-live>span{display:flex;align-items:center;gap:6px;border:1px solid #d1b66a88;border-radius:8px;background:#f4e9ca;color:#173454;padding:5px 9px;font-size:13px}
-.team-rate-live small{font-weight:700;letter-spacing:.03em}.team-rate-live strong{font-size:16px;color:#1a3b5d}
-.tap-opp-rebounds{border-top:1px solid #cfb56c77;margin-top:18px;padding-top:14px}
-.tap-opp-rebounds h3{margin:0 0 7px;color:inherit;font-size:16px}
-.tap-opp-rebounds .tap-opponent button{font-size:14px;min-width:120px}
 #gameRateMetrics,#seasonRateMetrics{margin-top:10px}
 #gameRateNote,#seasonRateNote{font-size:12px;line-height:1.5;margin:8px 0}
-.assisted-shot{border:2px solid #c9a14e!important;box-shadow:0 2px 8px #c7a34c22!important}.assisted-shot span{font-size:11px;font-weight:600} </style><link rel="stylesheet" href="collab.css"></head>
-<body>
-<header><div class="brand"><span class="brand-mark" aria-label="Heritage Hall Chargers logo"><img class="heritage-logo" src="https://production-gofan-assets.s3.amazonaws.com/uploads/school/logo/OK21060/ChargerHorse%20%282%29.png" alt="Heritage Hall Chargers horse logo" onerror="this.style.display='none';this.parentElement.classList.add('logo-fallback')"></span><div class="brand-copy"><span class="brand-overline">HERITAGE HALL <span class="brand-dot">/</span> ATHLETICS</span><h1>BASKETBALL <span>STATS</span></h1><p>BOYS BASKETBALL <span class="brand-dot">•</span> GAME + SEASON TRACKER</p></div></div>
-<div class="row" style="flex:0 1 auto"><button id="backupBtn">Backup</button><button id="restoreBtn" class="secondary">Restore</button><input id="restoreFile" type="file" accept=".json" hidden><button id="eventsCsv">Export Play-by-Play</button></div></header>
-<nav aria-label="Main dashboard navigation">
-<button class="active" data-view="live">◉ Live Game</button><button data-view="season">▦ Games & Season</button><button data-view="box">▥ Box Score</button><button data-view="playlog">≡ Play Log</button><button data-view="coach">◎ Coach Report</button><button data-view="roster">⚙ Roster / Setup</button>
-</nav>
-<main>
 
+@media(max-width:800px){.live-board{grid-template-columns:minmax(0,1fr)}.live-board .activity-card{grid-column:auto}.player-tiles{max-height:250px;grid-template-columns:repeat(3,minmax(0,1fr))}.activity-list{grid-template-columns:1fr}}
+@media(max-width:480px){.player-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.action-grid.coach-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.action-grid .action-btn{font-size:11px}}
+</style>
+<link rel="stylesheet" href="collab.css">
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<header class="app-header">
+ <div class="app-bar">
+  <div class="brand"><span class="brand-mark" aria-label="Heritage Hall Chargers logo"><img class="heritage-logo" src="https://production-gofan-assets.s3.amazonaws.com/uploads/school/logo/OK21060/ChargerHorse%20%282%29.png" alt="Heritage Hall Chargers horse logo" onerror="this.style.display='none';this.parentElement.classList.add('logo-fallback')"></span><div><h1>Heritage Hall</h1><p>Basketball Stats</p></div></div>
+  <div class="navigation">
+  <nav id="dashboardNav" aria-label="Main dashboard navigation">
+   <button class="active" data-view="live">Live Game</button>
+   <button data-view="box">Box Score</button>
+   <button data-view="playlog">Play Log</button>
+   <button data-view="coach">Coach Report</button>
+   <button data-view="season">Games &amp; Season</button>
+   <button data-view="roster">Roster</button>
+  </nav>
+  <button id="morePages" aria-expanded="false" aria-controls="dashboardNav" type="button">More</button>
+  </div>
+  <div class="row app-tools">
+   <details class="tool-menu">
+    <summary aria-label="Backups and exports" title="Backups and exports" data-icon="more"></summary>
+    <div class="tool-menu-list">
+     <button id="backupBtn" data-icon="download">Download backup</button>
+     <button id="restoreBtn" data-icon="upload">Restore backup</button>
+     <input id="restoreFile" type="file" accept=".json" hidden>
+     <button id="eventsCsv" data-icon="table">Export play-by-play</button>
+    </div>
+   </details>
+  </div>
+ </div>
+</header>
+<main>
 <section id="live" class="view active">
   <div class="game-topbar">
-    <div class="game-heading"><span class="eyebrow">CURRENT MATCHUP</span><div class="game-heading-line"><strong id="activeGameTitle">New game · Heritage Hall</strong><span id="activeGameBadge" class="game-badge">NOT STARTED</span></div><span id="activeGameInfo">Your game totals and box score save automatically as you track.</span></div>
-    <div class="game-actions"><button class="secondary" id="gameSaveLive">✓ Save game</button><button class="secondary" id="gameNewLive">＋ New game</button><button class="secondary" id="gameFinishLive">Mark final</button><button id="openGameManager">View all games</button></div>
+    <div class="game-heading">
+      <h2 id="activeGameTitle" class="sr-only">Live game</h2>
+      <span data-icon="calendar" id="gameDateLabel"><time id="activeGameInfo"></time></span>
+      <span id="activeGameBadge" class="game-badge">Ready</span>
+    </div>
+    <div class="game-actions">
+      <button id="gameSettingsToggle" data-icon="settings" aria-expanded="false" aria-controls="gameSettings"><span class="wide-label">Game settings</span><span class="short-label">Settings</span></button>
+      <button id="gameSaveLive" data-icon="save">Save game</button>
+      <button id="gameFinishLive"><span data-icon="flag"></span><span id="finishLabel">Mark final</span></button>
+      <button id="gameNewLive" data-icon="plus">New game</button>
+    </div>
   </div>
-  <div class="card score-shell" aria-label="Live game scoreboard">
-    <div class="score-main">
-      <div class="score-side us"><span class="score-identity"><span class="score-logo"><img src="https://production-gofan-assets.s3.amazonaws.com/uploads/school/logo/OK21060/ChargerHorse%20%282%29.png" alt="Heritage Hall Chargers" onerror="this.style.display='none';this.parentElement.classList.add('logo-fallback')"></span><span class="score-team" id="sbOurName">Heritage Hall</span></span><strong id="scoreOur">0</strong></div>
-      <div class="score-mid"><span class="versus">Live game</span><div class="score-controls">
+  <div class="game-settings card" id="gameSettings" hidden>
+    <div class="settings-content"><div class="grid"><div><label for="ourName">Our team</label><input id="ourName" value="Heritage Hall"></div><div><label for="oppName">Opponent</label><input id="oppName" placeholder="Opponent name"></div><div><label for="date">Game date</label><input id="date" type="date"></div><div><label for="finalOurScore">Correct our final score (optional)</label><input id="finalOurScore" type="number" min="0" placeholder="From play log"></div><div><label for="finalOppScore">Correct opponent final score (optional)</label><input id="finalOppScore" type="number" min="0" placeholder="From play log"></div></div><p class="muted">The scoreboard can be corrected separately. Team box-score totals are the sum of player stats.</p></div>
+    <div class="settings-actions"><button id="openGameManager" class="secondary">View all games</button><button id="settingsDone">Done</button></div>
+  </div>
+  <div class="score-shell" role="group" aria-label="Live game scoreboard">
+    <div class="score-main court">
+      <div class="score-side us"><span class="score-team" id="sbOurName">Heritage Hall</span><strong id="scoreOur">0</strong></div>
+      <div class="score-mid"><span class="versus">VS</span><div class="score-controls">
         <div><label for="period">Period</label><select id="period"><option>1</option><option>2</option><option>3</option><option>4</option><option>OT1</option><option>OT2</option><option>OT3</option></select></div>
         <div><label for="clock">Clock</label><input id="clock" placeholder="8:00" inputmode="text" aria-label="Game clock"></div>
       </div></div>
       <div class="score-side"><span class="score-team" id="sbOppName">Opponent</span><strong id="scoreOpp">0</strong></div>
     </div>
-    <div class="score-footer">
-      <div class="score-mini"><span>FG <strong id="ourFG">0/0</strong></span><span>3PT <strong id="our3">0/0</strong></span><span>FT <strong id="ourFT">0/0</strong></span><span>Events <strong id="eventTotal">0</strong></span></div><div class="team-rate-live" aria-label="Live team rebound and assist percentages"><span><small>OREB%</small><strong id="liveOrebRate">—</strong></span><span><small>DREB%</small><strong id="liveDrebRate">—</strong></span><span><small>TRB%</small><strong id="liveRebRate">—</strong></span><span><small>AST%</small><strong id="liveAssistRate">—</strong></span></div>
-      <details class="game-settings"><summary>Game settings</summary><div class="settings-content"><div class="grid"><div><label for="ourName">Our team</label><input id="ourName" value="Heritage Hall"></div><div><label for="oppName">Opponent</label><input id="oppName" placeholder="Opponent name"></div><div><label for="date">Game date</label><input id="date" type="date"></div><div><label for="finalOurScore">Correct our final score (optional)</label><input id="finalOurScore" type="number" min="0" placeholder="From play log"></div><div><label for="finalOppScore">Correct opponent final score (optional)</label><input id="finalOppScore" type="number" min="0" placeholder="From play log"></div></div><p class="muted">The scoreboard can be corrected separately. Team box-score totals are the sum of player stats.</p></div></details>
+    <div class="score-footer" role="group" aria-label="Team stats and number of plays">
+      <span title="Field goals made and attempted">FG<strong id="ourFG">0/0</strong></span>
+      <span title="Three-pointers made and attempted">3PT<strong id="our3">0/0</strong></span>
+      <span title="Free throws made and attempted">FT<strong id="ourFT">0/0</strong></span>
+      <span title="Offensive rebound percentage">OREB%<strong id="liveOrebRate">—</strong></span>
+      <span title="Defensive rebound percentage">DREB%<strong id="liveDrebRate">—</strong></span>
+      <span title="Total rebound percentage">TRB%<strong id="liveRebRate">—</strong></span>
+      <span title="Assisted field goal percentage">AST%<strong id="liveAssistRate">—</strong></span>
+      <span>Plays<strong id="eventTotal">0</strong></span>
     </div>
   </div>
-
   <div class="tap-board" id="tapBoard">
     <div class="card tap-primary-card">
-      <div class="tap-title"><h2>What happened?</h2><span class="pill">Tap a play → tap a player</span></div>
-      <p class="tap-kicker">Each play becomes one row. For an assisted basket, tap <b>2 + AST</b> or <b>3 + AST</b>, then select the scorer and passer.</p>
-      <div class="tap-group"><h3>Made shots</h3><div class="tap-buttons">
-        <button class="made" data-tap-event="2PT Made">✓ Made 2 <span>2 points</span></button>
-        <button class="made" data-tap-event="3PT Made">✓ Made 3 <span>3 points</span></button>
-        <button class="made assisted-shot" data-tap-assisted-shot="2PT Made" title="One play: scorer gets 2 points; teammate gets 1 assist">✓ 2 + AST <span>Scorer + passer</span></button>
-        <button class="made assisted-shot" data-tap-assisted-shot="3PT Made" title="One play: scorer gets 3 points; teammate gets 1 assist">✓ 3 + AST <span>Scorer + passer</span></button>
-        <button class="made" data-tap-event="FT Made">✓ Free throw <span>1 point</span></button>
-      </div></div>
-      <div class="tap-group"><h3>Missed shots</h3><div class="tap-buttons">
-        <button class="miss" data-tap-event="2PT Missed">✕ Missed 2 <span>Field goal attempt</span></button>
-        <button class="miss" data-tap-event="3PT Missed">✕ Missed 3 <span>3-point attempt</span></button>
-        <button class="miss" data-tap-event="FT Missed">✕ Missed FT <span>Free throw attempt</span></button>
-      </div></div>
-      <div class="tap-group opponent-stat-group"><h3>Opponent stats <span class="opp-group-hint">Yellow buttons · one tap · no player selection</span></h3>
+      <div class="team-panels">
+       <section aria-labelledby="ourPlayTitle" class="entry-panel">
+        <div class="panel-heading"><h2 data-icon="jersey" id="ourPlayTitle">Our team</h2><span>Pick a play, then a player</span></div>
         <div class="tap-buttons">
-          <button data-tap-opp="Opponent 2PT Made">Opp made 2 <span>+2 opponent</span></button>
-          <button data-tap-opp="Opponent 3PT Made">Opp made 3 <span>+3 opponent</span></button>
-          <button data-tap-opp="Opponent FT Made">Opp FT made <span>+1 opponent</span></button>
-          <button data-tap-opp="Opponent 2PT Missed">Opp missed 2 <span>FG attempt</span></button>
-          <button data-tap-opp="Opponent 3PT Missed">Opp missed 3 <span>3PT attempt</span></button>
-          <button data-tap-opp="Opponent FT Missed">Opp missed FT <span>FT attempt</span></button>
-          <button data-tap-opp="Opponent Turnover">Opp turnover</button>
-          <button data-tap-opp="Opponent Offensive Rebound">Opp off. rebound</button>
-          <button data-tap-opp="Opponent Defensive Rebound">Opp def. rebound</button>
+          <button class="made" data-tap-event="2PT Made" aria-label="2PT Made">Made 2</button>
+          <button class="made" data-tap-event="3PT Made" aria-label="3PT Made">Made 3</button>
+          <button class="made" data-tap-event="FT Made" aria-label="FT Made">Made FT</button>
+          <button class="miss" data-tap-event="2PT Missed" aria-label="2PT Missed">Miss 2</button>
+          <button class="miss" data-tap-event="3PT Missed" aria-label="3PT Missed">Miss 3</button>
+          <button class="miss" data-tap-event="FT Missed" aria-label="FT Missed">Miss FT</button>
+          <button class="assisted-shot" data-tap-assisted-shot="2PT Made" aria-label="2PT Made with assist" title="Pick the scorer, then the passer">2 + AST</button>
+          <button class="assisted-shot" data-tap-assisted-shot="3PT Made" aria-label="3PT Made with assist" title="Pick the scorer, then the passer">3 + AST</button>
+          <button class="turnover" data-tap-event="Turnover" aria-label="Turnover">Turnover</button>
         </div>
-        <p class="opp-group-note">Record opposing misses as well as makes to calculate opponent FG% and eFG%. During two-person tracking, your partner handles rebounds.</p>
+       </section>
+       <section aria-labelledby="otherPlayTitle" class="entry-panel opponent-stat-group">
+        <div class="panel-heading"><h2 data-icon="jersey" id="otherPlayTitle">Opponent</h2><span>One tap</span></div>
+        <div class="tap-buttons">
+          <button class="made" data-tap-opp="Opponent 2PT Made" aria-label="Opponent 2PT Made">Made 2</button>
+          <button class="made" data-tap-opp="Opponent 3PT Made" aria-label="Opponent 3PT Made">Made 3</button>
+          <button class="made" data-tap-opp="Opponent FT Made" aria-label="Opponent FT Made">Made FT</button>
+          <button class="miss" data-tap-opp="Opponent 2PT Missed" aria-label="Opponent 2PT Missed">Miss 2</button>
+          <button class="miss" data-tap-opp="Opponent 3PT Missed" aria-label="Opponent 3PT Missed">Miss 3</button>
+          <button class="miss" data-tap-opp="Opponent FT Missed" aria-label="Opponent FT Missed">Miss FT</button>
+          <button class="stat-button" data-tap-opp="Opponent Offensive Rebound" aria-label="Opponent Offensive Rebound">Off. reb</button>
+          <button class="stat-button" data-tap-opp="Opponent Defensive Rebound" aria-label="Opponent Defensive Rebound">Def. reb</button>
+          <button class="turnover" data-tap-opp="Opponent Turnover" aria-label="Opponent Turnover">Turnover</button>
+        </div>
+       </section>
       </div>
-      <div class="tap-group"><h3>Other plays</h3><div class="tap-buttons">
-        <button class="rebound" data-tap-event="Defensive Rebound">Def. rebound</button>
-        <button class="rebound" data-tap-event="Offensive Rebound">Off. rebound</button>
-        <button data-tap-event="Turnover">Turnover</button>
-        <button data-tap-event="Steal">Steal</button>
-        <button data-tap-event="Block">Block</button>
-        <button data-tap-event="Foul">Foul</button>
-        <button data-tap-event="Deflection">Deflection</button>
-        <button data-tap-event="Charge Taken">Charge taken</button>
-      </div></div>
-      <details class="log-details"><summary>Coach tags and less common plays</summary>
+      <section class="defense-panel" aria-labelledby="defenseTitle">
+        <div class="panel-heading"><h3 id="defenseTitle">Rebounding &amp; defense</h3><span id="oppReboundsLogged"></span></div>
+        <div class="tap-buttons">
+          <button class="stat-button" data-tap-event="Offensive Rebound" aria-label="Offensive Rebound">Off. rebound</button>
+          <button class="stat-button" data-tap-event="Defensive Rebound" aria-label="Defensive Rebound">Def. rebound</button>
+          <button class="stat-button" data-tap-event="Steal" aria-label="Steal">Steal</button>
+          <button class="stat-button" data-tap-event="Block" aria-label="Block">Block</button>
+          <button class="stat-button" data-tap-event="Foul" aria-label="Foul">Foul</button>
+          <button class="stat-button" data-tap-event="Deflection" aria-label="Deflection">Deflection</button>
+          <button class="stat-button" data-tap-event="Charge Taken" aria-label="Charge Taken">Charge taken</button>
+        </div>
+      </section>
+      <div class="extra-tools">
+        <details class="log-details"><summary>Coach tags</summary>
         <div class="tap-buttons" style="margin-top:12px">
           <button data-tap-event="Missed Open Pass">Missed open pass</button>
           <button data-tap-event="Kill">Kill</button>
@@ -554,18 +289,22 @@ body{overflow-x:clip}
           <button data-tap-event="Paint Touch">Paint touch</button>
         </div>
       </details>
-      <div class="tap-assist-strip" id="tapAssistStrip"><span class="tap-assist-msg" id="tapAssistText"></span><button id="tapAddAssist">＋ Add assist</button><button id="tapNoAssist" class="secondary">Dismiss</button></div>
+        <button id="tapLegacy" aria-expanded="false">More play types</button>
+      </div>
     </div>
-    <div class="card">
-      <div class="tap-side-title"><h2>Quick tools</h2><span class="pill">Live game</span></div>
-      <p class="tap-kicker" style="margin:4px 0 12px">Opponent shots, misses, turnovers and rebounds are now with the other stat buttons.</p>
-      <p class="tap-kicker" id="oppReboundsLogged">Opponent OREB: 0 · DREB: 0</p>
-      <div class="tap-utility" style="margin-top:12px"><button id="tapSetFive" hidden>Set five</button><button id="tapQuickSub" hidden>⇄ Quick sub</button><button id="tapOpenLog">Play log</button></div><div class="lineup-live-hint" id="lineupLiveHint" hidden aria-live="polite">Set five at tip-off to enable +/- and live usage.</div>
-      <div class="tap-side-title" style="margin-top:22px"><h2>Recent plays</h2><span class="pill" id="tapEventCount">0 logged</span></div>
+    <aside class="card play-feed">
+      <div class="panel-heading"><h2 data-icon="history">Recent plays</h2><span id="tapEventCount">0 logged</span>
+        <button id="tapOpenLog" data-icon="arrow">View log</button></div>
       <div class="tap-recent" id="tapRecent"></div>
-      <div class="tap-bottom"><button class="danger" id="tapUndo">↶ Undo last play</button><button id="tapLegacy" class="secondary">More play types</button></div>
-      <div id="tapStatus" class="status" aria-live="polite"></div>
-    </div>
+      <div class="play-feedback">
+        <div class="tap-assist-strip" id="tapAssistStrip"><span class="tap-assist-msg" id="tapAssistText"></span><button id="tapAddAssist">Add assist</button><button id="tapNoAssist" class="secondary">Dismiss</button></div>
+        <div id="tapStatus" class="status" aria-live="polite"></div>
+        <span id="recentCaption"></span>
+        <button id="tapUndo" data-icon="undo">Undo last play</button>
+      </div>
+      <div class="tap-utility" hidden><button id="tapSetFive" hidden>Set five</button><button id="tapQuickSub" hidden>Quick sub</button></div>
+      <div id="lineupLiveHint" hidden></div>
+    </aside>
   </div>
   <div class="live-board">
     <div class="card">
@@ -615,9 +354,8 @@ body{overflow-x:clip}
 
 
 <section id="playlog" class="view">
-  <div class="card"><div class="tap-title"><h2>Play-by-play</h2><span class="pill">Recorded automatically</span></div>
-    <p class="muted">Every tap updates player and team totals automatically. Use Edit to correct a play. There is no quarter or clock tracking required.</p>
-    <div class="tap-log-toolbar"><div style="flex:1;min-width:220px;max-width:420px"><label for="tapLogSearch">Find a play</label><input id="tapLogSearch" type="search" placeholder="Search player, event, period…"></div><button id="tapLogDownload">Export Excel/CSV</button></div>
+  <div class="card"><div class="section-kicker">Play log</div><h2 id="logGameTitle">Play-by-play</h2>
+    <div class="tap-log-toolbar"><div style="flex:1;min-width:220px;max-width:420px"><label for="tapLogSearch">Find a play</label><input id="tapLogSearch" type="search" placeholder="Search by player or play…"></div><button id="tapLogDownload">Export Excel/CSV</button></div>
     <div class="tablewrap" style="max-height:70vh"><table class="tap-log-table"><thead><tr><th>Play</th><th>Quarter</th><th>Clock</th><th>Team</th><th>Player</th><th>Action</th><th>Pts</th><th>Assist / related</th><th>Detail</th><th></th></tr></thead><tbody id="tapLogRows"></tbody></table></div>
   </div>
 </section>
@@ -632,10 +370,10 @@ body{overflow-x:clip}
   <div class="box-edit-modal" role="dialog" aria-modal="true" aria-labelledby="boxEditTitle"><div class="box-edit-head"><div><span class="eyebrow">POSTGAME CORRECTIONS</span><h2 id="boxEditTitle">Edit game box score</h2><p>Blank fields use play-by-play values. Enter a value to replace that game stat.</p></div><button type="button" id="closeBoxEdit" class="secondary" aria-label="Close box score editor">✕</button></div><div id="boxEditFields" class="box-edit-fields"></div><div class="box-edit-foot"><button id="resetBoxEdit" class="secondary">Use play log for all</button><button id="cancelBoxEdit" class="secondary">Cancel</button><button id="saveBoxEdit">Save corrections</button></div></div>
 </div>
 <section id="box" class="view">
-<div class="card box-card"><div class="section-kicker">INDIVIDUAL GAME</div><h2 id="boxGameTitle">Player box score</h2><p class="muted">Your team stats sum automatically from all player box scores, including postgame corrections. No minutes or on/off needed.</p><div class="tablewrap"><table><thead><tr><th>Player</th><th>PTS</th><th>OREB</th><th>DREB</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th><th>FGM/A</th><th>3PM/A</th><th>FTM/A</th><th>eFG%</th><th>TS%</th><th>GmScr</th><th>Correct</th></tr></thead><tbody id="boxRows"></tbody><tfoot id="boxTeamTotalRow"></tfoot></table></div>
+<div class="card box-card"><div class="section-kicker">BOX SCORE</div><h2 id="boxGameTitle">Player box score</h2><p class="muted">Team totals include player corrections. Use Edit to correct a player’s stats.</p><div class="tablewrap"><table><thead><tr><th>Player</th><th>PTS</th><th>OREB</th><th>DREB</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th><th>FGM/A</th><th>3PM/A</th><th>FTM/A</th><th>eFG%</th><th>TS%</th><th>GmScr</th><th>Correct</th></tr></thead><tbody id="boxRows"></tbody><tfoot id="boxTeamTotalRow"></tfoot></table></div>
 <div class="actions"><button id="boxCsv">Export Box Score CSV</button><button class="secondary" id="boxGameSave">✓ Save this game</button></div>
-<p class="muted">Use <b>Edit</b> next to any player to add or correct stats after the game. Manual values override that player's play-log totals for the selected fields. Team and season totals update automatically.</p><p class="muted">Team totals may differ from the scoreboard if a scoring play is missing or a player was corrected afterward.</p><div id="boxAdvancedQuality" class="advanced-quality" hidden></div></div>
-<div class="card"><h2>Team summary · sum of players</h2><div id="teamSummary" class="metrics"></div><h3>Rebound and assisted-shot rates</h3><div id="gameRateMetrics" class="metrics"></div><p id="gameRateNote" class="muted"></p><p class="muted">OREB% = our offensive rebounds ÷ (our OREB + opponent defensive rebounds). DREB% = our defensive rebounds ÷ (our DREB + opponent offensive rebounds). TRB% = our total rebounds ÷ both teams’ total rebounds. AST% = assists ÷ made field goals.</p></div>
+<p class="muted">Corrections replace the selected stats for this game and update season totals. The scoreboard can be corrected separately in Game settings.</p><div id="boxAdvancedQuality" class="advanced-quality" hidden></div></div>
+<div class="card"><h2>Team totals</h2><div id="teamSummary" class="metrics"></div><h3>Rebound and assisted-shot rates</h3><div id="gameRateMetrics" class="metrics"></div><p id="gameRateNote" class="muted"></p><p class="muted">OREB% = our offensive rebounds ÷ (our OREB + opponent defensive rebounds). DREB% = our defensive rebounds ÷ (our DREB + opponent offensive rebounds). TRB% = our total rebounds ÷ both teams’ total rebounds. AST% = assists ÷ made field goals.</p></div>
 </section>
 
 <section id="lineups" class="view">
@@ -645,25 +383,25 @@ body{overflow-x:clip}
 </section>
 
 <section id="coach" class="view">
-<div class="card"><h2>Coach's custom tracking</h2><p class="muted">Use these entries live. Add the coach's exact definitions for “kill” and “gap” in Notes or Tags until the definitions are confirmed.</p><div class="metrics"><div class="metric"><span>Missed open passes</span><strong id="missedPasses">0</strong></div><div class="metric"><span>Kills</span><strong id="kills">0</strong></div><div class="metric"><span>Gaps</span><strong id="gaps">0</strong></div><div class="metric"><span>Tags</span><strong id="tagsCount">0</strong></div><div class="metric"><span>Deflections</span><strong id="deflections">0</strong></div><div class="metric"><span>Charges taken</span><strong id="charges">0</strong></div><div class="metric"><span>Floor Touches</span><strong id="floorCount">—</strong></div></div><h3>Coach event log</h3><div class="tablewrap"><table><thead><tr><th>Period</th><th>Clock</th><th>Team</th><th>Event</th><th>Related</th><th>Tag / detail</th></tr></thead><tbody id="coachRows"></tbody></table></div><div class="actions"><button id="coachCsv">Export Coach Report CSV</button></div></div>
+<div class="card"><span class="section-kicker">Coach report</span><h2 id="coachGameTitle">Game breakdown</h2><div class="metrics"><div class="metric"><span>Missed open passes</span><strong id="missedPasses">0</strong></div><div class="metric"><span>Kills</span><strong id="kills">0</strong></div><div class="metric"><span>Gaps</span><strong id="gaps">0</strong></div><div class="metric"><span>Tags</span><strong id="tagsCount">0</strong></div><div class="metric"><span>Deflections</span><strong id="deflections">0</strong></div><div class="metric"><span>Charges taken</span><strong id="charges">0</strong></div><div class="metric"><span>Floor Touches</span><strong id="floorCount">—</strong></div></div><h3>Coach event log</h3><div class="tablewrap"><table><thead><tr><th>Period</th><th>Clock</th><th>Team</th><th>Event</th><th>Related</th><th>Tag / detail</th></tr></thead><tbody id="coachRows"></tbody></table></div><div class="actions"><button id="coachCsv">Export Coach Report CSV</button></div></div>
 </section>
 
 <section id="season" class="view">
-  <div class="season-hero"><div><span class="eyebrow">THE FULL SEASON</span><h2><span id="seasonTeamName">Heritage Hall</span> <em>Season center</em></h2><p>Record each game once. Every saved matchup feeds the season totals automatically.</p></div><div class="hero-actions"><button id="seasonNewGame">＋ Start new game</button><button id="seasonBackup" class="secondary">Download backup</button></div></div>
-  <div class="season-summary" id="seasonSummary"></div><div class="card"><div class="section-header"><div><span class="section-kicker">TEAM EFFICIENCY</span><h2>Season rebound and assist rates</h2></div></div><div id="seasonRateMetrics" class="metrics"></div><p id="seasonRateNote" class="muted"></p><p class="muted">These are weighted from season totals (not averages of each game’s percentages). They include postgame player corrections.</p></div>
+  <div class="season-hero"><div><span class="eyebrow">Games &amp; season</span><h2 id="seasonTeamName">Heritage Hall</h2></div><div class="hero-actions"><button id="seasonNewGame">New game</button><button id="seasonBackup" class="secondary">Download backup</button></div></div>
+  <div class="season-summary" id="seasonSummary"></div><div class="card" id="seasonRates"><div class="section-header"><div><span class="section-kicker">TEAM EFFICIENCY</span><h2>Season rebound and assist rates</h2></div></div><div id="seasonRateMetrics" class="metrics"></div><p id="seasonRateNote" class="muted"></p><p class="muted">These are weighted from season totals (not averages of each game’s percentages). They include postgame player corrections.</p></div>
   <div class="card season-roster-card"><div class="section-header"><div><span class="section-kicker">SEASON PERFORMANCE</span><h2>Player season stats</h2><p class="muted">Combined totals and per-game averages. Select a player to see which games make up their season.</p></div><div class="inline-filter"><label for="seasonFilter">Find player</label><input type="search" id="seasonFilter" placeholder="Search roster..."></div></div>
   <div class="tablewrap season-tablewrap"><table><thead><tr><th>Player</th><th>GP</th><th>PTS</th><th>PPG</th><th>REB</th><th>RPG</th><th>AST</th><th>APG</th><th>STL</th><th>BLK</th><th>TO</th><th>FG</th><th>FG%</th><th>3PT</th><th>3P%</th><th>FT</th><th>FT%</th><th>eFG%</th><th>TS%</th><th>GmScr</th></tr></thead><tbody id="seasonPlayerRows"></tbody><tfoot id="seasonTeamTotalRow"></tfoot></table></div>
   <p class="muted" style="margin:10px 0 0">Team season totals add together every player’s stats across saved games, including game corrections.</p><div id="seasonPlayerDetail" class="season-detail" hidden></div></div>
-  <div class="card"><div class="section-header"><div><span class="section-kicker">GAME LIBRARY</span><h2>Saved games</h2><p class="muted">Mark a matchup Final when it's complete so the season win-loss record only counts finished games. Click Open to return to any game's box score, play log, or live entry. Changes automatically refresh your season stats.</p></div><span id="seasonGameCounter" class="count-pill">0 games</span></div>
+  <div class="card" id="savedGamePanel"><div class="section-header"><div><h2>Saved games</h2><p class="muted">Only final games count toward the win–loss record.</p></div><span id="seasonGameCounter" class="count-pill">0 games</span></div>
     <div class="game-library" id="gameLibrary"></div>
     <details class="season-options"><summary>Export and game details</summary><div class="season-edit-controls"><div><label>Current game label</label><input id="gameLabel" placeholder="e.g. vs. rival · regular season"></div><div><label>Notes / result</label><input id="resultNote" placeholder="Optional note"></div></div><div class="actions"><button id="saveSeason">Save current game</button><button id="seasonCsv" class="secondary">Export all play logs CSV</button><button id="seasonBoxCsv" class="secondary">Export game box scores CSV</button><button id="seasonTotalsCsv" class="secondary">Export season totals CSV</button><button id="jsonBackup" class="secondary">Full JSON backup</button><button id="wipeSeason" class="danger">Delete all saved games</button></div>
     <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Game</th><th>Date</th><th>Opponent</th><th>Events</th><th>Notes</th><th>Actions</th></tr></thead><tbody id="seasonRows"></tbody></table></div></details>
-    <div class="storage-reminder">🔒 Saved locally in this browser, not online. Download a JSON backup regularly, especially before moving to another device or clearing browser data.</div>
+    <div class="storage-reminder">Games save in this browser. Download a backup before changing devices or clearing browser data.</div>
   </div>
 </section>
 
 <section id="roster" class="view">
-<div class="card"><h2>Roster library</h2><p class="muted">For Heritage Hall, use <b>Set who suits up tonight</b> before each game. Players can be added back when they return from injury. Earlier games keep the exact roster and statistics recorded for that night.</p><div class="row"><div><label>Saved roster</label><select id="rosterProfile"></select></div><div><label>New roster name</label><input id="newRosterName" placeholder="e.g. Boston Celtics"></div></div><div class="actions"><button id="loadRosterProfile">Load selected roster</button><button id="saveRosterProfile" class="secondary">Save current roster</button><button id="saveAsRoster" class="secondary">Save as new roster</button><button id="newCelticsRoster" class="secondary">Create Celtics test roster</button><button id="addRosterPlayer" class="secondary">＋ Add player</button><button id="refreshHeritageRoster" class="secondary">Update Heritage Hall roster</button></div><div id="rosterProfileStatus" class="status"></div></div>
+<div class="card"><span class="section-kicker">Game setup</span><h2>Roster library</h2><p class="muted">For Heritage Hall, use <b>Set who suits up tonight</b> before each game. Players can be added back when they return from injury. Earlier games keep the exact roster and statistics recorded for that night.</p><div class="row"><div><label>Saved roster</label><select id="rosterProfile"></select></div><div><label>New roster name</label><input id="newRosterName" placeholder="e.g. Boston Celtics"></div></div><div class="actions"><button id="loadRosterProfile">Load selected roster</button><button id="saveRosterProfile" class="secondary">Save current roster</button><button id="saveAsRoster" class="secondary">Save as new roster</button><button id="newCelticsRoster" class="secondary">Create Celtics test roster</button><button id="addRosterPlayer" class="secondary">＋ Add player</button><button id="refreshHeritageRoster" class="secondary">Update Heritage Hall roster</button></div><div id="rosterProfileStatus" class="status"></div></div>
 <div class="card"><h2>Roster</h2><p class="muted">These are the players currently selected for this game. You can change the game-night varsity lineup whenever needed; old saved games keep their own player lists. Jersey numbers can repeat.</p><div class="tablewrap"><table><thead><tr><th>Name</th><th>#</th><th>Position</th><th>Grade</th><th>Height</th><th>Weight (lb)</th></tr></thead><tbody id="rosterRows"></tbody></table></div><div class="actions"><button id="saveRoster">Save roster edits</button><button id="rosterCsv" class="secondary">Export roster CSV</button></div></div>
 <div class="card"><h2>Definitions & data quality</h2><p><b>Coach-defined stats:</b> “Kills” and “gaps” must match your coach's definitions. The tracker records the labels but does not assume what they mean.</p><p><b>Automatic stats:</b> We calculate shooting percentages, eFG%, TS%, and Game Score from each player. Minutes, substitutions, and on/off do not need to be tracked.</p><p><b>Hudl:</b> Hudl stat categories differ by workflow/team settings. Confirm the exact Hudl checklist your coach expects; this tracker includes a broad set of standard events and custom coaching tags but cannot claim a perfect replica of every Hudl configuration.</p></div>
 </section>
@@ -959,7 +697,7 @@ $("playerTiles").addEventListener("click",e=>{const b=e.target.closest("[data-pl
 $("playerSearch").addEventListener("input",renderPlayerTiles);
 $("player").addEventListener("change",()=>renderLive(calc()));
 $("add").addEventListener("click",addEvent);$("undo").addEventListener("click",()=>{events.pop();render()});$("resetEntry").addEventListener("click",()=>{["tag","notes"].forEach(id=>$(id).value="");$("related").selectedIndex=0;$("points").value="";});
-$("filterTeam").addEventListener("change",render);$("search").addEventListener("input",render);setupIds.forEach(id=>$(id).addEventListener("change",()=>{persist();if(id==="ourName"||id==="oppName")renderLive(calc())}));
+$("filterTeam").addEventListener("change",render);$("search").addEventListener("input",render);setupIds.forEach(id=>$(id).addEventListener("change",()=>{persist();if(["ourName","oppName","date"].includes(id)){renderLive(calc());renderSeasonCenter()}}));
 $("saveLineup").addEventListener("click",()=>saveLineup(false));$("startFive").addEventListener("click",()=>saveLineup(true));
 $("saveRoster").addEventListener("click",()=>{document.querySelectorAll("#rosterRows input").forEach(i=>{let r=+i.dataset.r,c=+i.dataset.c;if(c===5)roster[r][c]=i.checked;else roster[r][c]=c===4?+i.value:c===7?(i.value===""?"":+i.value):i.value});setupForm();render()});
 $("loadRosterProfile").addEventListener("click",()=>switchRoster($("rosterProfile").value));
@@ -1066,15 +804,24 @@ function tapRecord(type,player,team="Our Team",assister=""){
 function tapOpenLog(){const b=document.querySelector('nav button[data-view="playlog"]');b?.click();}
 function tapRefresh(){
  const last=events.slice(-8).reverse();
- $("tapEventCount").textContent=events.length+" logged";
+ $("tapEventCount").textContent=events.length;
+ $("tapUndo").disabled=!events.length;
+ const latest=last[0];
+ const latestPlayer=latest?.team==="Opponent"?($("oppName").value||"Opponent"):latest?.player;
+ $("recentCaption").textContent=latest?latestPlayer+" · "+statDisplayName(latest.type).replace(/^Opponent /,""):"";
  $("tapRecent").innerHTML=last.length?last.map((e,i)=>{
  const idx=events.length-i;
- return `<div class="tap-row"><span class="tap-index">${idx}</span><div><strong>${esc(e.team==="Opponent"?"Opponent":e.player)} · ${esc(statDisplayName(e.type).replace("Opponent ",""))}</strong><small>${e.assistPlayer?"AST: "+esc(e.assistPlayer):"Game totals"}</small></div><span class="tap-points ${e.team==="Opponent"?"opp":""}">${e.points?"+"+e.points:""}</span></div>`;
- }).join(""):'<div class="empty-activity" style="margin-top:8px">Nothing logged yet. Tap a play to begin.</div>';
+ const opp=e.team==="Opponent";
+ const actor=opp?($("oppName").value||"Opponent"):e.player;
+ const action=statDisplayName(e.type).replace(/^Opponent /,"");
+ const assist=e.assistPlayer?" · AST "+esc(e.assistPlayer):"";
+ return `<div class="tap-row${opp?' away':''}"><span class="tap-index">${idx}</span><div><strong>${esc(actor)}</strong><small>${esc(action)}${assist}</small></div><span class="tap-points">${e.points?"+"+e.points:""}</span></div>`;
+ }).join(""):'<div class="feed-empty"><span class="ball-art" aria-hidden="true"></span><strong>No plays yet</strong><span>Record a play to start the log.</span></div>';
+ $("tapRecent").scrollTop=0;
  const shot=events.find(e=>e.id===tapAssistFor);
  const canAssist=!!(shot&&["2PT Made","3PT Made"].includes(shot.type)&&!shot.assistPlayer);
  $("tapAssistStrip").classList.toggle("show",canAssist);
- if(canAssist)$("tapAssistText").textContent=`${shot.player} made a shot. Add an assist if someone set it up.`;
+ if(canAssist)$("tapAssistText").textContent=`Assist on ${shot.player}’s basket?`;
  const search=$("tapLogSearch").value.toLowerCase().trim();
  $("tapLogRows").innerHTML=events.map((e,i)=>({e,i})).filter(({e,i})=>!search||`${i+1} ${e.period} ${e.clock} ${e.team} ${e.player} ${statDisplayName(e.type)} ${e.type} ${e.related} ${e.detail} ${e.notes}`.toLowerCase().includes(search)).reverse().map(({e,i})=>`<tr><td>${i+1}</td><td>${esc(e.period)}</td><td>${esc(e.clock)||"—"}</td><td>${esc(e.team)}</td><td>${esc(e.player)}</td><td>${esc(statDisplayName(e.type))}${e.source==='coach-support'?'<span class="collab-play-origin">Partner</span>':''}</td><td>${e.points||"—"}</td><td>${esc(e.assistPlayer||e.related)||"—"}</td><td>${esc(e.detail||e.tag||e.notes)||"—"}</td><td><button class="small secondary" data-tap-edit="${i}" ${e.source==='coach-support'?'disabled title="Delete and re-enter to correct a partner play"':''}>Edit</button> <button class="small danger" data-tap-delete="${i}">Delete</button></td></tr>`).join("")||'<tr><td colspan="10" style="text-align:center">No plays recorded.</td></tr>';
 }
@@ -1117,7 +864,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&tapMode)tapClose()}
 $("tapSetFive").addEventListener("click",()=>tapShowDialog("lineup"));
 $("tapOpenLog").addEventListener("click",tapOpenLog);
 $("tapUndo").addEventListener("click",()=>{if(!events.length)return;tapRemoveEvent(events.length-1);$("tapStatus").textContent="↶ Last play removed"});
-$("tapLegacy").addEventListener("click",()=>{const open=$("live").classList.toggle("show-advanced");$("tapLegacy").textContent=open?"Hide extra plays":"More play types";});
+$("tapLegacy").addEventListener("click",()=>{const open=$("live").classList.toggle("show-advanced");$("tapLegacy").textContent=open?"Hide extra plays":"More play types";$("tapLegacy").setAttribute("aria-expanded",open);if(open)document.querySelector(".live-board").scrollIntoView({block:"start"});});
 $("tapAddAssist").addEventListener("click",()=>tapShowDialog("assist"));
 $("tapNoAssist").addEventListener("click",()=>{tapAssistFor=null;tapRefresh()});
 $("tapLogSearch").addEventListener("input",tapRefresh);
@@ -1127,6 +874,7 @@ $("tapDialogBody").addEventListener("change",e=>{
 });
 function tapRemoveEvent(i){
  if(i<0||i>=events.length)return;
+ $("tapStatus").textContent="";
  events.splice(i,1);
  lineups.forEach(l=>{if(Number(l.eventIndex)>i)l.eventIndex=Number(l.eventIndex)-1;});
  tapAssistFor=null;render();
@@ -1320,7 +1068,7 @@ function renderSeasonCenter(){
  const d=computeSeason(),games=d.games;
  $('seasonTeamName').textContent=activeRosterName;
  $('seasonSummary').innerHTML=[
-  ['GAMES TRACKED',games.length,'calendar-days'],['RECORD',d.wins+' – '+d.losses,'trophy'],['TOTAL POINTS',d.for,'activity'],['AVG. POINTS',games.length?displayNumber(d.for/games.length):'—','chart'],['POINT DIFFERENTIAL',(d.for-d.against>0?'+':'')+(d.for-d.against),'trend']
+  ['GAMES TRACKED',games.length,'calendar-days'],['RECORD',d.wins+' – '+d.losses,'trophy'],['TOTAL POINTS',d.for,'activity'],['AVG. POINTS',games.length?displayNumber(d.for/games.length):'—','chart'],['POINT DIFF.',(d.for-d.against>0?'+':'')+(d.for-d.against),'trend']
  ].map(([k,v])=>`<div class="season-kpi"><span>${k}</span><strong>${v}</strong></div>`).join('');
  $('seasonGameCounter').textContent=`${games.length} game${games.length===1?'':'s'}`;
  $('gameLibrary').innerHTML=games.length?games.map(g=>{
@@ -1331,7 +1079,7 @@ function renderSeasonCenter(){
     <div class="game-score"><strong>${score.our} <span>–</span> ${score.opp}</strong><small>${esc(g.status||'In progress')}</small></div></div>
     <div class="game-card-footer"><button data-open-game="${esc(g.id)}" data-target="box">Open box score</button><button class="secondary" data-open-game="${esc(g.id)}" data-target="live">Resume</button><button class="secondary" data-toggle-final="${esc(g.id)}">${g.status==='Final'?'Reopen':'Final'}</button><button class="danger game-delete" data-delete-game="${esc(g.id)}" aria-label="Delete game">✕</button></div>
   </article>`;
- }).join(''):'<div class="season-empty"><strong>No games recorded yet</strong><span>Tap “Start new game,” log your first play, and the game will appear here automatically.</span></div>';
+ }).join(''):'<div class="season-empty"><strong>No games recorded yet</strong><span>Games appear here when you log a play or save a box score.</span></div>';
  const q=($('seasonFilter')?.value||'').toLowerCase().trim();
  $('seasonPlayerRows').innerHTML=d.players.filter(p=>p.name.toLowerCase().includes(q)).map(p=>{
   const fg=p.fga?100*p.fgm/p.fga:null,three=p.tpa?100*p.tpm/p.tpa:null,ft=p.fta?100*p.ftm/p.fta:null,efg=p.fga?100*(p.fgm+.5*p.tpm)/p.fga:null,ts=p.fga+.44*p.fta?100*p.pts/(2*(p.fga+.44*p.fta)):null;
@@ -1343,13 +1091,19 @@ function renderSeasonCenter(){
   detail.innerHTML=`<div class="detail-head"><div><span class="section-kicker">PLAYER GAME LOG</span><h3>${esc(selectedSeasonPlayer)}</h3></div><button class="secondary small" id="closeSeasonPlayer">Close</button></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Opponent</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>FG</th><th>3PT</th><th>FT</th><th></th></tr></thead><tbody>${played.map(g=>{const p=calculateStats(g.events,g.roster||roster,g.boxOverrides||{}).b[selectedSeasonPlayer];return `<tr><td>${esc(g.date)}</td><td>${esc(g.opponent)}</td><td>${p?.pts??0}</td><td>${p?.reb??0}</td><td>${p?.ast??0}</td><td>${p?.stl??0}</td><td>${p?.blk??0}</td><td>${p?.fgm??0}/${p?.fga??0}</td><td>${p?.tpm??0}/${p?.tpa??0}</td><td>${p?.ftm??0}/${p?.fta??0}</td><td><button class="secondary small" data-open-game="${esc(g.id)}" data-target="box">Open</button></td></tr>`;}).join('')||'<tr><td colspan="11">No games played yet.</td></tr>'}</tbody></table></div>`;
  }else {detail.hidden=true;detail.innerHTML='';}
  $('seasonRows').innerHTML=games.map(g=>`<tr><td>${esc(g.label)}</td><td>${esc(g.date)}</td><td>${esc(g.opponent)}</td><td>${g.events.length}</td><td>${esc(g.note||'—')}</td><td><button class="secondary small" data-open-game="${esc(g.id)}" data-target="box">Open</button> <button class="danger small" data-delete-game="${esc(g.id)}">Delete</button></td></tr>`).join('')||'<tr><td colspan="6">No saved games yet.</td></tr>';
- const active=season.find(g=>g.id===activeGameId);
- $('activeGameTitle').textContent=($('ourName').value||activeRosterName)+' vs '+($('oppName').value||'Opponent');
- $('activeGameBadge').textContent=events.length||Object.keys(boxOverrides).length?'AUTO-SAVED':'READY';
- $('activeGameBadge').classList.toggle('recording',events.length>0||Object.keys(boxOverrides).length>0);
- $('activeGameInfo').textContent=($('date').value||localToday())+' · '+events.length+' recorded plays · '+(events.length?'Season totals updated automatically':Object.keys(boxOverrides).length?'Manual box score saved':'Tap a play to get started');
- $('boxGameTitle').textContent=($('ourName').value||activeRosterName)+' vs '+($('oppName').value||'Opponent')+' · Box score';
- $('gameFinishLive').textContent=activeGameStatus==='Final'?'↶ Reopen game':'🏁 Mark final';
+ const matchup=($('ourName').value||activeRosterName)+' vs '+($('oppName').value||'Opponent');
+ const final=activeGameStatus==='Final';
+ const started=events.length>0||Object.keys(boxOverrides).length>0;
+ const date=$('date').value||localToday();
+ $('activeGameTitle').textContent=matchup;
+ $('activeGameBadge').textContent=final?'Final':started?'Live':'Ready';
+ $('activeGameBadge').classList.toggle('recording',started&&!final);
+ $('activeGameInfo').dateTime=date;
+ $('activeGameInfo').textContent=new Date(date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+ $('boxGameTitle').textContent=matchup;
+ $('coachGameTitle').textContent=matchup;
+ $('logGameTitle').textContent=matchup;
+ $('finishLabel').textContent=final?'Reopen game':'Mark final';
 }
 const manualBoxLabels={pts:'Points',oreb:'Off. rebounds',dreb:'Def. rebounds',ast:'Assists',stl:'Steals',blk:'Blocks',to:'Turnovers',pf:'Personal fouls',fgm:'FG made',fga:'FG attempts',tpm:'3PT made',tpa:'3PT attempts',ftm:'FT made',fta:'FT attempts'};
 let editingBoxPlayer='';
@@ -1410,7 +1164,10 @@ renderAdvanced=function(){
  const pct=(n,d)=>d?(100*n/d).toFixed(1)+"%":"—";
  const vals=p=>[p.name,p.pts,p.oreb,p.dreb,p.reb,p.ast,p.stl,p.blk,p.to,p.pf,p.fgm+"/"+p.fga,p.tpm+"/"+p.tpa,p.ftm+"/"+p.fta,pct(p.fgm+0.5*p.tpm,p.fga),pct(p.pts,2*(p.fga+0.44*p.fta)),p.gameScore==null?"—":p.gameScore.toFixed(1)];
  const cells=(arr)=>"<tr>"+arr.map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>";
- $("boxRows").innerHTML=players.map(p=>{const row=cells(vals(p));return row.replace("</tr>","<td><button class=\"small secondary edit-stat-btn\" data-edit-box=\""+esc(p.name)+"\">Edit</button></td></tr>");}).join("");
+ $("boxRows").innerHTML=players.map(p=>{
+  const number=roster.find(r=>r[0]===p.name)?.[1];
+  const jersey=number!=null&&number!=="—"&&number!==""?'<span class="jersey-num">'+esc(number)+'</span>':"";
+  const row=cells(vals(p)).replace("<td>","<td>"+jersey);return row.replace("</tr>","<td><button class=\"small secondary edit-stat-btn\" data-edit-box=\""+esc(p.name)+"\">Edit</button></td></tr>");}).join("");
  $("boxTeamTotalRow").innerHTML=cells([...vals({...team,name:"TEAM TOTALS",gameScore:null}),"—"]);
  const cards=[["Points",team.pts],["Rebounds",team.reb],["Off. rebounds",team.oreb],["Def. rebounds",team.dreb],["Assists",team.ast],["Steals",team.stl],["Blocks",team.blk],["Turnovers",team.to],["Fouls",team.pf],["FG",team.fgm+"/"+team.fga],["FG%",pct(team.fgm,team.fga)],["3PT",team.tpm+"/"+team.tpa],["3PT%",pct(team.tpm,team.tpa)],["FT",team.ftm+"/"+team.fta],["FT%",pct(team.ftm,team.fta)],["eFG%",pct(team.fgm+.5*team.tpm,team.fga)],["TS%",pct(team.pts,2*(team.fga+.44*team.fta))]];
  $("teamSummary").innerHTML=cards.map(c=>"<div class=\"metric\"><span>"+c[0]+"</span><strong>"+c[1]+"</strong></div>").join("");
@@ -1457,7 +1214,7 @@ function renderReboundAssistRates(){
  $("liveDrebRate").textContent=live.dreb;
  $("liveRebRate").textContent=live.reb;
  $("liveAssistRate").textContent=live.ast;
- $("oppReboundsLogged").textContent="Opponent OREB: "+currentOpp.oreb+" · DREB: "+currentOpp.dreb;
+ $("oppReboundsLogged").textContent="Opponent · "+currentOpp.oreb+" OREB / "+currentOpp.dreb+" DREB";
  const metric=(label,value,desc)=>'<div class="metric" title="'+esc(desc)+'"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';
  $("gameRateMetrics").innerHTML=[
   metric("Offensive rebound %",live.oreb,currentTeam.oreb+" our OREB / ("+currentTeam.oreb+" our OREB + "+currentOpp.dreb+" opp DREB)"),
@@ -1493,4 +1250,4 @@ const originalRender=render;
 render=function(){originalRender();tapRefresh();renderAdvanced();renderSeasonCenter();renderReboundAssistRates();};
 
 setupForm();load();renderRosterProfiles();if(!$("date").value)$("date").value=localToday();setupForm();render();
-</script><script src="streamline.js"></script><script src="season-recovery.js"></script><script src="team-season.js"></script><script src="advanced-analytics.js"></script><script src="collab.js"></script><script src="film-review.js"></script></body></html>
+</script><script src="streamline.js"></script><script src="season-recovery.js"></script><script src="team-season.js"></script><script src="advanced-analytics.js"></script><script src="collab.js"></script><script src="film-review.js"></script><script src="dashboard.js"></script></body></html>

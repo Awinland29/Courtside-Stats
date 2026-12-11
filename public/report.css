@@ -160,3 +160,118 @@ button{cursor:pointer}
 .overview-group .coach-overview-tile{border-top:1px solid #dbe5ec}
 @media(max-width:920px){.overview-group-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{.coach-overview{break-inside:auto}.coach-overview-grid{display:flex;gap:9px}.overview-group{break-inside:avoid-page}.overview-group-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.overview-group h3{margin:0 0 4px;font-size:10px}.overview-group .coach-overview-tile{min-height:65px;padding:6px 8px}.overview-group .coach-overview-value{font-size:19px;margin:3px 0}}
+
+/* The share link uses the same typography, court and team colors as the scorer. */
+.report-links{display:none}
+@media screen{
+ html{font-family:var(--ui);background:var(--bg);color:var(--text);scroll-padding-top:65px}
+ .toolbar,.page{width:min(94%,1400px);max-width:none;margin-inline:auto}
+ .toolbar{padding:10px 0;min-height:76px;flex-wrap:wrap}
+ .toolbar .brandmark img{min-height:0;min-width:0}
+ .tools button{min-height:40px;border-radius:8px}
+ .page{padding:0;background:none;border:0;box-shadow:none}
+ .intro{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+ .intro h1{order:-1;margin:0;font-size:22px;letter-spacing:-.03em}
+ .intro .eyebrow{font-size:10px;letter-spacing:.07em;color:#405777;padding:5px 9px;background:#e3eaf2;border-radius:16px}
+ .intro p{margin-left:auto}
+ .scoreboard.court{min-height:118px;padding:16px 5%;margin-top:15px;border-radius:14px 14px 0 0;gap:clamp(20px,5vw,72px)}
+ .score-team{text-align:right;overflow-wrap:anywhere}
+ .score-team.away{text-align:left}
+ .score-team h2{font:700 clamp(22px,2.5vw,36px)/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase;margin-top:5px}
+ .score-team>span{font-size:10px}
+ .score{font:700 clamp(38px,5vw,72px)/1 var(--display);letter-spacing:0;color:#ffd265}
+ .score-state{margin-top:6px}
+ .meta-line{padding:11px 18px;margin:0;background:#fff;border-radius:0 0 14px 14px;border:1px solid var(--line);color:#455f7b;overflow-wrap:anywhere}
+ .report-links{position:sticky;top:0;z-index:6;background:var(--bg);display:flex;gap:6px;flex-wrap:wrap;padding:10px 0}
+ .report-links a{font-size:13px;color:#365673;text-decoration:none;font-weight:700;padding:10px 14px;border-radius:8px}
+ .report-links a:hover,.report-links a:focus-visible{background:#e2e8f1}
+ #reportBody:not(:has(:target)) a[href="#overview"], #reportBody:has(#overview:target) a[href="#overview"],
+ #reportBody:has(#comparison:target) a[href="#comparison"],#reportBody:has(#players:target) a[href="#players"],
+ #reportBody:has(#rates:target) a[href="#rates"],#reportBody:has(#coaching:target) a[href="#coaching"]{background:var(--navy);color:#fff}
+ .section-card,.coach-overview{background:white;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shade);padding:22px;margin:0 0 16px}
+ .coach-overview-heading h2,.section-heading h2{font-size:21px;margin:0;letter-spacing:-.035em}
+ .section-heading p{margin-top:5px;color:#526983}
+ .section-heading .eyebrow{display:none}
+ .coach-overview-grid{gap:16px}
+ .overview-group h3{font-size:13px;color:#223d5d;letter-spacing:0}
+ .overview-group-grid{gap:8px}
+ .overview-group .coach-overview-tile{border:1px solid #dee7ef;background:#f6f9fc;border-radius:9px;padding:11px 13px;min-height:0;box-shadow:none}
+ .overview-group .coach-overview-tile.missing{background:#fff8e6;border-color:#e8d7ae}
+ .overview-group .coach-overview-value{font:700 30px/1 var(--display);margin:5px 0;letter-spacing:0}
+ .coach-overview-title,.coach-overview-detail{color:#506882}
+ .coach-overview-detail{font-weight:400;font-size:11px}
+ .comparison-table tr>:first-child{position:sticky;left:0;background:#f2f6fb}
+ .comparison-table tbody th,.comparison-table td,.stats-table td{padding:11px 10px;font-size:13px}
+ .stats-table tfoot td{position:sticky;bottom:0}
+ .stats-table thead th{position:sticky;top:0;z-index:1}
+ #players .table-scroll{max-height:70vh}
+ .stats-table tfoot td:first-child{z-index:3}
+ .player-leaders strong,.matchup-highlights strong,.rate strong{font:700 30px/1.1 var(--display)}
+}
+@media screen and (min-width:1100px){
+ .overview-group-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .overview-group:nth-child(2) .overview-group-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .overview-group:nth-child(4) .overview-group-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media screen and (max-width:800px){
+ .toolbar,.page{width:calc(100% - 24px)}
+ .toolbar{gap:12px}
+ .intro{gap:8px}
+ .intro h1{font-size:20px}
+ .intro p{margin-left:0}
+ .report-links{gap:3px;justify-content:space-between}
+ .report-links a{font-size:12px;padding:10px 8px}
+ .section-card,.coach-overview{padding:14px}
+ .overview-group .coach-overview-tile{padding:10px}
+ .rate-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .scoreboard.court{padding:12px 10px;gap:12px;min-height:105px}
+ .score-team>span,.score-state{font-size:9px;letter-spacing:.05em}
+ .stats-table tr>:first-child{max-width:140px;white-space:normal}
+}
+@media screen and (max-width:560px){
+ html{scroll-padding-top:12px}
+ .report-links{position:static;justify-content:start}
+ .game-select{flex:1 0 100%;min-width:0}
+ .game-select select{max-width:none;min-width:0;font-size:16px}
+ .tools button{flex:1;padding:9px 5px}
+ .score-team h2{font-size:18px}
+ .score-team,.score-team.away{text-align:center}
+ .score{font-size:34px}
+ .scoreboard.court{gap:6px}
+ .score-state{font-size:8px}
+ .intro .eyebrow{font-size:9px}
+ .meta-line{padding-inline:12px}
+ .section-note{display:none}
+ #coachTagCount{display:block}
+ .comparison-table tr>:first-child{max-width:110px;font-size:11px}
+}
+
+/* Keep the scoring summary and comparison notes with the tables on paper. */
+@media print{
+ @page{size:landscape;margin:9mm}
+ .intro h1{margin:4px 0;font-size:20px}
+ .intro .eyebrow,.intro p,.section-heading .eyebrow,.section-heading p{display:none}
+ .scoreboard{padding:8px 18px;min-height:70px;margin:8px 0 0}
+ .score-state{margin-top:2px}
+ .meta-line{margin-top:6px}
+ .coach-overview{padding:8px 10px;margin:7px 0}
+ .coach-overview-heading,.overview-group h3{margin:0 0 4px}
+ .coach-overview-heading h2{margin:0;font-size:16px}
+ .overview-group .coach-overview-tile{padding:6px 8px;min-height:58px}
+ .overview-group .coach-overview-title{font-size:10px;min-height:0}
+ .overview-group .coach-overview-value{font-size:18px;margin:1px 0}
+ .overview-group .coach-overview-detail{line-height:1.15}
+ .coach-overview-grid{gap:6px}
+ .overview-group:nth-child(2) .overview-group-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .overview-group:nth-child(4) .overview-group-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .table-scroll{overflow:visible}
+ .section-card{padding:0;border-top:0;margin-top:10px}
+ .report-matchup{break-before:page;break-inside:avoid-page}
+ .stats-table tr{break-inside:avoid}
+ .stats-table td,.stats-table thead th{padding:2px 6px;line-height:1.2}
+ .stats-table td .jersey{padding:1px 3px}
+ .stats-table tfoot{display:table-row-group}
+ .rate-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .rate{padding:7px 10px}
+ .footnote{margin:7px 0;line-height:1.35}
+}

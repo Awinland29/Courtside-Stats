@@ -231,8 +231,9 @@ const gameNightButton=document.createElement('button');
 gameNightButton.type='button';
 gameNightButton.id='gameNightRosterButton';
 gameNightButton.className='secondary';
-gameNightButton.textContent='👥 Who’s suiting up?';
-$v('gameNewLive')?.after(gameNightButton);
+gameNightButton.textContent='Game roster';
+gameNightButton.dataset.icon='roster';
+$v('gameSaveLive')?.before(gameNightButton);
 gameNightButton.addEventListener('click',()=>{
  if(events.length||Object.keys(boxOverrides||{}).length){
   if(!confirm('This game already has recorded stats. Start a NEW game before choosing who suits up tonight? Your previous game remains saved.'))return;
