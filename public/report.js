@@ -14,9 +14,8 @@ const statNames=[['PTS','pts'],['REB','reb'],['OREB','oreb'],['DREB','dreb'],['A
 const good=(v)=>Number(v)||0;
 const recordedCount=v=>v==null?'—':good(v);
 const opponentCountMetric=(v,detail)=>({value:recordedCount(v),detail:v==null?'Not tracked for this game':detail,incomplete:v==null});
-// Every report opens with the coach-requested eight metrics. Viewers may
-// personalize which tiles appear, but cannot change the underlying stats.
-const defaultOverview=['oppReb','turnovers','shotPct','efgPct','kills','charges','oppShotPct','oppEfgPct','ourFloor','oppFloor'];
+// Fixed coach overview: identical metrics and order on every device.
+const fixedOverview=["shotPct","efgPct","kills","charges","oppShotPct","oppEfgPct","oppKills","oppCharges","orebPct","drebPct","astPct","rebounds","oppReb","threePct","ftPct","steals","blocks","turnovers","oppTo","ourFloor","oppFloor","rebPct"];
 const overviewConfig=[
  {id:'oppReb',label:'Opponent rebounds',make:g=>{
   const o=g.opponent||{};return {value:o.reb??'—',detail:'Offensive '+good(o.oreb)+' · Defensive '+good(o.dreb)};}},
@@ -51,32 +50,8 @@ const overviewConfig=[
  {id:'oppFloor',label:'Opponent Floor Touches',make:g=>opponentCountMetric(g.opponent?.onFloor,'Opponent hustle events')},
  {id:'oppFga',label:'Opponent FG attempts',make:g=>({value:good(g.opponent?.fga),detail:good(g.opponent?.fgm)+' made · attempts recorded'})}
 ];
-const preferenceKey='courtsideCoachOverviewMetricsV2';
-function loadOverviewPreference(){
- try{
-  const saved=localStorage.getItem(preferenceKey);
-  const previous=saved?null:JSON.parse(localStorage.getItem('courtsideCoachOverviewMetricsV1')||'null');
-  const stored=saved?JSON.parse(saved):Array.isArray(previous)?[...previous,'ourFloor','oppFloor']:null;
-  if(Array.isArray(stored)&&stored.length){
-   const allowed=new Set(overviewConfig.map(x=>x.id));
-   const result=[...new Set(stored)].filter(x=>allowed.has(x));
-   if(result.length)return result;
-  }
- }catch{}
- return [...defaultOverview];
-}
-let selectedOverview=loadOverviewPreference();
-function saveOverviewPreference(){
- try{localStorage.setItem(preferenceKey,JSON.stringify(selectedOverview));}catch{}
-}
-function renderOverviewOptions(){
- $('coachOverviewOptions').innerHTML=overviewConfig.map(config=>
-  '<label class="coach-overview-choice"><input type="checkbox" data-overview-id="'+esc(config.id)+'"'+
-  (selectedOverview.includes(config.id)?' checked':'')+'><span>'+esc(config.label)+'</span></label>'
- ).join('');
-}
 function renderOverview(game){
- $('coachOverviewGrid').innerHTML=selectedOverview.map(id=>{
+ $('coachOverviewGrid').innerHTML=fixedOverview.map(id=>{
   const config=overviewConfig.find(x=>x.id===id);
   if(!config)return '';
   const metric=config.make(game);
@@ -90,30 +65,6 @@ function renderOverview(game){
   'Opponent shooting percentages are unavailable because missed opponent field goals have not been recorded. Earlier games tracked opponent makes without misses. Log or confirm ALL opponent made and missed attempts on film for reliable FG% and eFG%.':
   'Opponent shooting percentages use recorded made and missed field goals. They are only complete if every opponent shot attempt was tracked or verified on film.';
 }
-$('coachOverviewCustomize').addEventListener('click',()=>{
- const p=$('coachOverviewPreferences');
- p.hidden=!p.hidden;
- $('coachOverviewCustomize').setAttribute('aria-expanded',String(!p.hidden));
- if(!p.hidden)renderOverviewOptions();
-});
-$('coachOverviewOptions').addEventListener('change',event=>{
- const input=event.target.closest('[data-overview-id]');
- if(!input)return;
- const id=input.dataset.overviewId;
- if(input.checked&&!selectedOverview.includes(id))selectedOverview.push(id);
- if(!input.checked)selectedOverview=selectedOverview.filter(x=>x!==id);
- if(!selectedOverview.length){
-  selectedOverview=[id];input.checked=true;
- }
- saveOverviewPreference();
- if(data?.games?.length)renderOverview(data.games.find(g=>g.id===selectedGameId)||data.games[0]);
-});
-$('coachOverviewReset').addEventListener('click',()=>{
- selectedOverview=[...defaultOverview];
- saveOverviewPreference();renderOverviewOptions();
- if(data?.games?.length)renderOverview(data.games.find(g=>g.id===selectedGameId)||data.games[0]);
-});
-
 function showError(message){
  $('errorMessage').hidden=false;
  $('errorMessage').textContent=message;
