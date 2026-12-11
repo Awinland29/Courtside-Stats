@@ -1,4 +1,4 @@
-# Courtside Stats — Two-Person Live Basketball Tracker
+# Heritage Hall Basketball Stats — Two-Person Live Basketball Tracker
 
 Online-ready shared tracker for Heritage Hall Chargers basketball. One operator records the box score; a second operator records coaching stats. A shared room has distinct private role links.
 

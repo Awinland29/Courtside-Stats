@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Heritage Hall | Courtside Stats</title>
+<title>Heritage Hall Basketball Stats</title>
 <link rel="stylesheet" href="film-review.css">
 <style>
 :root{--navy:#071a33;--blue:#c5a34a;--bg:#f4f5f7;--card:#fff;--line:#d9dee7;--text:#152238;--muted:#647084;--green:#147847;--red:#b42318;--gold:#c5a34a;--gold-light:#f7f0dc}
@@ -474,7 +474,7 @@ body{overflow-x:clip}
 #gameRateNote,#seasonRateNote{font-size:12px;line-height:1.5;margin:8px 0}
 .assisted-shot{border:2px solid #c9a14e!important;box-shadow:0 2px 8px #c7a34c22!important}.assisted-shot span{font-size:11px;font-weight:600} </style><link rel="stylesheet" href="collab.css"></head>
 <body>
-<header><div class="brand"><span class="brand-mark" aria-label="Heritage Hall Chargers logo"><img class="heritage-logo" src="https://production-gofan-assets.s3.amazonaws.com/uploads/school/logo/OK21060/ChargerHorse%20%282%29.png" alt="Heritage Hall Chargers horse logo" onerror="this.style.display='none';this.parentElement.classList.add('logo-fallback')"></span><div class="brand-copy"><span class="brand-overline">HERITAGE HALL <span class="brand-dot">/</span> ATHLETICS</span><h1>COURTSIDE <span>STATS</span></h1><p>BOYS BASKETBALL <span class="brand-dot">•</span> GAME + SEASON TRACKER</p></div></div>
+<header><div class="brand"><span class="brand-mark" aria-label="Heritage Hall Chargers logo"><img class="heritage-logo" src="https://production-gofan-assets.s3.amazonaws.com/uploads/school/logo/OK21060/ChargerHorse%20%282%29.png" alt="Heritage Hall Chargers horse logo" onerror="this.style.display='none';this.parentElement.classList.add('logo-fallback')"></span><div class="brand-copy"><span class="brand-overline">HERITAGE HALL <span class="brand-dot">/</span> ATHLETICS</span><h1>BASKETBALL <span>STATS</span></h1><p>BOYS BASKETBALL <span class="brand-dot">•</span> GAME + SEASON TRACKER</p></div></div>
 <div class="row" style="flex:0 1 auto"><button id="backupBtn">Backup</button><button id="restoreBtn" class="secondary">Restore</button><input id="restoreFile" type="file" accept=".json" hidden><button id="eventsCsv">Export Play-by-Play</button></div></header>
 <nav aria-label="Main dashboard navigation">
 <button class="active" data-view="live">◉ Live Game</button><button data-view="season">▦ Games & Season</button><button data-view="box">▥ Box Score</button><button data-view="playlog">≡ Play Log</button><button data-view="coach">◎ Coach Report</button><button data-view="roster">⚙ Roster / Setup</button>
@@ -910,7 +910,7 @@ function exportBox(){
  const line=p=>[p.name,p.pts,p.oreb,p.dreb,p.reb,p.ast,p.stl,p.blk,p.to,p.pf,p.fgm,p.fga,p.tpm,p.tpa,p.ftm,p.fta,p.fga?(p.fgm+.5*p.tpm)/p.fga:"",(p.fga+.44*p.fta)?p.pts/(2*(p.fga+.44*p.fta)):"",p.gameScore??""];
  download("player_box_score.csv",csv([header,...players.map(line),line({...team,name:"TEAM TOTALS",gameScore:""})]));
 }
-function backup(){persist();download("courtside_tracker_full_backup.json",JSON.stringify({version:6,events,lineups,boxOverrides,activeGameId,activeGameStatus,finalScoreOverride,roster,rosterProfiles,activeRosterName,season,setup:setupSnapshot(),gameLabel:$('gameLabel').value,resultNote:$('resultNote').value},null,2),"application/json")}
+function backup(){persist();download("heritage_hall_basketball_backup.json",JSON.stringify({version:6,events,lineups,boxOverrides,activeGameId,activeGameStatus,finalScoreOverride,roster,rosterProfiles,activeRosterName,season,setup:setupSnapshot(),gameLabel:$('gameLabel').value,resultNote:$('resultNote').value},null,2),"application/json")}
 function saveSeason(){
  if(!events.length&&!Object.keys(boxOverrides).length){alert('Log a play or enter box score stats before saving this game.');return;}
  if(!activeGameId)activeGameId=gameId();persist();renderSeasonCenter();

@@ -109,7 +109,7 @@ function render(){
  const game=data?.games?.find(g=>g.id===selectedGameId);
  if(!game)return;
  const t=game.totals||{},players=game.players||[],coach=game.coach||{rows:[],totals:{},count:0};
- $('updatedLabel').textContent='Stats as recorded in Courtside · Refresh to see newer corrections';
+ $('updatedLabel').textContent='Heritage Hall Basketball Stats · Refresh to see newer corrections';
  $('ourTeam').textContent=game.ourName||data.team||'Heritage Hall';
  $('otherTeam').textContent=reportOpponentName(game);
  $('finalScore').textContent=good(game.score?.our)+' – '+good(game.score?.opp);
@@ -142,7 +142,7 @@ function render(){
  $('tagSummary').innerHTML=grouped.map(([name,count])=>'<div class="tag-pill"><strong>'+esc(count)+'</strong><span>'+esc(name)+'</span></div>').join('');
  const detailed=otherTags.filter(type=>good(counts[type])>0).map(type=>type+': '+counts[type]);
  $('otherTagsNote').textContent=detailed.length?'Other coaching tags: '+detailed.join(' · '):'No additional coaching tags were recorded for this game.';
- document.title=(game.ourName||'Heritage Hall')+' vs '+reportOpponentName(game)+' | Courtside Coach Report';
+ document.title=(game.ourName||'Heritage Hall')+' vs '+reportOpponentName(game)+' | Heritage Hall Coach Report';
 }
 
 // All analysis below is derived from the existing read-only report payload.

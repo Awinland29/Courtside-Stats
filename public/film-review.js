@@ -14,7 +14,7 @@ view.id='filmReview';view.className='view film-review-view';
 view.innerHTML=[
  '<div class="film-heading"><div><span class="film-eyebrow">POSTGAME · HUDL VERIFICATION</span><h1>Film Review</h1><p>Check your live stats against Hudl, one play at a time. Saves your progress for each game.</p></div><div class="film-header-actions"><button type="button" id="filmReload" class="secondary">↻ Refresh</button><button type="button" id="filmExport" class="secondary">Export review CSV</button></div></div>',
  '<div class="film-setup"><label>Game <select id="filmGame" aria-label="Choose game to review"></select></label><div class="film-hudl"><label for="filmHudlUrl">Hudl game film</label><div class="film-hudl-row"><input id="filmHudlUrl" type="url" placeholder="Paste your Hudl film link" autocomplete="off"><button type="button" id="filmSaveHudl" class="secondary">Save link</button><button type="button" id="filmOpenHudl">Open Hudl ↗</button></div></div></div>',
- '<p class="film-disclaimer">Keep Hudl open in another tab or beside this screen. Courtside tracks play order, not the exact clip or game-clock position; it cannot automatically jump to a Hudl play.</p>',
+ '<p class="film-disclaimer">Keep Hudl open in another tab or beside this screen. The tracker records play order, not the exact clip or game-clock position; it cannot automatically jump to a Hudl play.</p>',
  '<div class="film-kpis"><div><span>Logged plays</span><strong id="filmTotal">0</strong></div><div><span>Verified</span><strong id="filmVerified">0</strong></div><div><span>Flagged</span><strong id="filmFlagged">0</strong></div><div><span>To review</span><strong id="filmPending">0</strong></div></div>',
  '<div class="film-progress-track" role="progressbar" aria-label="Film verification progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="filmProgress"><div id="filmProgressFill"></div></div>',
  '<div class="film-review-layout"><div class="film-list-panel">',
@@ -287,7 +287,7 @@ $r('filmOpenHudl').addEventListener('click',()=>{
 $r('filmExport').addEventListener('click',()=>{
  if(!filmGameId)return;
  const rows=allEntries(filmGameId),status=reviewStore(filmGameId);
- download('courtside_film_review_'+filmGameId+'.csv',csv([
+ download('heritage_hall_film_review_'+filmGameId+'.csv',csv([
   ['Play #','Entry source','Player','Stat','Points','Assist / Related','Review status','Review note'],
   ...rows.map(e=>[e.index,sourceLabel(e),e.player,statDisplayName(e.type),e.points||0,e.assistPlayer||e.related||'',stateOf(filmGameId,e).status||'unreviewed',stateOf(filmGameId,e).note||''])
  ]));

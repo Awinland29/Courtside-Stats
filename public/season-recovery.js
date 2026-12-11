@@ -205,7 +205,7 @@ el('recoverFetch').onclick=async()=>{
  let u;
  try{u=new URL(supplied,location.href);}
  catch{report('That link is not a valid URL.',true);return;}
- if(u.origin!==location.origin){report('Use an original Courtside link from this website.',true);return;}
+ if(u.origin!==location.origin){report('Use an original tracker link from this website.',true);return;}
  const id=u.searchParams.get('room'),key=u.searchParams.get('key');
  if(!/^[a-f0-9]{16}$/.test(id||'')||!key){report('The old link needs a room and key. Copy the original private invitation, not the plain homepage.',true);return;}
  const button=el('recoverFetch');button.disabled=true;button.textContent='Checking…';
