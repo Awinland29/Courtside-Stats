@@ -7,7 +7,7 @@ button,select{font:inherit}
 button{cursor:pointer}
 .toolbar{max-width:1250px;margin:0 auto;min-height:88px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px 22px}
 .brand{display:flex;gap:11px;align-items:center;color:#123453}
-.brandmark{width:43px;height:43px;background:#133452;border:3px solid var(--gold);border-radius:12px;color:var(--gold);font-size:26px;font-weight:950;display:grid;place-items:center}
+.brandmark{width:58px;height:54px;flex-shrink:0;background:#f7f1e2;border:1px solid #e5d8b7;border-radius:11px;display:flex;align-items:center;justify-content:center;padding:5px}.brandmark img{width:100%;height:100%;object-fit:contain}.brandmark img[hidden]{display:none}.brandmark.logo-fallback::after{content:'HH';font-size:17px;font-weight:900;color:var(--navy)}
 .brand strong{display:block;font-weight:950;letter-spacing:.075em;font-size:16px}.brand span:not(.brandmark){display:block;letter-spacing:.11em;color:#71879b;font-size:9px;font-weight:850;margin-top:4px}
 .tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .game-select{display:flex;gap:8px;align-items:center;font-size:12px;color:#506983;font-weight:800}
@@ -150,3 +150,13 @@ button{cursor:pointer}
 .legacy-tags{font-size:12px;color:#637d91}.legacy-tags summary{cursor:pointer;font-weight:750}
 @media(max-width:720px){.matchup-highlights,.player-leaders{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{.matchup-highlights,.player-leaders{gap:5px;margin-bottom:8px}.matchup-highlights>div,.player-leaders>div{padding:6px 8px}.matchup-highlights strong,.player-leaders strong{font-size:15px}.comparison-table{font-size:10px;min-width:0}.comparison-table thead th,.comparison-table tbody th,.comparison-table td{padding:5px 7px}.report-matchup{break-inside:auto}.comparison-table thead{display:table-header-group}.comparison-table tr{break-inside:avoid}.legacy-tags{display:none}}
+
+/* Fixed overview categories keep comparisons adjacent on any screen size. */
+.coach-overview-grid{display:flex;flex-direction:column;gap:18px}
+.overview-group h3{font-size:12px;font-weight:850;color:#395970;margin:0 0 8px;letter-spacing:.035em}
+.overview-group-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.overview-group .coach-overview-tile{min-height:100px;padding:12px 13px}
+.overview-group .coach-overview-value{font-size:26px;margin:6px 0 4px}
+.overview-group .coach-overview-tile{border-top:1px solid #dbe5ec}
+@media(max-width:920px){.overview-group-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{.coach-overview{break-inside:auto}.coach-overview-grid{display:flex;gap:9px}.overview-group{break-inside:avoid-page}.overview-group-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.overview-group h3{margin:0 0 4px;font-size:10px}.overview-group .coach-overview-tile{min-height:65px;padding:6px 8px}.overview-group .coach-overview-value{font-size:19px;margin:3px 0}}

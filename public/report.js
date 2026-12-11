@@ -15,7 +15,7 @@ const good=(v)=>Number(v)||0;
 const recordedCount=v=>v==null?'—':good(v);
 const opponentCountMetric=(v,detail)=>({value:recordedCount(v),detail:v==null?'Not tracked for this game':detail,incomplete:v==null});
 // Fixed coach overview: identical metrics and order on every device.
-const fixedOverview=["shotPct","efgPct","kills","charges","oppShotPct","oppEfgPct","oppKills","oppCharges","orebPct","drebPct","astPct","rebounds","oppReb","threePct","ftPct","steals","blocks","turnovers","oppTo","ourFloor","oppFloor","rebPct"];
+const overviewGroups=[{"title":"Shooting","ids":["shotPct","oppShotPct","efgPct","oppEfgPct","threePct","ftPct","astPct"]},{"title":"Rebounding","ids":["rebounds","oppReb","orebPct","drebPct","rebPct"]},{"title":"Ball security & defense","ids":["turnovers","oppTo","steals","blocks"]},{"title":"Hustle & coaching","ids":["kills","oppKills","charges","oppCharges","ourFloor","oppFloor"]}];
 const overviewConfig=[
  {id:'oppReb',label:'Opponent rebounds',make:g=>{
   const o=g.opponent||{};return {value:o.reb??'—',detail:'Offensive '+good(o.oreb)+' · Defensive '+good(o.dreb)};}},
@@ -51,7 +51,7 @@ const overviewConfig=[
  {id:'oppFga',label:'Opponent FG attempts',make:g=>({value:good(g.opponent?.fga),detail:good(g.opponent?.fgm)+' made · attempts recorded'})}
 ];
 function renderOverview(game){
- $('coachOverviewGrid').innerHTML=fixedOverview.map(id=>{
+ const tile=id=>{
   const config=overviewConfig.find(x=>x.id===id);
   if(!config)return '';
   const metric=config.make(game);
@@ -59,7 +59,8 @@ function renderOverview(game){
    '<span class="coach-overview-title">'+esc(config.label)+'</span>'+
    '<strong class="coach-overview-value">'+esc(metric.value)+'</strong>'+
    '<small class="coach-overview-detail">'+esc(metric.detail)+'</small></div>';
- }).join('');
+ };
+ $('coachOverviewGrid').innerHTML=overviewGroups.map(group=>'<section class="overview-group" aria-label="'+esc(group.title)+'"><h3>'+esc(group.title)+'</h3><div class="overview-group-grid">'+group.ids.map(tile).join('')+'</div></section>').join('');
  const o=game.opponent||{},missing=!o.shootingRecorded;
  $('coachOverviewNote').textContent=missing?
   'Opponent shooting percentages are unavailable because missed opponent field goals have not been recorded. Earlier games tracked opponent makes without misses. Log or confirm ALL opponent made and missed attempts on film for reliable FG% and eFG%.':
