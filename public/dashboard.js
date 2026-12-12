@@ -54,39 +54,35 @@
     if (e.relatedTarget && !menu.contains(e.relatedTarget)) menu.open=false;
   });
   const toggle = byId('gameSettingsToggle'), panel = byId('gameSettings');
-  const statsButton = byId('gameStatsToggle'), stats = byId('gameStats');
-  const history = byId('recentPlays');
   function settings(open) {
     panel.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
   }
-  function setStats(open) {
-    stats.hidden = !open;
-    statsButton.setAttribute('aria-expanded',String(open));
+  const playerTab=byId('showPlayers'), playTab=byId('showRecent');
+  function showRecent(recent) {
+    playerTab.setAttribute('aria-pressed', String(!recent));
+    playTab.setAttribute('aria-pressed', String(recent));
+    byId('shortBox').hidden=recent;
+    byId('recentList').hidden=!recent;
   }
-  statsButton.addEventListener('click',()=>setStats(stats.hidden));
+  playerTab.addEventListener('click',()=>showRecent(false));
+  playTab.addEventListener('click',()=>showRecent(true));
+  byId('openBoxScore').addEventListener('click',()=>nav.querySelector('[data-view="box"]').click());
+  byId('recentPlays').addEventListener('click',()=>{
+    showRecent(true);
+    if (matchMedia('(max-width: 940px)').matches) playTab.scrollIntoView({block:'start'});
+  });
   toggle.addEventListener('click',()=>settings(panel.hidden));
   byId('settingsDone').addEventListener('click',()=>{settings(false); toggle.focus();});
   panel.querySelector('.game-management').addEventListener('click',e=>{
     if (e.target.closest('button')) settings(false);
   });
-  nav.addEventListener('click',()=>{settings(false);history.open=false;});
-  document.addEventListener('click',e=>{
-    if (!history.contains(e.target)) history.open=false;
-  });
-  // The partner's read-only scoreboard has no setup controls.
-  function syncRole() {
-    if (document.body.classList.contains('collab-coach')) setStats(true);
-  }
-  new MutationObserver(syncRole).observe(document.body,{attributes:true,attributeFilter:['class']});
-  syncRole();
+  nav.addEventListener('click',()=>settings(false));
   document.addEventListener('keydown', e => {
     if (e.key!=='Escape') return;
     if (more.getAttribute('aria-expanded')==='true') {setExpanded(false); more.focus();}
     else if (menu.open) {menu.open=false; menu.querySelector('summary').focus();}
-    else if (history.open) {history.open=false; history.querySelector('summary').focus();}
     else if (!panel.hidden) {settings(false); toggle.focus();}
-    else if (!stats.hidden && !document.body.classList.contains('collab-coach')) {setStats(false);statsButton.focus();}
   });
 
   // Keep season panels mounted so polling, imports, filters and corrections keep their state.

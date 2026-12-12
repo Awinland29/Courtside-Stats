@@ -36,8 +36,8 @@ body.collab-coach nav button[data-view=live]{order:1}
 .app-bar nav button[data-view]:hover,.app-bar nav button.active{color:var(--navy)}
 .app-bar nav button.active{font-weight:700}
 .app-bar nav button.active::after{
- content:"";position:absolute;bottom:0;left:0;right:0;height:2px;
- background:var(--navy);
+ content:"";position:absolute;bottom:0;left:0;right:0;height:3px;
+ background:#eeb42c;
 }
 .app-bar nav button:focus-visible{outline-offset:-4px}
 .app-tools{flex:none;align-items:center;flex-wrap:nowrap;gap:8px}
@@ -45,7 +45,7 @@ body.collab-coach nav button[data-view=live]{order:1}
 #collabBadge{font-size:11px;color:var(--green);letter-spacing:0;max-width:135px}
 #collabBadge.offline{color:var(--red)}
 #collabLaunch,.tool-menu>summary{border:1px solid var(--line);border-radius:5px;height:38px}
-#collabLaunch{background:#fff;border-color:#cfd7df;color:var(--navy);font-size:13px;padding:0 14px}
+#collabLaunch{background:#112e50;border-color:#112e50;color:white;font-size:13px;padding:0 14px}
 .tool-menu{position:relative}
 .tool-menu>summary{width:34px;color:var(--navy);list-style:none;display:grid;place-items:center;border:0;letter-spacing:.09em;font-weight:700}
 .tool-menu>summary::-webkit-details-marker,.extra-tools summary::-webkit-details-marker{display:none}
@@ -69,173 +69,313 @@ h2{font-size:21px;letter-spacing:-.035em;color:var(--navy)}
 .section-kicker,.eyebrow{display:block;color:#846015;font-size:11px;letter-spacing:.12em;margin-bottom:5px}
 .actions{gap:9px;margin-top:15px}
 .actions>button{flex:0 1 auto;min-height:40px}
-/* The scoreboard doubles as the label for each team's controls. */
-#live{width:min(100%,1060px);margin-inline:auto;--button-gap:10px;--team-gap:clamp(26px,5vw,70px)}
-.game-topbar,.game-heading,.game-actions,.game-management{display:flex;align-items:center;gap:20px}
-.game-topbar{justify-content:space-between;gap:8px}
-.game-heading{gap:10px;font-size:14px;color:var(--muted);letter-spacing:-.01em}
-.game-badge{color:var(--navy);font-size:13px;font-weight:700}
-.game-badge:not(:empty)::before{content:"";display:inline-block;vertical-align:middle;width:3px;height:3px;margin-right:10px;border-radius:50%;background:#8b96a3}
-.game-badge.recording{color:#106945}
-.game-actions{gap:26px}
-.game-actions button,.extra-tools summary,#tapLegacy,#recentPlays summary,.partner-tags summary,.partner-totals summary,.coach-all-stats-options summary{
- display:flex;align-items:center;gap:9px;min-height:42px;padding:0 2px;background:transparent;
- color:#35465a;list-style:none;font:400 14px/1.2 var(--ui);border:0;
+/* The live board spans the screen. The controls line up with the navigation. */
+body:has(#live.active){background:#f1f4f8}
+main:has(#live.active){padding:0 0 30px;max-width:none}
+#live{--space:clamp(16px,1.65vw,25px);--team-gap:clamp(20px,2.5vw,36px);--button-gap:10px;gap:var(--space)}
+.score-field,.score-footer,.tap-board,#live .live-board{max-width:var(--page);margin-inline:auto;width:100%;padding-inline:var(--pad)}
+.score-shell{background:#0f2949;color:white}
+.score-field{
+ position:relative;isolation:isolate;overflow:hidden;display:grid;align-items:center;
+ grid-template-columns:1fr auto 1fr;gap:clamp(26px,3.4vw,52px);min-height:clamp(108px,14vh,142px);padding-block:16px
+}
+/* Paired jersey stripes frame the score, outside the labels. */
+.score-field::before,.score-field::after{
+ content:"";position:absolute;top:-1px;bottom:-1px;z-index:-1;pointer-events:none;
+ width:clamp(28px,6.2vw,90px);background:#19395d;border-right:9px solid #efbc46;
+ box-shadow:7px 0 #0f2949,10px 0 #efbc46,34px 0 #183657;
+ transform:skewX(-24deg);left:-16px
+}
+.score-field::after{inset-inline:auto -16px;transform:scaleX(-1) skewX(-24deg)}
+.score-pair{min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:clamp(20px,3vw,46px)}
+.score-pair.home{padding-left:min(113px,8vw);text-align:right}
+.score-pair.away{flex-direction:row-reverse;padding-right:min(113px,8vw)}
+.score-pair span{overflow-wrap:anywhere;font:700 clamp(25px,2.5vw,37px)/1.1 var(--display);text-transform:uppercase;letter-spacing:.016em}
+.score-pair strong{font:700 clamp(64px,5.8vw,84px)/1 var(--display);letter-spacing:-.02em;padding-bottom:.07em}
+.score-info{display:grid;gap:6px;text-align:center;justify-items:center;min-width:110px}
+#activeGameBadge{color:#ffcf5d;letter-spacing:.12em;font-size:12px;text-transform:uppercase;font-weight:700}
+#activeGameBadge.recording::before{content:"";display:inline-block;width:7px;height:7px;background:currentColor;margin-right:7px;border-radius:50%;vertical-align:1px}
+#activeGameInfo{color:#d3deea;white-space:nowrap;font-size:13px}
+.stats-band{background:white;border-bottom:1px solid #d9e0e9}
+.score-footer{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));padding-block:15px;align-items:center}
+.score-footer>span{display:flex;align-items:center;justify-content:center;gap:10px;font-size:12px;font-weight:700;text-transform:uppercase;color:#61728a}
+.score-footer>span+span{border-left:1px solid #dfe4eb}
+.score-footer strong{font:700 18px/1.35 var(--ui);letter-spacing:-.03em;color:var(--navy)}
+.tap-board{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(330px,1fr);gap:var(--space);align-items:stretch}
+.scoring,.scorebook{min-width:0;background:white;border:1px solid #d9e1eb;border-radius:9px}
+.entry-header,.game-actions,.game-management,.defense-head,.scorebook-links{display:flex;align-items:center}
+.entry-header,.scorebook-links{min-height:60px;padding-inline:var(--space);border-bottom:1px solid var(--line)}
+.entry-header,.defense-head{justify-content:space-between;gap:14px}
+.entry-header h2{margin:0;font-size:20px;letter-spacing:-.035em}
+.game-actions{gap:20px}
+.game-actions button,.game-actions button.secondary,.extra-tools summary,#tapLegacy,.partner-tags summary,.partner-totals summary,.coach-all-stats-options summary{
+ display:flex;align-items:center;justify-content:flex-start;gap:9px;min-height:40px;padding:0 1px;background:none;
+ color:#344e6c;list-style:none;font:400 14px/1.25 var(--ui);border:0
 }
 .game-actions button:hover,.extra-tools summary:hover,#tapLegacy:hover,.game-actions button[aria-expanded=true]{color:var(--navy);text-decoration:underline;text-underline-offset:4px}
-.game-actions button::after,.extra-tools summary::after,#tapLegacy::after,#recentPlays summary::after,.partner-tags summary::after,.partner-totals summary::after,.coach-all-stats-options summary::after{
+#gameSaveLive{border:1px solid #cbd6e1;padding-inline:14px;min-height:36px;font-weight:700;font-size:13px;color:var(--navy)}
+#gameSaveLive:hover{background:#f3f6fa;text-decoration:none}
+#gameSettingsToggle::after,.extra-tools summary::after,#tapLegacy::after,.partner-tags summary::after,.partner-totals summary::after,.coach-all-stats-options summary::after{
  content:"";width:6px;height:6px;flex:none;transform:translateY(-2px) rotate(45deg);
  border:solid currentColor;border-width:0 1.4px 1.4px 0
 }
-.game-actions button[aria-expanded=true]::after,#tapLegacy[aria-expanded=true]::after,
-:is(.log-details,#recentPlays,.partner-tags,.partner-totals,.coach-all-stats-options)[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+#gameSettingsToggle[aria-expanded=true]::after,#tapLegacy[aria-expanded=true]::after,
+:is(.log-details,.partner-tags,.partner-totals,.coach-all-stats-options)[open]>summary::after{transform:translateY(2px) rotate(225deg)}
 summary::-webkit-details-marker{display:none}
-#gameSettings,.score-shell{background:#f6f8fa;border:0;border-radius:6px;padding:18px 22px}
-.game-management{gap:8px;flex-wrap:wrap;padding-bottom:20px}
-.game-management button,.game-management button.secondary{color:var(--navy);min-height:40px;background:white;border:1px solid #cfd6de;padding:8px 14px}
+#gameSettings{background:#f6f8fa;border-bottom:1px solid var(--line);padding:var(--space)}
+.game-management{gap:8px;flex-wrap:wrap;padding-bottom:16px}
+.game-management button{color:var(--navy);min-height:40px;background:white;border:1px solid #cfd6de;padding:8px 14px}
 .game-management #gameNewLive,#settingsDone{color:white;background:var(--navy);border-color:var(--navy)}
-.game-settings .grid{grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;gap:15px}
+.game-settings .grid{grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;gap:12px}
 .game-settings .muted{margin:14px 0}
 #settingsDone{min-width:96px;min-height:40px}
-.score-footer{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:16px}
-.score-footer>span{display:grid;gap:4px;font-size:12px;color:var(--muted)}
-.score-footer strong{font-size:18px;color:var(--navy)}
-#oppReboundsLogged{margin-top:15px;font-size:13px;color:#536373}
+.tap-primary-card{padding:var(--space) var(--space) 6px}
 .team-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--team-gap)}
-.entry-panel{min-width:0;display:flex;flex-direction:column}
-.team-heading{
- display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 18px;
- flex:1;font:700 clamp(23px,2.1vw,30px)/1.15 var(--ui);letter-spacing:-.04em;color:var(--navy)
-}
-.team-heading span{overflow-wrap:anywhere}
-.team-heading strong{font:700 clamp(52px,5vw,68px)/1 var(--display);letter-spacing:-.02em}
+.entry-panel{min-width:0}
+.team-heading,.defense-head h3,#collabSupportGroups h3{font:700 16px/1.25 var(--ui);color:var(--navy);letter-spacing:-.02em;margin:0 0 13px}
 .tap-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--button-gap)}
 .tap-buttons button{
- border:1px solid #d4dbe2;background:white;color:#20354a;min-height:55px;padding:8px 4px;
- font:400 15px/1.2 var(--ui);letter-spacing:-.015em;border-radius:6px;
+ border:1px solid #ced8e4;background:white;color:#203851;min-height:clamp(50px,6.45vh,68px);padding:9px 3px;
+ font:400 15px/1.18 var(--ui);letter-spacing:-.02em;border-radius:6px;overflow-wrap:anywhere
 }
-.tap-buttons button.made{
- min-height:70px;background:#112d4b;color:white;border-color:transparent;
- font:700 24px/1.1 var(--ui);letter-spacing:-.04em
-}
-.tap-buttons button.made small{font:700 .66em/1 var(--ui);letter-spacing:0;vertical-align:.09em}
-.opponent-stat-group button{background:#fff7da;border-color:#f2dda0;color:#3d3215}
-.opponent-stat-group button.made{background:#f6c747;color:#272516;border-color:transparent}
-.tap-buttons button:hover{filter:brightness(.96);border-color:#68798c}
-.opponent-stat-group button:hover{border-color:#cca333}
-.tap-buttons button:active{transform:translateY(1px);filter:brightness(.92)}
-.defense-panel{margin-top:34px}
-.defense-panel h3,#collabSupportGroups h3{font-weight:700;color:#27394b;font-size:15px;letter-spacing:-.02em;margin:0 0 13px}
-.defense-panel .tap-buttons{grid-template-columns:repeat(7,minmax(0,1fr))}
-.defense-panel .tap-buttons button{min-height:50px;color:#23374a;background:#f2f4f6;border-color:transparent;font-size:14px}
-.defense-panel .tap-buttons button:hover{background:#e5e9ef}
+.tap-buttons button.made{min-height:clamp(58px,7.6vh,82px);background:#11345a;color:white;border-color:transparent;font:700 24px/1.1 var(--ui);letter-spacing:-.04em}
+.tap-buttons button.made small{font:700 .62em/1 var(--ui);letter-spacing:0;vertical-align:.09em}
+.entry-panel:not(.opponent-stat-group) .tap-buttons button:nth-child(n+7){background:#eff4fa;border-color:#e1e8f2}
+.opponent-stat-group button{background:#fff6d9;border-color:#eed89a;color:#46350d}
+.opponent-stat-group button.made{background:#f7c74a;color:#262410;border-color:transparent}
+.tap-buttons button:hover{filter:brightness(.95);border-color:#7e91a9}
+.opponent-stat-group button:hover{border-color:#bf8d17}
+.tap-buttons button:active{transform:translateY(1px);filter:brightness(.9)}
+.defense-panel{margin-top:var(--space);padding-top:var(--space);border-top:1px solid var(--line)}
+.defense-head{margin-bottom:13px}
+.defense-head h3{margin:0}
+#oppReboundsLogged{font-size:12px;color:var(--muted)}
+.defense-panel .tap-buttons{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.defense-panel .tap-buttons button{background:#f3f5f8;border-color:#e3e8ee;color:#233750;font-size:14px}
+.defense-panel .tap-buttons button:hover{background:#e6ecf4}
 body.collab-box-split .defense-panel{display:none}
 body.collab-box-split .opponent-stat-group .turnover{grid-column:1/-1}
-body.collab-box-split .collab-box-workload{margin:19px 0 0;font-size:13px}
-.extra-tools{display:flex;justify-content:space-between;align-items:start;margin-top:13px;gap:20px}
-.extra-tools summary,#tapLegacy{color:#4a5f75;font-size:13px}
+body.collab-box-split .collab-box-workload{margin:var(--space) 0 0;font-size:13px;padding-top:16px;border-top:1px solid var(--line)}
+.extra-tools{display:flex;justify-content:space-between;align-items:start;gap:16px;margin-top:10px}
+.extra-tools summary,#tapLegacy{font-size:13px;color:#3c5778}
 .extra-tools .log-details{border:0;padding:0;margin:0;flex:1;min-width:0}
 .extra-tools .log-details summary{width:fit-content}
 .log-details .tap-buttons button{min-height:46px;font-size:14px}
+body.collab-coach #live .scoring{display:none}
+body.collab-coach #live .tap-board{display:block;max-width:860px}
+body.collab-coach #live .scorebook{height:clamp(380px,60vh,670px)}
 
-/* The latest play is one line. Expand it for the eight most recent plays. */
-.play-feed{
- display:flex;align-items:center;gap:14px;position:sticky;bottom:0;z-index:10;
- margin-top:14px;border-top:1px solid var(--line);padding:12px 0;background:white;
+/* Player stats and the recent play list use the same space. */
+.scorebook{display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+.scorebook-links{align-items:stretch;gap:22px}
+.scorebook-links button{
+ display:flex;gap:7px;align-items:center;padding:3px 0 0;border-radius:0;
+ font:400 14px/1.2 var(--ui);color:#536981;background:none;border-bottom:3px solid transparent
 }
-.play-feed:has(#tapUndo:disabled):has(#tapStatus:empty),#tapUndo:disabled,#tapStatus:empty{display:none}
-#tapStatus{margin:0;color:var(--green);font-size:13px;overflow-wrap:anywhere}
-#recentPlays{flex:1;min-width:0}
-#recentPlays summary{width:fit-content;max-width:100%;font-size:14px;gap:13px}
-.play-label{flex:none;font-size:13px;color:var(--muted)}
-#recentCaption{font-weight:700;overflow-wrap:anywhere;color:var(--navy)}
-.recent-list{
- position:absolute;bottom:calc(100% + 2px);left:0;width:min(480px,100%);background:#fff;
- border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 24px #172c4017
-}
-.recent-heading{display:flex;align-items:center;justify-content:space-between;padding:10px 18px 10px 20px}
-#tapOpenLog{background:none;color:var(--navy);padding:9px 0}
-.tap-recent{max-height:min(340px,48dvh);overflow:auto;overscroll-behavior:contain}
-.tap-row{display:grid;grid-template-columns:32px 1fr auto;gap:8px;align-items:center;font-size:14px;padding:11px 20px;border-top:1px solid #edf0f4}
+.scorebook-links button[aria-pressed=true]{color:var(--navy);border-color:#edae21;font-weight:700}
+.scorebook-pane{display:grid;min-height:0;grid-template-rows:minmax(0,1fr) auto}
+.player-scroll,.tap-recent{height:0;min-height:100%;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#c0cedc transparent}
+.live-totals{border-collapse:separate;border-spacing:0;font-size:14px;line-height:1.3;color:#203953;table-layout:fixed}
+.live-totals tr>:not(:first-child){width:14%;text-align:center}
+.live-totals tr>:last-child{padding-right:var(--space);width:17%}
+.live-totals tr>:first-child{text-align:left;padding-left:var(--space);overflow:hidden;text-overflow:ellipsis}
+.live-totals td,.live-totals th{white-space:nowrap;padding:11px 3px;border-bottom:1px solid #ebeff4;background:white}
+.live-totals thead th{position:sticky;top:0;z-index:1;background:#f6f8fb;color:#5b6b82;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.live-totals tbody th{position:static;font-weight:400}
+.live-totals .uniform{display:inline-block;width:29px;font-size:13px;color:#62768c}
+.live-totals tbody td:nth-child(2){font-weight:700}
+.live-totals tbody tr:hover :is(th,td){background:#f7f9fc}
+.live-totals tfoot :is(th,td){background:#eaf0f7;border:0;position:sticky;bottom:0;top:auto;font-weight:700;color:var(--navy)}
+.scorebook .open-view{display:flex;gap:9px;justify-content:center;align-items:center;color:#1e4775;background:white;min-height:47px;font-size:13px;border-radius:0}
+.open-view span{font-size:17px}
+.scorebook .open-view:hover,.scorebook-links button:hover{color:#225eb0}
+.empty-plays{padding:24px 18px;color:var(--muted);text-align:center}
+.tap-row{display:grid;grid-template-columns:23px 1fr auto;gap:8px;align-items:center;font-size:14px;padding:12px var(--space);border-bottom:1px solid #edf0f4}
 .tap-row small,.tap-index{font-size:13px;color:var(--muted)}
 .tap-row strong,.tap-row small{display:block;overflow-wrap:anywhere}
 .tap-points{font-weight:700;color:var(--navy)}
 .away .tap-index,.away .tap-points{color:#7e5500}
-#tapUndo,#tapAddAssist,#tapNoAssist{font-size:14px;padding:8px 17px;border:1px solid #cfd7df;border-radius:5px;min-height:42px;background:white;color:#2a4056;white-space:nowrap}
+
+/* Keep Undo available while the scorer chooses an assist. */
+.play-feed{display:flex;align-items:center;gap:10px;position:sticky;bottom:0;z-index:10;border-top:1px solid var(--line);padding:10px var(--space);background:#fafbfd;border-radius:0 0 9px 9px}
+.play-feed:has(#tapUndo:disabled):has(#tapStatus:empty),#tapUndo:disabled,#tapStatus:empty{display:none}
+#tapStatus{margin:0;color:var(--green);font-size:13px;overflow-wrap:anywhere}
+#recentPlays{flex:1;text-align:left;font-size:14px;font-weight:400;line-height:1.35;background:transparent;min-width:0;padding:0;min-height:40px}
+.play-label{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+#recentCaption{font-weight:700;overflow-wrap:anywhere;color:var(--navy)}
+#recentPlays:hover #recentCaption{text-decoration:underline}
+#tapUndo,#tapAddAssist,#tapNoAssist{font-size:13px;padding:8px 13px;border:1px solid #cfd7df;border-radius:5px;min-height:42px;background:white;color:#2a4056;white-space:nowrap}
 #tapUndo{margin-left:auto}
 #tapAddAssist{background:var(--navy);color:white;border-color:var(--navy)}
-#tapNoAssist{border-color:transparent;padding-inline:8px;font-weight:400}
-.tap-assist-strip{background:none;padding:0;margin:0;border:0;flex-wrap:wrap}
-#tapAssistText:not(.sr-only){font-size:13px;color:var(--navy)}
-body.collab-coach #gameStats{order:1}
-body.collab-coach #live .team-heading{margin-bottom:0}
-@media(max-height:800px) and (min-width:901px){
- #live{--gap:14px}
- .team-heading{margin-bottom:13px}
- .team-heading strong{font-size:54px}
- .tap-buttons button{min-height:50px}
- .tap-buttons button.made{min-height:62px}
- .defense-panel{margin-top:23px}
+#tapNoAssist{border-color:transparent;background:none;padding-inline:6px;font-weight:400}
+.tap-assist-strip{background:none;padding:0;margin:0;border:0;flex-wrap:wrap;max-width:44%}
+#tapAssistText:not(.sr-only){font-size:13px;color:var(--navy);flex-basis:100%}
+
+/* Fit the scoring grid and the last play on short laptop screens. */
+@media(min-width:941px) and (max-height:820px){
+ #live{--space:16px;--button-gap:8px}
+ .score-field{padding-block:10px;min-height:94px}
+ .score-pair strong{font-size:65px}
+ .score-footer{padding-block:12px}
+ .entry-header,.scorebook-links{min-height:54px}
+ .team-heading,.defense-head{margin-bottom:10px}
+ .tap-buttons button{min-height:48px}
+ .tap-buttons button.made{min-height:56px}
  .defense-panel .tap-buttons button{min-height:46px}
- .extra-tools,.play-feed{margin-top:8px}
+ .extra-tools{margin-top:6px}
+ .tap-primary-card{padding-bottom:4px}
+ .live-totals td,.live-totals th{padding-block:9px}
+ .play-feed{padding-block:8px}
 }
-@media(max-width:1000px){
- #live{--button-gap:8px;--team-gap:26px}
- .defense-panel .tap-buttons{grid-template-columns:repeat(4,minmax(0,1fr))}
- .entry-panel .tap-buttons button:not(.made){font-size:14px}
- .team-heading strong{font-size:52px}
- .score-footer{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(min-width:941px) and (max-height:725px){
+ .score-field{min-height:78px;padding-block:7px}
+ .score-pair strong{font-size:58px}
+ .tap-buttons button{min-height:44px}
+ .tap-buttons button.made{min-height:50px}
+ #live{--space:13px}
+}
+@media(max-width:1200px){
+ #live{--team-gap:20px;--button-gap:8px}
+ .tap-buttons button,.defense-panel .tap-buttons button{font-size:13px}
+ .tap-buttons button.made{font-size:22px}
+ .game-actions{gap:14px}
+ .game-actions button,.game-actions button.secondary{font-size:13px}
+ .live-totals{font-size:13px}
+ .live-totals .uniform{width:23px;font-size:12px}
+ .scorebook-links{gap:18px}
+ .score-footer>span{gap:6px;font-size:11px}
+ .score-footer strong{font-size:16px}
+ .game-settings .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .defense-panel .tap-buttons button{font-size:12px}
+ .score-pair.home{padding-left:98px}
+ .score-pair.away{padding-right:98px}
+}
+@media(min-width:941px) and (max-width:1050px){
+ #live{--space:12px}
+ .tap-board{grid-template-columns:minmax(0,1fr) 315px}
+ .defense-panel .tap-buttons{gap:5px}
+ .score-field{min-height:92px}
+ .game-actions{gap:12px}
+}
+@media(max-width:940px){
+ .tap-board{grid-template-columns:minmax(0,1fr)}
+ .scorebook{height:460px;max-height:80vh}
+ .score-field{min-height:82px;padding-block:10px;gap:22px}
+ .score-field::before,.score-field::after{width:32px;box-shadow:5px 0 #0f2949,7px 0 #efbc46;border-width:6px}
+ .score-info{min-width:84px}
+ .score-pair span{font-size:24px}
+ .score-pair strong{font-size:55px}
+ .score-pair.home{padding-left:39px}
+ .score-pair.away{padding-right:39px}
+ .score-footer{padding-block:10px}
+ .score-footer>span{flex-direction:column;gap:1px}
+ .entry-header,.scorebook-links{min-height:52px}
+ .scorebook-links{gap:28px}
+ .tap-buttons button{min-height:50px;font-size:14px}
+ .tap-buttons button.made{min-height:58px}
+ .defense-panel .tap-buttons button{font-size:13px}
+ .live-totals{font-size:14px}
+ .live-totals tr>:not(:first-child){width:17%}
+ .play-feed{padding-block:8px}
 }
 @media(max-width:760px){
- .entry-panel .tap-buttons button:not(.made){font-size:13px}
- .tap-buttons button.made{font-size:21px;min-height:56px}
- .tap-buttons button{min-height:48px}
- .game-actions{gap:16px}
- .game-actions button{font-size:13px}
- .game-heading,.game-badge{font-size:13px}
+ #live{--space:12px;--team-gap:16px;--button-gap:7px}
+ .defense-panel .tap-buttons{grid-template-columns:repeat(4,minmax(0,1fr))}
  .extra-tools:has(details[open]){display:block;position:relative}
  .extra-tools:has(details[open]) #tapLegacy{position:absolute;right:0;top:0}
  .log-details .tap-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
- .play-label{display:none}
- #recentPlays summary{font-size:13px}
- .play-feed{gap:8px;padding:9px 0}
- #tapUndo,#tapAddAssist,#tapNoAssist{font-size:13px;padding:8px 12px}
+ #recentPlays{font-size:13px}
+ .team-heading,.defense-head h3{font-size:15px}
+ .score-pair span{font-size:21px}
+ .score-pair strong{font-size:48px}
+ #activeGameInfo,#activeGameBadge{font-size:11px}
+ .score-field{gap:16px}
+ .score-info{min-width:76px}
+ .score-pair{gap:14px}
+ .score-pair.home{padding-left:34px}
+ .score-pair.away{padding-right:34px}
+ .entry-header h2{font-size:17px}
 }
 @media(max-width:650px){
- .team-panels{grid-template-columns:minmax(0,1fr);gap:24px}
- .team-heading{font-size:21px;margin-bottom:12px}
- .team-heading strong{font-size:41px}
- .entry-panel .tap-buttons button:not(.made){font-size:14px}
- .tap-buttons button.made{min-height:53px}
- .game-actions{gap:15px}
- .game-heading{gap:0}
- .game-badge:not(:empty){display:block;font-size:11px}
- .game-badge:not(:empty)::before{margin-inline:7px}
- .game-topbar{gap:4px}
- #gameSettings,.score-shell{padding:15px}
- .game-management{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:13px}
- .game-management button,.game-management button.secondary{font-size:12px;padding:7px 5px}
- .score-footer{gap:14px 6px}
- .score-footer strong{font-size:15px}
- .defense-panel{margin-top:24px}
- .defense-panel .tap-buttons button{font-size:12px;padding-inline:2px}
- .play-feed{padding:9px var(--pad) calc(9px + env(safe-area-inset-bottom));margin-inline:calc(0px - var(--pad));flex-wrap:wrap}
+ #live{--space:12px}
+ .score-field{min-height:80px;padding-inline:14px;gap:12px}
+ .score-field::before,.score-field::after{display:none}
+ .score-pair.home,.score-pair.away{padding-inline:0}
+ .score-pair{gap:12px}
+ .score-pair span{font-size:20px}
+ .score-pair strong{font-size:43px}
+ .score-info{min-width:68px;gap:4px}
+ .score-footer{grid-template-columns:repeat(4,minmax(0,1fr));padding-block:9px;row-gap:8px}
+ .score-footer>span{font-size:10px;flex-direction:row;gap:5px}
+ .score-footer>span:nth-child(5){border:none}
+ .score-footer strong{font-size:14px}
+ .team-panels{grid-template-columns:minmax(0,1fr)}
+ .team-heading,.defense-head{margin-bottom:8px}
+ .game-management{gap:6px;padding-bottom:12px}
+ .game-management button{font-size:12px;padding-inline:8px;flex:auto}
+ .tap-buttons button{min-height:44px;font-size:14px}
+ .tap-buttons button.made{min-height:49px;font-size:21px}
+ .defense-panel .tap-buttons button{font-size:12px;min-height:45px}
+ .defense-head{gap:5px;flex-wrap:wrap}
+ #oppReboundsLogged{font-size:11px}
+ .play-feed{padding-bottom:max(7px,env(safe-area-inset-bottom));flex-wrap:wrap;gap:7px}
  #tapStatus{flex-basis:100%}
- .play-feed:has(.tap-assist-strip.show) #recentPlays{flex-basis:100%}
- .play-feed:has(.tap-assist-strip.show) #recentPlays summary{min-height:24px}
+ .play-label{display:none}
+ .play-feed:has(.tap-assist-strip.show) #recentPlays{flex-basis:100%;min-height:20px}
+ .tap-assist-strip{max-width:76%}
+ .extra-tools{margin-top:6px}
+ .entry-header h2{display:none}
+ .game-actions{justify-content:space-between;width:100%;gap:5px}
+ #gameSaveLive{font-size:13px;min-height:36px;padding-inline:9px}
+ .entry-header{min-height:48px}
+ .scorebook{height:410px}
+ .scorebook .open-view{min-height:44px}
 }
-@media(max-width:440px){
- .game-heading{flex-direction:column;align-items:flex-start}
- .game-badge:not(:empty)::before{display:none}
+@media(max-width:500px){
+ .score-pair span{font-size:clamp(16px,4vw,20px)}
+ .score-field{gap:9px;padding-inline:10px}
+ .score-pair{gap:8px}
+ .score-pair strong{font-size:39px}
+ .score-info{min-width:64px}
+ #activeGameInfo,#activeGameBadge{font-size:10px}
 }
-@media(max-width:375px){
- .game-actions{gap:10px}
- .game-heading,.game-actions button{font-size:12px}
- .game-actions button{gap:6px}
- .entry-panel .tap-buttons button:not(.made){font-size:13px}
+@media(max-width:430px){
+ .score-footer>span{font-size:10px;flex-direction:column;gap:0}
+ .score-footer{padding-block:6px;row-gap:5px}
+}
+@media(max-width:390px){
+ .score-footer strong{font-size:13px}
+ .score-pair strong{font-size:35px}
+ .defense-panel .tap-buttons button{font-size:11px}
+ #oppReboundsLogged{font-size:10px}
+}
+@media(max-width:360px){
+ #live{--space:9px}
+ .game-actions button,.game-actions button.secondary,#gameSaveLive{font-size:12px}
  .defense-panel .tap-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #gameSaveLive{padding-inline:7px}
+ .score-footer>span{font-size:10px}
+ .score-footer strong{font-size:12px}
+ .score-pair span{font-size:15px}
+ .score-field,.score-pair{gap:6px}
+ .score-pair strong{font-size:31px}
+ .tap-buttons button{font-size:13px}
+ .live-totals .uniform{width:21px}
+ .live-totals{font-size:12px}
 }
 
+/* Keep the matchup visible when checking a table during a game. */
+:is(#boxGameTitle,#logGameTitle,#coachGameTitle){
+ display:flex;justify-content:space-between;align-items:center;gap:15px;
+ margin:0 0 18px;padding:12px 22px;border-left:5px solid #f3c24b;
+ background:#102c4c;color:white;font-size:clamp(18px,1.65vw,24px);overflow-wrap:anywhere
+}
+:is(#boxGameTitle,#logGameTitle,#coachGameTitle) strong{
+ font:700 clamp(27px,2.75vw,40px)/1.12 var(--display);white-space:nowrap;letter-spacing:.01em
+}
+@media(max-width:650px){
+ :is(#boxGameTitle,#logGameTitle,#coachGameTitle){padding:10px 13px;margin-bottom:14px;font-size:16px}
+}
 /* Box score and reports */
 .tablewrap{border:1px solid var(--line);border-radius:6px;max-width:100%;min-width:0;overscroll-behavior-x:contain}
 .tablewrap table{border-collapse:separate;border-spacing:0;font-size:13px}
@@ -296,7 +436,7 @@ body.collab-coach #live .team-heading{margin-bottom:0}
 .season-summary .season-kpi strong{font:700 25px/1.1 var(--ui);margin-top:6px;letter-spacing:-.035em}
 .season-pages{display:flex;overflow-x:auto;max-width:100%;gap:15px;border-bottom:1px solid var(--line)}
 .season-pages button{white-space:nowrap;font-size:14px;min-height:43px;background:none;border-radius:0;color:#556579;font-weight:400;padding:7px 10px;border-bottom:2px solid transparent}
-.season-pages button[aria-pressed=true]{color:var(--navy);font-weight:700;border-bottom-color:var(--navy)}
+.season-pages button[aria-pressed=true]{color:var(--navy);font-weight:700;border-bottom-color:#eab331}
 .season-pages button:focus-visible{outline-offset:-3px}
 #seasonGameRecovery{margin:0;background:white;border-color:var(--line);padding:0 20px}
 #seasonGameRecovery>summary{padding:15px 0;font-weight:700;color:#2e4b70}
@@ -338,13 +478,13 @@ body.collab-box-split .storage-reminder,body.collab-coach :is(.storage-reminder,
 #collabCoachView,#collabCoachDashboard{width:min(100%,1120px);margin-inline:auto;min-width:0}
 .coach-layout{margin-top:0;grid-template-columns:minmax(0,2fr) minmax(285px,1fr);gap:clamp(28px,4vw,60px)}
 .coach-main,.coach-side,.coach-support-group,.coach-watch-panel{min-width:0;padding:0}
-.coach-hero .coach-score,.coach-watch-hero .coach-watch-score{color:var(--navy);font:700 52px/1 var(--display);letter-spacing:0}
-.coach-hero .coach-score span{color:#8191a0;font-size:.7em;vertical-align:middle}
+.coach-hero .coach-score,.coach-watch-hero .coach-watch-score{color:white;font:700 52px/1 var(--display);letter-spacing:0;white-space:nowrap}
+.coach-hero .coach-score span{color:#ffcf5d;font-size:.7em;vertical-align:middle}
 .coach-support-quick{padding:0;border:0;background:none;margin-bottom:0}
-.coach-hero,.coach-watch-hero{border-bottom:1px solid var(--line);padding-bottom:20px}
-.coach-hero p,.coach-watch-hero p{font-size:13px;color:var(--muted);margin-top:6px}
+.coach-hero,.coach-watch-hero{border-left:5px solid #f3c24b;background:#102c4c;padding:16px 22px;gap:10px}
+.coach-hero p,.coach-watch-hero p{font-size:13px;color:#cfdded;margin-top:5px}
 .coach-hero>div:first-child,.coach-watch-hero>div:first-child{min-width:0}
-.coach-hero h2,.coach-watch-hero h2{font-size:24px}
+.coach-hero h2,.coach-watch-hero h2{font-size:24px;color:white}
 #collabSupportGroups .coach-support-buttons{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 @media(min-width:651px){
  #collabSupportGroups{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px}
@@ -378,6 +518,10 @@ dialog.coach-pick::backdrop{background:#11294755}
  font:400 14px/1.25 var(--ui);min-height:52px;padding:9px 6px;overflow-wrap:anywhere;background:white;
  border:1px solid #d1d9e0;border-radius:5px;color:var(--navy)
 }
+#collabSupportGroups .coach-support-group:first-child .coach-support-buttons button:not(.opp){
+ background:#11345a;color:white;border-color:#11345a
+}
+#collabSupportGroups .coach-support-group:first-child .coach-support-buttons button:not(.opp):hover{background:#204a77}
 #collabCoachView .coach-support-quick .coach-support-buttons button:is(:hover,:focus-visible){background:#f0f3f6}
 #collabCoachView .coach-support-quick .coach-support-buttons button.opp,
 #collabCoachView .coach-support-quick .coach-opponent-below-rebounds .coach-opponent-buttons button.opp{
@@ -482,7 +626,8 @@ dialog.coach-pick::backdrop{background:#11294755}
  .season-summary{padding-block:14px}
  .coach-totals{grid-template-columns:repeat(4,minmax(0,1fr))}
  .coach-hero .coach-score{font-size:35px}
- .coach-hero h2,.coach-watch-hero h2{font-size:20px}
+ .coach-hero,.coach-watch-hero{padding:12px 14px}
+ .coach-hero h2,.coach-watch-hero h2{font-size:18px}
  .coach-hero>div:first-child{flex:1 1 170px;min-width:0}
  .hero-actions{gap:6px}
  .hero-actions button{font-size:12px;padding:10px}

@@ -673,6 +673,7 @@ document.addEventListener('click',e=>{
   coachDash.querySelector('[data-watch-tab="game"]').click();
   return;
  }
+ if(root.id==='live'&&button.closest('.scorebook'))return; // Read-only box and play log.
  if(root.id==='season'&&button.closest('[data-season-player],[data-season-page]'))return; // Read-only season views.
  if(coachDashboardExportIds.has(id)||root.id==='coach'&&id==='coachCsv')return;
  e.preventDefault();e.stopImmediatePropagation();

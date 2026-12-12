@@ -118,20 +118,20 @@ button{cursor:pointer}
  .intro h1,.coach-overview-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  .intro:has(~ #reportBody:not([hidden])){display:none}
  .scoreboard{
-  padding:28px 0 10px;margin:0;min-height:0;gap:clamp(20px,4vw,55px);
-  background:none;color:var(--navy);border-radius:0;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)
+  padding:18px;margin:18px 0 0;min-height:0;gap:clamp(20px,4vw,55px);
+  background:#102c4c;color:white;border-bottom:3px solid #f3c24b;border-radius:0;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)
  }
  .score-team{text-align:right;overflow-wrap:anywhere}
  .score-team.away{text-align:left}
- .score-team h2{font:700 clamp(21px,2.2vw,29px)/1.2 var(--ui);color:var(--navy);letter-spacing:-.04em;margin:0}
+ .score-team h2{font:700 clamp(24px,2.4vw,33px)/1.2 var(--display);color:white;letter-spacing:.01em;text-transform:uppercase;margin:0}
  .score-team>span{display:none}
  .score-center{display:grid;justify-items:center}
- .score{font:700 clamp(42px,5vw,64px)/1 var(--display);letter-spacing:0;color:var(--navy)}
- .score-state{color:var(--muted);font-size:13px;letter-spacing:0;text-transform:none;font-weight:400;margin-top:7px}
- .meta-line{margin:0;justify-content:center;color:var(--muted);font-weight:400;font-size:13px;overflow-wrap:anywhere}
+ .score{font:700 clamp(42px,5vw,64px)/1 var(--display);letter-spacing:0;color:white}
+ .score-state{color:#f7c74a;font-size:13px;letter-spacing:0;text-transform:none;font-weight:400;margin-top:7px}
+ .meta-line{margin-top:12px;justify-content:center;color:var(--muted);font-weight:400;font-size:13px;overflow-wrap:anywhere}
  .report-detail-toggle{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--muted);white-space:nowrap;cursor:pointer;font-size:13px}
  .report-detail-toggle input{height:16px;width:16px;margin:0;accent-color:var(--navy)}
- .report-links{position:sticky;top:0;z-index:6;background:white;display:flex;gap:28px;overflow:auto;border-bottom:1px solid var(--line);margin-top:16px}
+ .report-links{position:sticky;top:0;z-index:6;background:white;display:flex;gap:28px;overflow:auto;border-bottom:1px solid var(--line);margin-top:6px}
  .report-links a{white-space:nowrap;font-size:14px;color:#455d79;text-decoration:none;padding:14px 3px;border-bottom:2px solid transparent}
  .report-links a:hover,.report-links a:focus-visible{background:#f4f6fa;outline-offset:-2px}
  #reportBody:not(:has(:target)) a[href="#overview"], #reportBody:has(#overview:target) a[href="#overview"],
@@ -173,7 +173,7 @@ button{cursor:pointer}
  .report-links{gap:14px;justify-content:space-between}
  .report-links a{font-size:13px}
  .rate-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .scoreboard{padding:20px 0 7px;gap:15px}
+ .scoreboard{padding:14px 7px;gap:15px}
  .stats-table tr>:first-child{max-width:140px;white-space:normal}
 }
 @media screen and (max-width:700px){
