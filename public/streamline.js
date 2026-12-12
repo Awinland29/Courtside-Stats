@@ -232,7 +232,6 @@ gameNightButton.type='button';
 gameNightButton.id='gameNightRosterButton';
 gameNightButton.className='secondary';
 gameNightButton.textContent='Game roster';
-gameNightButton.dataset.icon='roster';
 $v('gameSaveLive')?.before(gameNightButton);
 gameNightButton.addEventListener('click',()=>{
  if(events.length||Object.keys(boxOverrides||{}).length){

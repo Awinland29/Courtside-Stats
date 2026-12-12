@@ -142,7 +142,7 @@ body.collab-box-split .collab-box-workload{display:block;padding:8px 11px;margin
    duplicate the custom coach tags or defensive support events. */
 body.collab-box-split [data-tap-event="Deflection"],
 body.collab-box-split [data-tap-event="Charge Taken"],
-body.collab-box-split #tapBoard>.card:first-child details.log-details{display:none!important}
+body.collab-box-split #tapBoard .log-details{display:none!important}
 
 
 /* Fast live entry: rebound/defensive buttons at top of Coach Live,
@@ -165,7 +165,10 @@ body.collab-box-split #tapBoard>.card:first-child details.log-details{display:no
 
 /* Coach role sees the complete original stats dashboard; game management
    and player-score corrections stay assigned to the box operator. */
-body.collab-coach #live .tap-board,
+body.collab-coach #live .tap-buttons,
+body.collab-coach #live .defense-panel,
+body.collab-coach #live .extra-tools,
+body.collab-coach #live .play-feed,
 body.collab-coach #live .live-board,
 body.collab-coach #live .game-actions,
 body.collab-coach #live .game-settings,

@@ -167,26 +167,26 @@ input,select,textarea{border-radius:9px;border-color:#dbe2ed;outline-offset:2px}
 <body>
 <header class="app-header">
  <div class="app-bar">
-  <div class="brand"><span class="brand-mark" aria-label="Heritage Hall Chargers logo"><img class="heritage-logo" src="https://production-gofan-assets.s3.amazonaws.com/uploads/school/logo/OK21060/ChargerHorse%20%282%29.png" alt="Heritage Hall Chargers horse logo" onerror="this.style.display='none';this.parentElement.classList.add('logo-fallback')"></span><div><h1>Heritage Hall</h1><p>Basketball Stats</p></div></div>
+  <div class="brand"><span class="brand-mark" aria-label="Heritage Hall Chargers logo"><img class="heritage-logo" src="https://production-gofan-assets.s3.amazonaws.com/uploads/school/logo/OK21060/ChargerHorse%20%282%29.png" alt="Heritage Hall Chargers horse logo" onerror="this.style.display='none';this.parentElement.classList.add('logo-fallback')"></span><div><h1>Heritage Hall</h1></div></div>
   <div class="navigation">
   <nav id="dashboardNav" aria-label="Main dashboard navigation">
-   <button class="active" data-view="live">Live Game</button>
-   <button data-view="box">Box Score</button>
-   <button data-view="playlog">Play Log</button>
-   <button data-view="coach">Coach Report</button>
-   <button data-view="season">Games &amp; Season</button>
+   <button class="active" data-view="live">Live game</button>
+   <button data-view="box">Box score</button>
+   <button data-view="playlog">Play log</button>
+   <button data-view="coach">Coach report</button>
+   <button data-view="season">Season</button>
    <button data-view="roster">Roster</button>
   </nav>
   <button id="morePages" aria-expanded="false" aria-controls="dashboardNav" type="button">More</button>
   </div>
   <div class="row app-tools">
    <details class="tool-menu">
-    <summary aria-label="Backups and exports" title="Backups and exports" data-icon="more"></summary>
+    <summary aria-label="Backups and exports" title="Backups and exports" ><span aria-hidden="true">•••</span></summary>
     <div class="tool-menu-list">
-     <button id="backupBtn" data-icon="download">Download backup</button>
-     <button id="restoreBtn" data-icon="upload">Restore backup</button>
+     <button id="backupBtn">Download backup</button>
+     <button id="restoreBtn">Restore backup</button>
      <input id="restoreFile" type="file" accept=".json" hidden>
-     <button id="eventsCsv" data-icon="table">Export play-by-play</button>
+     <button id="eventsCsv">Export play-by-play</button>
     </div>
    </details>
   </div>
@@ -197,28 +197,28 @@ input,select,textarea{border-radius:9px;border-color:#dbe2ed;outline-offset:2px}
   <div class="game-topbar">
     <div class="game-heading">
       <h2 id="activeGameTitle" class="sr-only">Live game</h2>
-      <span data-icon="calendar" id="gameDateLabel"><time id="activeGameInfo"></time></span>
+      <span id="gameDateLabel"><time id="activeGameInfo"></time></span>
       <span id="activeGameBadge" class="game-badge">Ready</span>
     </div>
     <div class="game-actions">
-      <button id="gameSettingsToggle" data-icon="settings" aria-expanded="false" aria-controls="gameSettings"><span class="wide-label">Game settings</span><span class="short-label">Settings</span></button>
-      <button id="gameSaveLive" data-icon="save">Save game</button>
-      <button id="gameFinishLive"><span data-icon="flag"></span><span id="finishLabel">Mark final</span></button>
-      <button id="gameNewLive" data-icon="plus">New game</button>
+      <button id="gameStatsToggle" aria-expanded="false" aria-controls="gameStats">Team stats</button>
+      <button id="gameSettingsToggle" aria-expanded="false" aria-controls="gameSettings">Game options</button>
     </div>
   </div>
   <div class="game-settings card" id="gameSettings" hidden>
-    <div class="settings-content"><div class="grid"><div><label for="ourName">Our team</label><input id="ourName" value="Heritage Hall"></div><div><label for="oppName">Opponent</label><input id="oppName" placeholder="Opponent name"></div><div><label for="date">Game date</label><input id="date" type="date"></div><div><label for="finalOurScore">Correct our final score (optional)</label><input id="finalOurScore" type="number" min="0" placeholder="From play log"></div><div><label for="finalOppScore">Correct opponent final score (optional)</label><input id="finalOppScore" type="number" min="0" placeholder="From play log"></div></div><p class="muted">The scoreboard can be corrected separately. Team box-score totals are the sum of player stats.</p></div>
-    <div class="settings-actions"><button id="openGameManager" class="secondary">View all games</button><button id="settingsDone">Done</button></div>
+    <div class="game-management">
+      <button id="gameNewLive">New game</button>
+      <button id="gameSaveLive">Save game</button>
+      <button id="gameFinishLive"><span id="finishLabel">Mark final</span></button>
+      <button id="openGameManager">View all games</button>
+    </div>
+    <div class="settings-content"><div class="grid"><div><label for="ourName">Our team</label><input id="ourName" value="Heritage Hall"></div><div><label for="oppName">Opponent</label><input id="oppName" placeholder="Opponent name"></div><div><label for="date">Game date</label><input id="date" type="date"></div><div><label for="finalOurScore">Our final score</label><input id="finalOurScore" type="number" min="0" placeholder="From play log"></div><div><label for="finalOppScore">Opponent final score</label><input id="finalOppScore" type="number" min="0" placeholder="From play log"></div></div><p class="muted">Leave final scores blank to use the play log. Score corrections keep player totals unchanged.</p></div>
+    <button id="settingsDone">Done</button>
   </div>
-  <div class="score-shell" role="group" aria-label="Live game scoreboard">
-    <div class="score-main court">
-      <div class="score-side us"><span class="score-team" id="sbOurName">Heritage Hall</span><strong id="scoreOur">0</strong></div>
-      <div class="score-mid"><span class="versus">VS</span><div class="score-controls">
+  <div class="score-shell" id="gameStats" hidden>
+    <div class="score-controls" hidden>
         <div><label for="period">Period</label><select id="period"><option>1</option><option>2</option><option>3</option><option>4</option><option>OT1</option><option>OT2</option><option>OT3</option></select></div>
         <div><label for="clock">Clock</label><input id="clock" placeholder="8:00" inputmode="text" aria-label="Game clock"></div>
-      </div></div>
-      <div class="score-side"><span class="score-team" id="sbOppName">Opponent</span><strong id="scoreOpp">0</strong></div>
     </div>
     <div class="score-footer" role="group" aria-label="Team stats and number of plays">
       <span title="Field goals made and attempted">FG<strong id="ourFG">0/0</strong></span>
@@ -230,16 +230,17 @@ input,select,textarea{border-radius:9px;border-color:#dbe2ed;outline-offset:2px}
       <span title="Assisted field goal percentage">AST%<strong id="liveAssistRate">—</strong></span>
       <span>Plays<strong id="eventTotal">0</strong></span>
     </div>
+    <div id="oppReboundsLogged"></div>
   </div>
   <div class="tap-board" id="tapBoard">
-    <div class="card tap-primary-card">
-      <div class="team-panels">
+    <div class="tap-primary-card">
+      <div class="team-panels" role="group" aria-label="Live game scoreboard">
        <section aria-labelledby="ourPlayTitle" class="entry-panel">
-        <div class="panel-heading"><h2 data-icon="jersey" id="ourPlayTitle">Our team</h2><span>Pick a play, then a player</span></div>
+        <h2 class="team-heading" id="ourPlayTitle"><span id="sbOurName">Heritage Hall</span><strong id="scoreOur">0</strong></h2>
         <div class="tap-buttons">
-          <button class="made" data-tap-event="2PT Made" aria-label="2PT Made">Made 2</button>
-          <button class="made" data-tap-event="3PT Made" aria-label="3PT Made">Made 3</button>
-          <button class="made" data-tap-event="FT Made" aria-label="FT Made">Made FT</button>
+          <button class="made" data-tap-event="2PT Made" aria-label="2PT Made">+2</button>
+          <button class="made" data-tap-event="3PT Made" aria-label="3PT Made">+3</button>
+          <button class="made" data-tap-event="FT Made" aria-label="FT Made">+1 <small>FT</small></button>
           <button class="miss" data-tap-event="2PT Missed" aria-label="2PT Missed">Miss 2</button>
           <button class="miss" data-tap-event="3PT Missed" aria-label="3PT Missed">Miss 3</button>
           <button class="miss" data-tap-event="FT Missed" aria-label="FT Missed">Miss FT</button>
@@ -249,22 +250,22 @@ input,select,textarea{border-radius:9px;border-color:#dbe2ed;outline-offset:2px}
         </div>
        </section>
        <section aria-labelledby="otherPlayTitle" class="entry-panel opponent-stat-group">
-        <div class="panel-heading"><h2 data-icon="jersey" id="otherPlayTitle">Opponent</h2><span>One tap</span></div>
+        <h2 class="team-heading" id="otherPlayTitle"><span id="sbOppName">Opponent</span><strong id="scoreOpp">0</strong></h2>
         <div class="tap-buttons">
-          <button class="made" data-tap-opp="Opponent 2PT Made" aria-label="Opponent 2PT Made">Made 2</button>
-          <button class="made" data-tap-opp="Opponent 3PT Made" aria-label="Opponent 3PT Made">Made 3</button>
-          <button class="made" data-tap-opp="Opponent FT Made" aria-label="Opponent FT Made">Made FT</button>
+          <button class="made" data-tap-opp="Opponent 2PT Made" aria-label="Opponent 2PT Made">+2</button>
+          <button class="made" data-tap-opp="Opponent 3PT Made" aria-label="Opponent 3PT Made">+3</button>
+          <button class="made" data-tap-opp="Opponent FT Made" aria-label="Opponent FT Made">+1 <small>FT</small></button>
           <button class="miss" data-tap-opp="Opponent 2PT Missed" aria-label="Opponent 2PT Missed">Miss 2</button>
           <button class="miss" data-tap-opp="Opponent 3PT Missed" aria-label="Opponent 3PT Missed">Miss 3</button>
           <button class="miss" data-tap-opp="Opponent FT Missed" aria-label="Opponent FT Missed">Miss FT</button>
-          <button class="stat-button" data-tap-opp="Opponent Offensive Rebound" aria-label="Opponent Offensive Rebound">Off. reb</button>
-          <button class="stat-button" data-tap-opp="Opponent Defensive Rebound" aria-label="Opponent Defensive Rebound">Def. reb</button>
+          <button class="stat-button" data-tap-opp="Opponent Offensive Rebound" aria-label="Opponent Offensive Rebound">Off. rebound</button>
+          <button class="stat-button" data-tap-opp="Opponent Defensive Rebound" aria-label="Opponent Defensive Rebound">Def. rebound</button>
           <button class="turnover" data-tap-opp="Opponent Turnover" aria-label="Opponent Turnover">Turnover</button>
         </div>
        </section>
       </div>
       <section class="defense-panel" aria-labelledby="defenseTitle">
-        <div class="panel-heading"><h3 id="defenseTitle">Rebounding &amp; defense</h3><span id="oppReboundsLogged"></span></div>
+        <h3 id="defenseTitle">Rebounds &amp; defense</h3>
         <div class="tap-buttons">
           <button class="stat-button" data-tap-event="Offensive Rebound" aria-label="Offensive Rebound">Off. rebound</button>
           <button class="stat-button" data-tap-event="Defensive Rebound" aria-label="Defensive Rebound">Def. rebound</button>
@@ -292,16 +293,21 @@ input,select,textarea{border-radius:9px;border-color:#dbe2ed;outline-offset:2px}
         <button id="tapLegacy" aria-expanded="false">More play types</button>
       </div>
     </div>
-    <aside class="card play-feed">
-      <div class="panel-heading"><h2 data-icon="history">Recent plays</h2><span id="tapEventCount">0 logged</span>
-        <button id="tapOpenLog" data-icon="arrow">View log</button></div>
-      <div class="tap-recent" id="tapRecent"></div>
-      <div class="play-feedback">
-        <div class="tap-assist-strip" id="tapAssistStrip"><span class="tap-assist-msg" id="tapAssistText"></span><button id="tapAddAssist">Add assist</button><button id="tapNoAssist" class="secondary">Dismiss</button></div>
-        <div id="tapStatus" class="status" aria-live="polite"></div>
-        <span id="recentCaption"></span>
-        <button id="tapUndo" data-icon="undo">Undo last play</button>
+    <aside class="play-feed" aria-label="Play history">
+      <div id="tapStatus" class="status" role="status"></div>
+      <details id="recentPlays">
+        <summary><span class="play-label">Last play</span><span id="recentCaption" aria-live="polite"></span></summary>
+        <div class="recent-list">
+          <div class="recent-heading"><strong>Recent plays</strong><button id="tapOpenLog">Full log (<span id="tapEventCount">0</span>)</button></div>
+          <div class="tap-recent" id="tapRecent"></div>
+        </div>
+      </details>
+      <div class="tap-assist-strip" id="tapAssistStrip">
+        <span class="sr-only" id="tapAssistText"></span>
+        <button id="tapAddAssist" aria-describedby="tapAssistText">Add assist</button>
+        <button id="tapNoAssist" class="secondary">Dismiss</button>
       </div>
+      <button id="tapUndo" aria-label="Undo last play">Undo</button>
       <div class="tap-utility" hidden><button id="tapSetFive" hidden>Set five</button><button id="tapQuickSub" hidden>Quick sub</button></div>
       <div id="lineupLiveHint" hidden></div>
     </aside>
@@ -370,9 +376,9 @@ input,select,textarea{border-radius:9px;border-color:#dbe2ed;outline-offset:2px}
   <div class="box-edit-modal" role="dialog" aria-modal="true" aria-labelledby="boxEditTitle"><div class="box-edit-head"><div><span class="eyebrow">POSTGAME CORRECTIONS</span><h2 id="boxEditTitle">Edit game box score</h2><p>Blank fields use play-by-play values. Enter a value to replace that game stat.</p></div><button type="button" id="closeBoxEdit" class="secondary" aria-label="Close box score editor">✕</button></div><div id="boxEditFields" class="box-edit-fields"></div><div class="box-edit-foot"><button id="resetBoxEdit" class="secondary">Use play log for all</button><button id="cancelBoxEdit" class="secondary">Cancel</button><button id="saveBoxEdit">Save corrections</button></div></div>
 </div>
 <section id="box" class="view">
-<div class="card box-card"><div class="section-kicker">BOX SCORE</div><h2 id="boxGameTitle">Player box score</h2><p class="muted">Team totals include player corrections. Use Edit to correct a player’s stats.</p><div class="tablewrap"><table><thead><tr><th>Player</th><th>PTS</th><th>OREB</th><th>DREB</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th><th>FGM/A</th><th>3PM/A</th><th>FTM/A</th><th>eFG%</th><th>TS%</th><th>GmScr</th><th>Correct</th></tr></thead><tbody id="boxRows"></tbody><tfoot id="boxTeamTotalRow"></tfoot></table></div>
+<div class="card box-card"><h2 id="boxGameTitle">Player box score</h2><div class="tablewrap"><table><thead><tr><th>Player</th><th>PTS</th><th>OREB</th><th>DREB</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th><th>FGM/A</th><th>3PM/A</th><th>FTM/A</th><th>eFG%</th><th>TS%</th><th>GmScr</th><th>Correct</th></tr></thead><tbody id="boxRows"></tbody><tfoot id="boxTeamTotalRow"></tfoot></table></div>
 <div class="actions"><button id="boxCsv">Export Box Score CSV</button><button class="secondary" id="boxGameSave">✓ Save this game</button></div>
-<p class="muted">Corrections replace the selected stats for this game and update season totals. The scoreboard can be corrected separately in Game settings.</p><div id="boxAdvancedQuality" class="advanced-quality" hidden></div></div>
+<p class="muted">Corrections replace the selected stats for this game and update season totals. Edit the final score under Game options.</p><div id="boxAdvancedQuality" class="advanced-quality" hidden></div></div>
 <div class="card"><h2>Team totals</h2><div id="teamSummary" class="metrics"></div><h3>Rebound and assisted-shot rates</h3><div id="gameRateMetrics" class="metrics"></div><p id="gameRateNote" class="muted"></p><p class="muted">OREB% = our offensive rebounds ÷ (our OREB + opponent defensive rebounds). DREB% = our defensive rebounds ÷ (our DREB + opponent offensive rebounds). TRB% = our total rebounds ÷ both teams’ total rebounds. AST% = assists ÷ made field goals.</p></div>
 </section>
 
@@ -383,11 +389,11 @@ input,select,textarea{border-radius:9px;border-color:#dbe2ed;outline-offset:2px}
 </section>
 
 <section id="coach" class="view">
-<div class="card"><span class="section-kicker">Coach report</span><h2 id="coachGameTitle">Game breakdown</h2><div class="metrics"><div class="metric"><span>Missed open passes</span><strong id="missedPasses">0</strong></div><div class="metric"><span>Kills</span><strong id="kills">0</strong></div><div class="metric"><span>Gaps</span><strong id="gaps">0</strong></div><div class="metric"><span>Tags</span><strong id="tagsCount">0</strong></div><div class="metric"><span>Deflections</span><strong id="deflections">0</strong></div><div class="metric"><span>Charges taken</span><strong id="charges">0</strong></div><div class="metric"><span>Floor Touches</span><strong id="floorCount">—</strong></div></div><h3>Coach event log</h3><div class="tablewrap"><table><thead><tr><th>Period</th><th>Clock</th><th>Team</th><th>Event</th><th>Related</th><th>Tag / detail</th></tr></thead><tbody id="coachRows"></tbody></table></div><div class="actions"><button id="coachCsv">Export Coach Report CSV</button></div></div>
+<div class="card"><h2 id="coachGameTitle">Game breakdown</h2><div class="metrics"><div class="metric"><span>Missed open passes</span><strong id="missedPasses">0</strong></div><div class="metric"><span>Kills</span><strong id="kills">0</strong></div><div class="metric"><span>Gaps</span><strong id="gaps">0</strong></div><div class="metric"><span>Tags</span><strong id="tagsCount">0</strong></div><div class="metric"><span>Deflections</span><strong id="deflections">0</strong></div><div class="metric"><span>Charges taken</span><strong id="charges">0</strong></div><div class="metric"><span>Floor Touches</span><strong id="floorCount">—</strong></div></div><h3>Coach event log</h3><div class="tablewrap"><table><thead><tr><th>Period</th><th>Clock</th><th>Team</th><th>Event</th><th>Related</th><th>Tag / detail</th></tr></thead><tbody id="coachRows"></tbody></table></div><div class="actions"><button id="coachCsv">Export Coach Report CSV</button></div></div>
 </section>
 
 <section id="season" class="view">
-  <div class="season-hero"><div><span class="eyebrow">Games &amp; season</span><h2 id="seasonTeamName">Heritage Hall</h2></div><div class="hero-actions"><button id="seasonNewGame">New game</button><button id="seasonBackup" class="secondary">Download backup</button></div></div>
+  <div class="season-hero"><div><h2 id="seasonTeamName">Heritage Hall</h2></div><div class="hero-actions"><button id="seasonNewGame">New game</button><button id="seasonBackup" class="secondary">Download backup</button></div></div>
   <div class="season-summary" id="seasonSummary"></div><div class="card" id="seasonRates"><div class="section-header"><div><span class="section-kicker">TEAM EFFICIENCY</span><h2>Season rebound and assist rates</h2></div></div><div id="seasonRateMetrics" class="metrics"></div><p id="seasonRateNote" class="muted"></p><p class="muted">These are weighted from season totals (not averages of each game’s percentages). They include postgame player corrections.</p></div>
   <div class="card season-roster-card"><div class="section-header"><div><span class="section-kicker">SEASON PERFORMANCE</span><h2>Player season stats</h2><p class="muted">Combined totals and per-game averages. Select a player to see which games make up their season.</p></div><div class="inline-filter"><label for="seasonFilter">Find player</label><input type="search" id="seasonFilter" placeholder="Search roster..."></div></div>
   <div class="tablewrap season-tablewrap"><table><thead><tr><th>Player</th><th>GP</th><th>PTS</th><th>PPG</th><th>REB</th><th>RPG</th><th>AST</th><th>APG</th><th>STL</th><th>BLK</th><th>TO</th><th>FG</th><th>FG%</th><th>3PT</th><th>3P%</th><th>FT</th><th>FT%</th><th>eFG%</th><th>TS%</th><th>GmScr</th></tr></thead><tbody id="seasonPlayerRows"></tbody><tfoot id="seasonTeamTotalRow"></tfoot></table></div>
@@ -652,14 +658,14 @@ function backup(){persist();download("heritage_hall_basketball_backup.json",JSON
 function saveSeason(){
  if(!events.length&&!Object.keys(boxOverrides).length){alert('Log a play or enter box score stats before saving this game.');return;}
  if(!activeGameId)activeGameId=gameId();persist();renderSeasonCenter();
- $('tapStatus').textContent='✓ Game saved. You can reopen and edit it anytime.';
+ $('tapStatus').textContent='Game saved.';
 }
 function resetNewGame(){
  events=[];lineups=[];boxOverrides={};finalScoreOverride={our:null,opp:null};activeGameId=gameId();activeGameStatus='In progress';
  $('finalOurScore').value='';$('finalOppScore').value='';
  $('gameLabel').value='';$('resultNote').value='';$('oppName').value='';$('ourName').value=activeRosterName;$('date').value=localToday();$('period').value='1';$('clock').value='';
 }
-function newGame(){persist();resetNewGame();setupForm();render();switchView('live');$('tapStatus').textContent='✓ New game ready. Previous game remains in your library.';}
+function newGame(){persist();resetNewGame();setupForm();render();switchView('live');$('tapStatus').textContent='New game ready.';}
 function openSavedGame(id,view='box'){
  const g=season.find(x=>x.id===id);if(!g)return;
  persist();
@@ -747,7 +753,8 @@ function tapPlayers(){
  const use=(!assisted&&hasFive&&!tapEveryone)?roster.filter(r=>on.includes(r[0])):roster;
  const q=tapSearch.toLowerCase();
  const sorted=sortedRosterByJersey(use);
- return sorted.filter(r=>(tapMode!=="assisted-passer"||r[0]!==tapAssistedScorer)&&(r[0]+" "+r[1]).toLowerCase().includes(q));
+ const scorer=tapMode==="assisted-passer"?tapAssistedScorer:tapMode==="assist"?events.find(e=>e.id===tapAssistFor)?.player:null;
+ return sorted.filter(r=>r[0]!==scorer&&(r[0]+" "+r[1]).toLowerCase().includes(q));
 }
 function tapChoosePlayerMarkup(r,attr,checked=false){
  return `<button type="button" ${attr}="${esc(r[0])}" class="${checked?'chosen':''}"><span class="num">${esc(r[1]==="—"?"–":"#"+r[1])}</span><span class="p">${esc(r[0])}</span></button>`;
@@ -799,29 +806,34 @@ function tapRecord(type,player,team="Our Team",assister=""){
  events.push(e);tapLastPlayer=team==="Our Team"&&player!=="Team"?player:tapLastPlayer;
  tapAssistFor=(!assister&&team==="Our Team"&&["2PT Made","3PT Made"].includes(type))?e.id:null;
  tapClose();render();
- $("tapStatus").textContent=`✓ ${team==="Opponent"?"Opponent":player}: ${statDisplayName(type)}${assister?" · AST: "+assister:""}`;
+ $("tapStatus").textContent="";
 }
 function tapOpenLog(){const b=document.querySelector('nav button[data-view="playlog"]');b?.click();}
 function tapRefresh(){
  const last=events.slice(-8).reverse();
  $("tapEventCount").textContent=events.length;
  $("tapUndo").disabled=!events.length;
+ $("recentPlays").hidden=!events.length;
+ if (!events.length) $("recentPlays").open=false;
  const latest=last[0];
- const latestPlayer=latest?.team==="Opponent"?($("oppName").value||"Opponent"):latest?.player;
- $("recentCaption").textContent=latest?latestPlayer+" · "+statDisplayName(latest.type).replace(/^Opponent /,""):"";
- $("tapRecent").innerHTML=last.length?last.map((e,i)=>{
+ const latestPlayer=latest?.team==="Opponent"?($("oppName").value||"Opponent"):(latest?.player||"Team");
+ $("recentCaption").textContent=latest?(latest.source==="coach-support"?"Partner · ":"")+latestPlayer+" · "+statDisplayName(latest.type).replace(/^Opponent /,"")+(latest.assistPlayer?" · Assist by "+latest.assistPlayer:""):"";
+ $("tapRecent").innerHTML=last.map((e,i)=>{
  const idx=events.length-i;
  const opp=e.team==="Opponent";
  const actor=opp?($("oppName").value||"Opponent"):e.player;
  const action=statDisplayName(e.type).replace(/^Opponent /,"");
  const assist=e.assistPlayer?" · AST "+esc(e.assistPlayer):"";
  return `<div class="tap-row${opp?' away':''}"><span class="tap-index">${idx}</span><div><strong>${esc(actor)}</strong><small>${esc(action)}${assist}</small></div><span class="tap-points">${e.points?"+"+e.points:""}</span></div>`;
- }).join(""):'<div class="feed-empty"><span class="ball-art" aria-hidden="true"></span><strong>No plays yet</strong><span>Record a play to start the log.</span></div>';
+ }).join("");
  $("tapRecent").scrollTop=0;
  const shot=events.find(e=>e.id===tapAssistFor);
  const canAssist=!!(shot&&["2PT Made","3PT Made"].includes(shot.type)&&!shot.assistPlayer);
  $("tapAssistStrip").classList.toggle("show",canAssist);
- if(canAssist)$("tapAssistText").textContent=`Assist on ${shot.player}’s basket?`;
+ if(canAssist){
+  $("tapAssistText").textContent=`Assist on ${shot.player}’s basket?`;
+  $("tapAssistText").classList.toggle("sr-only",shot===latest);
+ }
  const search=$("tapLogSearch").value.toLowerCase().trim();
  $("tapLogRows").innerHTML=events.map((e,i)=>({e,i})).filter(({e,i})=>!search||`${i+1} ${e.period} ${e.clock} ${e.team} ${e.player} ${statDisplayName(e.type)} ${e.type} ${e.related} ${e.detail} ${e.notes}`.toLowerCase().includes(search)).reverse().map(({e,i})=>`<tr><td>${i+1}</td><td>${esc(e.period)}</td><td>${esc(e.clock)||"—"}</td><td>${esc(e.team)}</td><td>${esc(e.player)}</td><td>${esc(statDisplayName(e.type))}${e.source==='coach-support'?'<span class="collab-play-origin">Partner</span>':''}</td><td>${e.points||"—"}</td><td>${esc(e.assistPlayer||e.related)||"—"}</td><td>${esc(e.detail||e.tag||e.notes)||"—"}</td><td><button class="small secondary" data-tap-edit="${i}" ${e.source==='coach-support'?'disabled title="Delete and re-enter to correct a partner play"':''}>Edit</button> <button class="small danger" data-tap-delete="${i}">Delete</button></td></tr>`).join("")||'<tr><td colspan="10" style="text-align:center">No plays recorded.</td></tr>';
 }
@@ -838,7 +850,7 @@ $("tapDialogBody").addEventListener("click",e=>{
  const passer=e.target.closest("[data-tap-assisted-passer]");if(passer&&tapMode==="assisted-passer"){const name=passer.dataset.tapAssistedPasser;if(name!==tapAssistedScorer)tapRecord(tapType,tapAssistedScorer,"Our Team",name);return;}
  const scope=e.target.closest("[data-tap-scope]");if(scope){tapEveryone=scope.dataset.tapScope==="all";tapRenderDialog();return;}
  const five=e.target.closest("[data-tap-five]");if(five){const n=five.dataset.tapFive;tapCandidateFive=tapCandidateFive.includes(n)?tapCandidateFive.filter(x=>x!==n):tapCandidateFive.length<5?[...tapCandidateFive,n]:tapCandidateFive;tapRenderDialog();return}
- const a=e.target.closest("[data-tap-assister]");if(a){const shot=events.find(x=>x.id===tapAssistFor);if(shot){shot.assistPlayer=a.dataset.tapAssister;shot.related=a.dataset.tapAssister;tapAssistFor=null;tapClose();render();$("tapStatus").textContent=`✓ Assist: ${a.dataset.tapAssister}`;}else tapClose();return}
+ const a=e.target.closest("[data-tap-assister]");if(a){const shot=events.find(x=>x.id===tapAssistFor);if(shot&&shot.player!==a.dataset.tapAssister){shot.assistPlayer=a.dataset.tapAssister;shot.related=a.dataset.tapAssister;tapAssistFor=null;tapClose();render();}else tapClose();return}
  const p=e.target.closest("[data-tap-pick]");if(p){tapRecord(tapType,p.dataset.tapPick);return}
 });
 $("tapDialogBody").addEventListener("input",e=>{if(e.target.id==="tapDialogSearch"){tapSearch=e.target.value;const attr=tapMode==="lineup"?"data-tap-five":tapMode==="assist"?"data-tap-assister":tapMode==="assisted-scorer"?"data-tap-assisted-scorer":tapMode==="assisted-passer"?"data-tap-assisted-passer":"data-tap-pick";const grid=$("tapDialogPlayerGrid");if(grid)grid.innerHTML=tapPlayers().map(r=>tapChoosePlayerMarkup(r,attr,tapMode==="lineup"&&tapCandidateFive.includes(r[0]))).join("")||'<p class="muted">No matching players.</p>';}});
@@ -863,7 +875,7 @@ $("tapCloseDialog").addEventListener("click",tapClose);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&tapMode)tapClose()});
 $("tapSetFive").addEventListener("click",()=>tapShowDialog("lineup"));
 $("tapOpenLog").addEventListener("click",tapOpenLog);
-$("tapUndo").addEventListener("click",()=>{if(!events.length)return;tapRemoveEvent(events.length-1);$("tapStatus").textContent="↶ Last play removed"});
+$("tapUndo").addEventListener("click",()=>{if(!events.length)return;tapRemoveEvent(events.length-1);$("tapStatus").textContent="Last play removed."});
 $("tapLegacy").addEventListener("click",()=>{const open=$("live").classList.toggle("show-advanced");$("tapLegacy").textContent=open?"Hide extra plays":"More play types";$("tapLegacy").setAttribute("aria-expanded",open);if(open)document.querySelector(".live-board").scrollIntoView({block:"start"});});
 $("tapAddAssist").addEventListener("click",()=>tapShowDialog("assist"));
 $("tapNoAssist").addEventListener("click",()=>{tapAssistFor=null;tapRefresh()});
@@ -1073,9 +1085,10 @@ function renderSeasonCenter(){
  $('seasonGameCounter').textContent=`${games.length} game${games.length===1?'':'s'}`;
  $('gameLibrary').innerHTML=games.length?games.map(g=>{
   const score=g.score||calculateStats(g.events,g.roster||roster,g.boxOverrides).score;
+  const note=g.note||(g.label&&g.label!=='vs '+g.opponent?g.label:'');
   return `<article class="game-card ${g.id===activeGameId?'current':''}">
     <div class="game-date">${esc(g.date||'Date not set')} ${g.id===activeGameId?'<span class="current-dot">CURRENT</span>':''}</div>
-    <div class="game-card-body"><div><span class="game-versus">VS</span><h3>${esc(g.opponent||'Opponent')}</h3><span class="game-card-note">${esc(g.note||g.label||'Regular season')} · ${g.events.length} plays</span></div>
+    <div class="game-card-body"><div><span class="game-versus">VS</span><h3>${esc(g.opponent||'Opponent')}</h3><span class="game-card-note">${note?esc(note)+' · ':''}${g.events.length} plays</span></div>
     <div class="game-score"><strong>${score.our} <span>–</span> ${score.opp}</strong><small>${esc(g.status||'In progress')}</small></div></div>
     <div class="game-card-footer"><button data-open-game="${esc(g.id)}" data-target="box">Open box score</button><button class="secondary" data-open-game="${esc(g.id)}" data-target="live">Resume</button><button class="secondary" data-toggle-final="${esc(g.id)}">${g.status==='Final'?'Reopen':'Final'}</button><button class="danger game-delete" data-delete-game="${esc(g.id)}" aria-label="Delete game">✕</button></div>
   </article>`;
@@ -1096,10 +1109,10 @@ function renderSeasonCenter(){
  const started=events.length>0||Object.keys(boxOverrides).length>0;
  const date=$('date').value||localToday();
  $('activeGameTitle').textContent=matchup;
- $('activeGameBadge').textContent=final?'Final':started?'Live':'Ready';
+ $('activeGameBadge').textContent=final?'Final':started?'Live':'';
  $('activeGameBadge').classList.toggle('recording',started&&!final);
  $('activeGameInfo').dateTime=date;
- $('activeGameInfo').textContent=new Date(date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+ $('activeGameInfo').textContent=new Date(date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
  $('boxGameTitle').textContent=matchup;
  $('coachGameTitle').textContent=matchup;
  $('logGameTitle').textContent=matchup;

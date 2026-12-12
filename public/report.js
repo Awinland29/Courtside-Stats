@@ -20,20 +20,20 @@ const overviewConfig=[
  {id:'oppReb',label:'Opponent rebounds',make:g=>{
   const o=g.opponent||{};return {value:o.reb??'—',detail:'Offensive '+good(o.oreb)+' · Defensive '+good(o.dreb)};}},
  {id:'turnovers',label:'Turnovers',make:g=>({value:good(g.totals?.to),detail:'Our team turnovers'})},
- {id:'shotPct',label:'Shot % (FG%)',make:g=>{
+ {id:'shotPct',label:'FG%',make:g=>{
   const t=g.totals||{};return {value:pct(t.fgPct),detail:good(t.fgm)+' made / '+good(t.fga)+' attempted'};}},
  {id:'efgPct',label:'eFG%',make:g=>{
   const t=g.totals||{};return {value:pct(t.efgPct),detail:'(FGM + 0.5 × 3PM) / FGA'};}},
  {id:'kills',label:'Kills',make:g=>({value:good(g.coach?.totals?.Kill),detail:'Coaching tags logged'})},
  {id:'charges',label:'Charges taken',make:g=>({value:good(g.coach?.totals?.['Charge Taken']),detail:'Coaching tags logged'})},
- {id:'oppShotPct',label:'Opponent Shot % (FG%)',make:g=>{
+ {id:'oppShotPct',label:'Opponent FG%',make:g=>{
   const o=g.opponent||{};
   return {value:pct(o.fgPct),detail:o.shootingRecorded?'Recorded FG: '+good(o.fgm)+'/'+good(o.fga):'Missing opponent missed-shot data',incomplete:!o.shootingRecorded};}},
  {id:'oppEfgPct',label:'Opponent eFG%',make:g=>{
   const o=g.opponent||{};
   return {value:pct(o.efgPct),detail:o.shootingRecorded?'From '+good(o.fga)+' recorded field-goal attempts':'Missing opponent missed-shot data',incomplete:!o.shootingRecorded};}},
  {id:'points',label:'Points',make:g=>({value:good(g.totals?.pts),detail:'Our team scoring'})},
- {id:'rebounds',label:'Our rebounds',make:g=>({value:good(g.totals?.reb),detail:'Offensive '+good(g.totals?.oreb)+' · Defensive '+good(g.totals?.dreb)})},
+ {id:'rebounds',label:'Rebounds',make:g=>({value:good(g.totals?.reb),detail:'Offensive '+good(g.totals?.oreb)+' · Defensive '+good(g.totals?.dreb)})},
  {id:'assists',label:'Assists',make:g=>({value:good(g.totals?.ast),detail:'Recorded player assists'})},
  {id:'steals',label:'Steals',make:g=>({value:good(g.totals?.stl),detail:'Our team steals'})},
  {id:'blocks',label:'Blocks',make:g=>({value:good(g.totals?.blk),detail:'Our team blocked shots'})},
@@ -46,8 +46,8 @@ const overviewConfig=[
  {id:'oppKills',label:'Opponent kills',make:g=>opponentCountMetric(g.opponent?.kills,'Opponent coaching events')},
  {id:'oppCharges',label:'Opponent charges taken',make:g=>opponentCountMetric(g.opponent?.chargesTaken,'Opponent coaching events')},
  {id:'oppTo',label:'Opponent turnovers',make:g=>opponentCountMetric(g.opponent?.to,'Logged opponent turnovers')},
- {id:'ourFloor',label:'Our Floor Touches',make:g=>opponentCountMetric(g.coach?.floorTracked?g.coach?.totals?.['On the Floor']:null,'Coaching tags logged')},
- {id:'oppFloor',label:'Opponent Floor Touches',make:g=>opponentCountMetric(g.opponent?.onFloor,'Opponent hustle events')},
+ {id:'ourFloor',label:'Floor touches',make:g=>opponentCountMetric(g.coach?.floorTracked?g.coach?.totals?.['On the Floor']:null,'Coaching tags logged')},
+ {id:'oppFloor',label:'Opponent floor touches',make:g=>opponentCountMetric(g.opponent?.onFloor,'Opponent hustle events')},
  {id:'oppFga',label:'Opponent FG attempts',make:g=>({value:good(g.opponent?.fga),detail:good(g.opponent?.fgm)+' made · attempts recorded'})}
 ];
 function renderOverview(game){
@@ -63,8 +63,8 @@ function renderOverview(game){
  $('coachOverviewGrid').innerHTML=overviewGroups.map(group=>'<section class="overview-group" aria-label="'+esc(group.title)+'"><h3>'+esc(group.title)+'</h3><div class="overview-group-grid">'+group.ids.map(tile).join('')+'</div></section>').join('');
  const o=game.opponent||{},missing=!o.shootingRecorded;
  $('coachOverviewNote').textContent=missing?
-  'Opponent shooting percentages are unavailable because missed opponent field goals have not been recorded. Earlier games tracked opponent makes without misses. Log or confirm ALL opponent made and missed attempts on film for reliable FG% and eFG%.':
-  'Opponent shooting percentages use recorded made and missed field goals. They are only complete if every opponent shot attempt was tracked or verified on film.';
+  'Opponent FG% and eFG% are unavailable because missed shots were not tracked.':
+  'Opponent FG% and eFG% include only the shots recorded.';
 }
 function showError(message){
  $('errorMessage').hidden=false;
@@ -115,7 +115,9 @@ function render(){
  $('finalScore').textContent=good(game.score?.our)+' – '+good(game.score?.opp);
  $('gameStatus').textContent=game.status||'Game totals';
  $('gameDate').textContent=game.date?new Date(game.date+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}):'Game date not set';
- $('gameNote').textContent=game.note||game.label||'';
+ const customLabel=game.label&&game.label!=='vs '+reportOpponentName(game)?game.label:'';
+ $('gameNote').textContent=game.note||customLabel;
+ $('gameNote').hidden=!$('gameNote').textContent;
  renderOverview(game);
  renderMatchup(game);renderPlayerLeaders(game);
  const stats=p=>[p.pts,p.reb,p.oreb,p.dreb,p.ast,p.stl,p.blk,p.to,p.pf,
