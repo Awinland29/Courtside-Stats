@@ -142,7 +142,7 @@ body.collab-box-split .collab-box-workload{display:block;padding:8px 11px;margin
    duplicate the custom coach tags or defensive support events. */
 body.collab-box-split [data-tap-event="Deflection"],
 body.collab-box-split [data-tap-event="Charge Taken"],
-body.collab-box-split #tapBoard .log-details{display:none!important}
+body.collab-box-split #tapBoard>.card:first-child details.log-details{display:none!important}
 
 
 /* Fast live entry: rebound/defensive buttons at top of Coach Live,
@@ -165,10 +165,7 @@ body.collab-box-split #tapBoard .log-details{display:none!important}
 
 /* Coach role sees the complete original stats dashboard; game management
    and player-score corrections stay assigned to the box operator. */
-body.collab-coach #live .tap-buttons,
-body.collab-coach #live .defense-panel,
-body.collab-coach #live .extra-tools,
-body.collab-coach #live .play-feed,
+body.collab-coach #live .tap-board,
 body.collab-coach #live .live-board,
 body.collab-coach #live .game-actions,
 body.collab-coach #live .game-settings,
@@ -341,6 +338,23 @@ body.collab-box-split .coach-report-share-button{display:inline-flex!important;a
 .opp-shot-tracking .tap-kicker{font-size:11px;line-height:1.5;margin:8px 0 1px;color:#5d788f}
 
 
+/* Live tracking: opponent actions are ALWAYS visible with the other stats.
+   Yellow fill is exclusively for opponent actions; our-team colors remain unchanged. */
+#live .tap-primary-card .opponent-stat-group{margin-top:18px;padding:13px 12px 12px;border:1px solid #dce6ef;border-radius:12px;background:#f8fafc}
+#live .tap-primary-card .opponent-stat-group h3{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:0 0 10px;color:#36536e;font-size:11px;font-weight:950;letter-spacing:.08em}
+#live .tap-primary-card .opp-group-hint{font-size:10px;letter-spacing:0;font-weight:750;color:#73889a;text-transform:none}
+#live .tap-primary-card .opponent-stat-group .tap-buttons{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#live .tap-primary-card .opponent-stat-group .tap-buttons button[data-tap-opp],
+#live .tap-primary-card .opponent-stat-group .tap-buttons button[data-tap-opp]:not(.made):not(.miss):not(.rebound){
+ background:#f9d577;color:#432e07;border:1px solid #e2b54b;font-size:12px;font-weight:900;
+ min-height:58px;box-shadow:none;border-radius:9px;
+}
+#live .tap-primary-card .opponent-stat-group .tap-buttons button[data-tap-opp] span{font-size:10px;color:#634b21;opacity:.85}
+#live .tap-primary-card .opponent-stat-group .tap-buttons button[data-tap-opp]:hover,
+#live .tap-primary-card .opponent-stat-group .tap-buttons button[data-tap-opp]:focus-visible{
+ background:#efbe49;color:#352407;border-color:#ce9b2b;box-shadow:0 3px 9px #ba8d2b29;
+}
+#live .tap-primary-card .opp-group-note{font-size:10px;line-height:1.45;margin:9px 0 0;color:#806b44}
 #collabCoachView .coach-support-quick .coach-support-group.opponent-stat-group{
  grid-column:1/-1;border-color:#dce5ed;background:#f8fafc;
 }
@@ -359,6 +373,12 @@ body.collab-box-split .coach-report-share-button{display:inline-flex!important;a
 @media(max-width:720px){
  #collabCoachView .coach-support-quick .opponent-stat-group .coach-support-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media(max-width:540px){
+ #live .tap-primary-card .opponent-stat-group .tap-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #live .tap-primary-card .opponent-stat-group{padding:10px 9px}
+}
+
+
 /* Kills and charges taken are ordinary coaching stats, not opponent-yellow plays.
    Show selection clearly when the player picker is open. */
 #collabCoachView .coach-support-quick button[data-quick-coach-type]{

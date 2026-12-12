@@ -39,20 +39,16 @@ const supportTypeMeta=Object.fromEntries(supportConfig.map(([type,label,who,grou
 const supportPoints={'2PT Made':2,'3PT Made':3,'FT Made':1,'Opponent FT Made':1,'Opponent 2PT Made':2,'Opponent 3PT Made':3};
 const holder = document.querySelector('header .row');
 const badge = document.createElement('div');badge.id='collabBadge';badge.textContent='Offline · Local only';
-const launch = document.createElement('button');launch.id='collabLaunch';launch.textContent='Share live';
+const launch = document.createElement('button');launch.id='collabLaunch';launch.textContent='↗ Share live';
 if(holder){holder.prepend(launch);holder.prepend(badge);}
 const panel = document.createElement('div');panel.className='collab-overlay';panel.id='collabOverlay';panel.hidden=true;
 panel.innerHTML=`<div class="collab-modal" role="dialog" aria-modal="true" aria-label="Live collaboration"><button class="collab-close" id="collabClose">✕</button><h2>Two-person game tracking</h2><p>Track the same game on two devices. You record <b>box-score stats</b> while another student records <b>coach stats</b>. Each person has their own live view.</p><div id="collabModalBody"></div></div>`;
 document.body.append(panel);
-const coachNav=document.createElement('button');coachNav.setAttribute('data-view','collabCoachView');coachNav.textContent='Coach live';coachNav.setAttribute('data-coach-nav','');coachNav.style.display='none';document.querySelector('nav')?.append(coachNav);
+const coachNav=document.createElement('button');coachNav.setAttribute('data-view','collabCoachView');coachNav.textContent='◎ Coach Live';coachNav.setAttribute('data-coach-nav','');coachNav.style.display='none';document.querySelector('nav')?.append(coachNav);
 // Existing nav handlers were installed earlier. Register only the new nav button.
 coachNav.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===coachNav));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='collabCoachView'));refreshCoach();});
 const coachView=document.createElement('section');coachView.id='collabCoachView';coachView.className='view';
-coachView.innerHTML=`<div class="coach-hero"><div><h2 id="collabMatch">Waiting for game…</h2><p id="collabPeriod">Waiting for scoreboard sync</p></div><div class="coach-score" id="collabScore">0 – 0</div></div><div class="coach-layout"><div class="coach-main"><div class="coach-action-grid" id="collabActions"></div><dialog class="coach-pick" id="collabPicker" aria-labelledby="collabPickLabel">
-  <div class="pick-title"><h3 id="collabPickLabel">Choose a player</h3><button type="button" id="collabPickCancel" autofocus>Cancel</button></div>
-  <input id="collabSearch" type="search" placeholder="Search player or jersey" aria-label="Search player or jersey">
-  <div class="coach-player-grid" id="collabPlayers"></div>
-</dialog><div class="coach-actionbar"><span class="coach-sync" id="collabStatus">Connected</span><button id="collabDownload">Download coach CSV</button></div></div><div class="coach-side"><details class="partner-totals"><summary>My totals</summary><div class="coach-totals" id="collabTotals"></div></details><div class="coach-my-log-head"><div><h3>My plays</h3><small id="collabMyPlayCount">0 plays recorded</small></div><button type="button" id="collabUndo" aria-label="Undo my latest play">Undo latest</button></div><input type="search" id="collabMyPlaySearch" class="coach-my-log-search" placeholder="Search my plays or players…" aria-label="Search my plays"><div id="collabEventList" class="coach-list coach-all-my-plays"></div></div></div>`;
+coachView.innerHTML=`<div class="coach-hero"><div><div style="font-size:10px;letter-spacing:.18em;color:#edcd83;font-weight:900">HERITAGE HALL · LIVE COACH TRACKING</div><h2 id="collabMatch">Waiting for game…</h2><p id="collabPeriod">Waiting for scoreboard sync</p></div><div class="coach-score" id="collabScore">0 – 0</div></div><div class="coach-layout"><div class="coach-main"><h2 class="coach-title">What happened?</h2><div class="coach-sub">Tap a coaching stat once to record it for the team. Player selection is only needed for individual box-score stats.</div><div class="coach-action-grid" id="collabActions"></div><div class="coach-pick" id="collabPicker" hidden><h3 id="collabPickLabel">Choose a player</h3><input id="collabSearch" type="search" placeholder="Search player or jersey"><div class="coach-player-grid" id="collabPlayers"></div></div><div class="coach-actionbar"><span class="coach-sync" id="collabStatus">Connected</span><button id="collabDownload">Download coach CSV</button></div></div><div class="coach-side"><h2 class="coach-title">Coach report</h2><div class="coach-sub">Live totals for your tracked plays</div><div class="coach-totals" id="collabTotals"></div><div class="coach-my-log-head"><div><h3>My Play Log</h3><small id="collabMyPlayCount">0 plays recorded</small></div><button type="button" id="collabUndo" aria-label="Undo my latest play">↶ Undo latest</button></div><input type="search" id="collabMyPlaySearch" class="coach-my-log-search" placeholder="Search my plays or players…" aria-label="Search my plays"><div id="collabEventList" class="coach-list coach-all-my-plays"></div></div></div>`;
 document.querySelector('main').append(coachView);
 
 // The Coach Live sidebar displays every entry from this operator.
@@ -60,14 +56,14 @@ $c('collabMyPlaySearch').addEventListener('input',()=>renderCoachSideLog());
 
 // Coach dashboard: all visualizations are read-only. The coach key cannot PUT /box.
 const coachDashNav=document.createElement('button');
-coachDashNav.type='button';coachDashNav.textContent='Dashboard';
+coachDashNav.type='button';coachDashNav.textContent='▦ Stats Dashboard';
 coachDashNav.setAttribute('data-view','collabCoachDashboard');
 coachDashNav.setAttribute('data-coach-nav','');
 coachDashNav.style.display='none';document.querySelector('nav')?.append(coachDashNav);
 const coachDash=document.createElement('section');
 coachDash.id='collabCoachDashboard';coachDash.className='view coach-watch';
 coachDash.innerHTML=[
- '<div class="coach-watch-hero"><div><h2 id="coachWatchTitle">Live dashboard</h2><p id="coachWatchContext">Box score · Coach view</p></div><div class="coach-watch-score" id="coachWatchScore">0 – 0</div></div>',
+ '<div class="coach-watch-hero"><div><small>HERITAGE HALL · LIVE STATS</small><h2 id="coachWatchTitle">Live dashboard</h2><p id="coachWatchContext">Box score · Coach view</p></div><div class="coach-watch-score" id="coachWatchScore">0 – 0</div></div>',
  '<div class="coach-watch-banner"><strong>View only</strong> Stats update as the box-score operator tracks them. Use Coach Live to record your coaching tags.</div>',
  '<div class="coach-watch-tabs"><button type="button" data-watch-tab="game" class="active">Game box score</button><button type="button" data-watch-tab="season">Season stats</button><button type="button" data-watch-tab="log">Play-by-play</button></div>',
  '<div class="coach-watch-panel" data-watch-panel="game">',
@@ -251,18 +247,18 @@ supportPanel.className='coach-support-panel';
 supportPanel.innerHTML=[
  '<div class="coach-support-top"><div><span class="coach-support-eyebrow">TARGET · 60% BOX / 40% COACH</span><h2>Rebounds & defense</h2><p>These plays go straight into the shared box score. Your partner tracks shots, assisted baskets, turnovers and opponent points. You also track kills, gaps and coaching tags.</p></div><span id="collabSupportCount" class="coach-support-count">0 entries</span></div>',
  '<div class="coach-support-groups" id="collabSupportGroups"></div>',
- '<div class="coach-support-log"><div class="coach-watch-heading"><h3>Recent support plays</h3><button type="button" id="collabSupportUndo">Undo latest</button></div><div id="collabSupportLog"></div></div>'
+ '<div class="coach-support-log"><div class="coach-watch-heading"><h3>Recent support plays</h3><button type="button" id="collabSupportUndo">↶ Undo latest</button></div><div id="collabSupportLog"></div></div>'
 ].join('');
 coachView.append(supportPanel);
 const supportQuick=document.createElement('div');
 supportQuick.className='coach-support-quick';
+supportQuick.innerHTML='<h3>Rebounds & defense <span class="coach-support-quick-help">Yellow = opponent · coaching stats are one tap</span></h3>';
 supportQuick.append($c('collabSupportGroups'));
 $c('collabActions').before(supportQuick);
-const tagSection=document.createElement('details');
-tagSection.className='partner-tags';
-tagSection.innerHTML='<summary>More coach tags</summary>';
-$c('collabActions').before(tagSection);
-tagSection.append($c('collabActions'));
+const tagHeading=document.createElement('h3');
+tagHeading.className='coach-tags-heading';
+tagHeading.textContent='Coaching tags';
+$c('collabActions').before(tagHeading);
 supportPanel.querySelector('.coach-support-top h2').textContent='Support play log';
 supportPanel.querySelector('.coach-support-top p').textContent='Review, undo, and reconcile the rebound and defensive plays you recorded for the current game.';
 $c('collabSupportGroups').innerHTML=['Rebounds','Defense','Hustle & passing'].map(group=>
@@ -285,7 +281,7 @@ $c('collabSupportGroups').innerHTML=['Rebounds','Defense','Hustle & passing'].ma
  '</div>').join('');
 const optionalBox=document.createElement('details');
 optionalBox.id='collabAllStatsOptions';optionalBox.className='coach-all-stats-options';
-optionalBox.innerHTML='<summary>More team stats</summary><p>The box-score tracker handles opponent shot attempts and turnovers. These optional buttons are for unrecorded plays only.</p><div class="coach-support-groups" id="collabOptionalBoxGroups"></div>';
+optionalBox.innerHTML='<summary>Extra OUR TEAM box-score buttons · optional</summary><p>The box-score tracker handles opponent shot attempts and turnovers. These optional buttons are for unrecorded plays only.</p><div class="coach-support-groups" id="collabOptionalBoxGroups"></div>';
 supportQuick.append(optionalBox);
 $c('collabOptionalBoxGroups').innerHTML=['Offense (optional)'].map(group=>
  '<div class="coach-support-group"><h3>'+esc(group)+'</h3><div class="coach-support-buttons">'+
@@ -345,30 +341,26 @@ function renderSupport(){
  $c('collabSupportLog').innerHTML=list.length?list.slice(-24).reverse().map(e=>
   '<div class="coach-support-entry"><div><b>'+esc(e.type==='Opponent FT Made'?'Opponent +1':e.type==='Opponent 2PT Made'?'Opponent +2':e.type==='Opponent 3PT Made'?'Opponent +3':statDisplayName(e.type))+'</b><small>'+esc(e.player||'Opponent')+'</small></div><button type="button" data-support-delete="'+esc(e.id)+'">Undo</button></div>').join(''):'<p class="collab-muted">No support plays logged yet.</p>';
 }
-function cancelPlayerChoice(){
- selectedSupportType='';supportAssistedMode='';supportScorer='';
- $c('collabPicker').close();
-}
-$c('collabPickCancel').onclick=cancelPlayerChoice;
-$c('collabPicker').addEventListener('cancel',cancelPlayerChoice);
 function selectSupport(type){
  if(shared?.role!=='coach')return;
  const info=supportTypeMeta[type];if(!info)return;
  if(info.who==='opp'){selectedCoachType='';document.querySelectorAll('[data-coach-type],[data-quick-coach-type]').forEach(b=>b.classList.remove('active'));addSupport(type,'Opponent');return;}
  selectedSupportType=type;selectedCoachType='';supportAssistedMode='';supportScorer='';
  document.querySelectorAll('[data-coach-type],[data-quick-coach-type]').forEach(b=>b.classList.remove('active'));
+ $c('collabPicker').hidden=false;
+ supportQuick.after($c('collabPicker'));
  $c('collabPickLabel').textContent=info.label+' · select player';
  $c('collabSearch').value='';renderPicker();
- $c('collabPlayers').scrollTop=0;
- $c('collabPicker').showModal();
+ $c('collabPicker').scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function startAssistedSupport(type){
  if(shared?.role!=='coach'||!['2PT Made','3PT Made'].includes(type))return;
  selectedCoachType='';selectedSupportType=type;supportAssistedMode='scorer';supportScorer='';
+ $c('collabPicker').hidden=false;
+ supportQuick.after($c('collabPicker'));
  $c('collabPickLabel').textContent=type+' + AST · select scorer first';
  $c('collabSearch').value='';renderPicker();
- $c('collabPlayers').scrollTop=0;
- $c('collabPicker').showModal();
+ $c('collabPicker').scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function addSupport(type,player,assister=''){
  if(shared?.role!=='coach')return;
@@ -378,7 +370,7 @@ function addSupport(type,player,assister=''){
   team:info.who==='opp'?'Opponent':'Our Team',player,type,points:supportPoints[type]||0,related:assister,assistPlayer:assister,detail:'',tag:'',notes:'',source:'coach-support'};
  supportQueue.push({type:'add',event:ev});
  localStorage.setItem(supportQueueKey(),JSON.stringify(supportQueue));
- selectedSupportType='';supportAssistedMode='';supportScorer='';$c('collabPicker').close();
+ selectedSupportType='';supportAssistedMode='';supportScorer='';$c('collabPicker').hidden=true;
  mergeSupport();baseRender();refreshCoach();flushSupportQueue();
 }
 function undoSupport(id,gameId=activeGameId){
@@ -430,10 +422,14 @@ $c('collabSupportLog').addEventListener('click',e=>{
 $c('collabSupportUndo').addEventListener('click',()=>{
  const last=supportRows(activeGameId).at(-1);if(last)undoSupport(last.id);
 });
+const splitNotice=document.createElement('p');splitNotice.className='collab-box-split-notice';
+splitNotice.textContent='60/40 split · You track shot attempts, turnovers and scoring; your partner tracks rebounds, steals, blocks, fouls, kills and charges (ours and opponent). Yellow buttons are for opponent plays.';
+document.querySelector('#tapBoard .opponent-stat-group')?.after(splitNotice);
 const workloadBadge=document.createElement('div');workloadBadge.id='collabBoxWorkload';workloadBadge.className='collab-box-workload';
-document.querySelector('#tapBoard .team-panels').after(workloadBadge);
+const quickToolsAnchor=$c('oppReboundsLogged');
+if(quickToolsAnchor)quickToolsAnchor.after(workloadBadge);else splitNotice.after(workloadBadge);
 const partnerWorkload=document.createElement('div');partnerWorkload.id='collabCoachWorkload';partnerWorkload.className='collab-coach-workload';
-coachView.querySelector('.coach-side').prepend(partnerWorkload);
+$c('collabTotals').before(partnerWorkload);
 // The box-score operator can delete any partner-entered play, including stats
 // and custom coach tags. Partner writes are deleted from the server's own event
 // stream; never splice them out of the box snapshot (they would come back).
@@ -673,8 +669,7 @@ document.addEventListener('click',e=>{
   coachDash.querySelector('[data-watch-tab="game"]').click();
   return;
  }
- if(root.id==='live'&&button.closest('.scorebook'))return; // Read-only box and play log.
- if(root.id==='season'&&button.closest('[data-season-player],[data-season-page]'))return; // Read-only season views.
+ if(root.id==='season'&&button.closest('[data-season-player]'))return; // Player detail is just a report.
  if(coachDashboardExportIds.has(id)||root.id==='coach'&&id==='coachCsv')return;
  e.preventDefault();e.stopImmediatePropagation();
  if(id==='boxGameSave'||id==='gameSaveLive')
@@ -743,9 +738,9 @@ function startStream(){if(stream)stream.close();if(!shared)return;
 function activate(s){
  shared=s;hydrated=false;version=-1;lastSignature='';supportEvents={};supportQueue=[];localStorage.setItem(sessionKey,JSON.stringify(s));badge.classList.add('show');
  if(s.role==='coach'){
-  document.body.classList.add('collab-coach');document.body.classList.remove('collab-box-split');coachNav.style.display='block';coachDashNav.style.display='block';document.querySelector('nav [data-view=live]').textContent='Scoreboard';configureCoachFullDashboard();coachNav.click();
+  document.body.classList.add('collab-coach');document.body.classList.remove('collab-box-split');coachNav.style.display='block';coachDashNav.style.display='block';configureCoachFullDashboard();coachNav.click();
  }else{
-  document.body.classList.remove('collab-coach');document.body.classList.add('collab-box-split');coachNav.style.display='none';coachDashNav.style.display='none';switchView('live');
+  document.body.classList.remove('collab-coach');document.body.classList.add('collab-box-split');$c('tapUndo').textContent='↶ Undo latest play';coachNav.style.display='none';coachDashNav.style.display='none';switchView('live');
  }
  status('● Connecting…');
  try{queue=JSON.parse(localStorage.getItem(queueFileKey())||'[]');}catch{queue=[];}
@@ -779,7 +774,7 @@ function renderCoachBoxReport(){
  const all=[...localTags,...list];
  const metricTargets=[['Missed Open Pass','missedPasses'],['Kill','kills'],['Gap','gaps'],['Tag','tagsCount'],['Deflection','deflections'],['Charge Taken','charges'],['On the Floor','floorCount']];
  for(const [type,id] of metricTargets){const el=$c(id);if(el)el.textContent=all.filter(e=>e.type===type).length;}
- const t=$c('coachRows');if(t)t.innerHTML=all.map(e=>`<tr><td>${esc(e.period)}</td><td>${esc(e.clock)}</td><td>Team</td><td>${esc(statDisplayName(e.type))}</td><td>${esc(e.related||'—')}</td><td>${esc(e.detail||e.notes||'')}</td></tr>`).join('')||'<tr><td></td><td></td><td colspan="4">No coach tags yet.</td></tr>';
+ const t=$c('coachRows');if(t)t.innerHTML=all.map(e=>`<tr><td>${esc(e.period)}</td><td>${esc(e.clock)}</td><td>Team</td><td>${esc(statDisplayName(e.type))}</td><td>${esc(e.related||'—')}</td><td>${esc(e.detail||e.notes||'')}</td></tr>`).join('')||'<tr><td colspan="6">No coach tags yet.</td></tr>';
 }
 function coachTagRows(gameId){
  const byId=new Map();
@@ -844,7 +839,7 @@ function refreshCoach(){renderCoachBoxReport();renderPartnerTagsForOwner();
  ownerExtra.innerHTML=liveExtraHtml(g,teamFromPlayers(Object.values(calculateStats(events,roster,boxOverrides).b)));renderAdvancedAnalytics(advOwnerGame,[{...g,status:activeGameStatus,finalScoreOverride}]);if(!shared)return;lockCoachDashboardEditing();renderCoachSeason();renderCoachWatch();renderSupport();refreshWorkload();
  const team=$c('ourName')?.value||activeRosterName,opp=$c('oppName')?.value||'Opponent';
  $c('collabMatch').textContent=team+' vs '+opp;
- $c('collabPeriod').textContent=$c('activeGameInfo').textContent;
+ $c('collabPeriod').textContent=`Game totals · ${$c('date').value||''}`;
  const score=calcScore();$c('collabScore').innerHTML=`${score.our} <span>–</span> ${score.opp}`;
  const list=currentEvents(), support=supportRows(activeGameId), date=$c('date').value;
  const tagMetrics=countLabels.map(([type,label])=>[label,type==='On the Floor'&&date<'2026-12-10'&&!list.some(e=>e.type===type)?'—':list.filter(e=>e.type===type).length,false]);
@@ -869,7 +864,6 @@ function addCoach(player){
    supportScorer=player;supportAssistedMode='passer';
    $c('collabPickLabel').textContent=player+' scored · select the assisting player';
    $c('collabSearch').value='';renderPicker();
-   $c('collabPlayers').scrollTop=0;
    return;
   }
   if(supportAssistedMode==='passer'){
@@ -881,7 +875,7 @@ function addCoach(player){
  if(!shared||shared.role!=='coach'){alert('Open the coach invite link to record coach stats.');return;}
  const ev={id:'coach-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random()),gameId:activeGameId,ts:Date.now(),date:$c('date').value,period:$c('period').value,clock:$c('clock').value,player:'Team',type:selectedCoachType,related:'',detail:'',notes:''};
  queue.push({type:'add',event:ev});localStorage.setItem(queueFileKey(),JSON.stringify(queue));
- $c('collabPicker').close();selectedCoachType='';document.querySelectorAll('[data-coach-type],[data-quick-coach-type]').forEach(b=>b.classList.remove('active'));
+ $c('collabPicker').hidden=true;selectedCoachType='';document.querySelectorAll('[data-coach-type],[data-quick-coach-type]').forEach(b=>b.classList.remove('active'));
  refreshCoach();flushQueue();
 }
 let sending=false;

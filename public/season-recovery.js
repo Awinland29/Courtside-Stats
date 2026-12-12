@@ -56,10 +56,10 @@ function signature(g){
  return [g.date||'',g.opponent||'',g.events?.length||0,first?.id||'',last?.id||''].join('|');
 }
 const root=el('season');
-const panel=document.createElement('details');
+const panel=document.createElement('div');
 panel.id='seasonGameRecovery';panel.className='card season-recovery';
 panel.innerHTML=[
- '<summary>Find or restore missing games</summary><div class="section-header"><div>',
+ '<div class="section-header"><div><h2>Missing a tracked varsity game?</h2>',
  '<p class="muted">Look for games saved under another roster or an older shared session. Importing here adds games without resetting existing totals.</p></div></div>',
  '<div id="recoverGameSummary" class="season-recovery-status"></div>',
  '<div class="season-recovery-actions"><button type="button" id="recoverScan">Find saved games on this device</button>',
@@ -71,7 +71,8 @@ panel.innerHTML=[
  '<div id="recoverCandidates"></div>',
  '<button type="button" id="recoverImport" hidden>Add selected games to Varsity</button>'
 ].join('');
-el('savedGamePanel').after(panel);
+const hero=root.querySelector('.season-hero');
+if(hero)hero.after(panel);else root.prepend(panel);
 let candidates=[],lastMessage='',scanVersion=0;
 function canImport(){
  const currentSession=localStorage.getItem('courtsideSharedSessionV8');

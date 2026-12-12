@@ -6,11 +6,10 @@
 <meta name="referrer" content="no-referrer">
 <title>Coach Report | Heritage Hall Basketball Stats</title>
 <link rel="stylesheet" href="/report.css">
-<link rel="stylesheet" href="/school.css" media="screen">
 </head>
 <body>
 <div class="toolbar">
- <div class="brand"><span class="brandmark" aria-label="Heritage Hall Chargers"><img src="https://production-gofan-assets.s3.amazonaws.com/uploads/school/logo/OK21060/ChargerHorse%20%282%29.png" alt="Heritage Hall Chargers horse logo" onerror="this.hidden=true;this.parentElement.classList.add('logo-fallback')"></span><div><strong>HERITAGE HALL</strong></div></div>
+ <div class="brand"><span class="brandmark" aria-label="Heritage Hall Chargers"><img src="https://production-gofan-assets.s3.amazonaws.com/uploads/school/logo/OK21060/ChargerHorse%20%282%29.png" alt="Heritage Hall Chargers horse logo" onerror="this.hidden=true;this.parentElement.classList.add('logo-fallback')"></span><div><strong>HERITAGE HALL</strong><span>BASKETBALL · COACH REPORTS</span></div></div>
  <div class="tools">
   <label class="game-select">Game <select id="gamePicker" aria-label="Choose game"><option>Loading…</option></select></label>
   <button type="button" id="refreshBtn" class="secondary">Refresh stats</button>
@@ -18,47 +17,39 @@
  </div>
 </div>
 <main id="content" class="page" aria-live="polite">
- <section class="intro"><h1>Box score &amp; coaching report</h1><p id="updatedLabel">Loading game statistics…</p></section>
+ <section class="intro"><span class="eyebrow">READ-ONLY REPORT</span><h1>Box score &amp; coaching report</h1><p id="updatedLabel">Loading game statistics…</p></section>
  <div class="alert" id="errorMessage" role="alert" hidden></div>
  <div id="reportBody" hidden>
   <section class="scoreboard">
-    <div class="score-team"><span>OUR TEAM</span><h2 id="ourTeam">Heritage Hall</h2></div>
+    <div class="score-team"><span>HOME / TEAM</span><h2 id="ourTeam">Heritage Hall</h2></div>
     <div class="score-center"><span class="score" id="finalScore">0 – 0</span><span class="score-state" id="gameStatus">Game totals</span></div>
     <div class="score-team away"><span>OPPONENT</span><h2 id="otherTeam">Opponent</h2></div>
   </section>
   <div class="meta-line"><span id="gameDate"></span><span id="gameNote"></span></div>
-  <nav class="report-links" aria-label="Report sections">
-    <a href="#overview">Overview</a>
-    <a href="#comparison">Compare</a>
-    <a href="#players">Box score</a>
-    <a href="#rates">Rates</a>
-    <a href="#coaching">Coaching</a>
-    <label class="report-detail-toggle"><input type="checkbox" id="reportDetails" aria-controls="coachOverviewGrid"> Show details</label>
-  </nav>
-  <section id="overview" class="coach-overview" aria-labelledby="coachOverviewTitle">
+  <section class="coach-overview" aria-labelledby="coachOverviewTitle">
     <div class="coach-overview-heading">
-      <div><h2 id="coachOverviewTitle">Game at a glance</h2></div>
+      <div><span class="eyebrow">GAME AT A GLANCE</span><h2 id="coachOverviewTitle">Coach's Overview</h2><p>Key game totals, shooting efficiency and coaching stats.</p></div>
     </div>
     <div class="coach-overview-grid" id="coachOverviewGrid" aria-live="polite"></div>
     <p class="coach-overview-note" id="coachOverviewNote"></p>
   </section>
-  <section id="comparison" class="section-card report-matchup">
-    <div class="section-heading"><div><h2>Head-to-head</h2></div></div>
+  <section class="section-card report-matchup">
+    <div class="section-heading"><div><span class="eyebrow">01 / GAME COMPARISON</span><h2>Head-to-head</h2><p>See where we gained or lost the statistical edge.</p></div></div>
     <div id="matchupHighlights" class="matchup-highlights"></div>
     <div class="table-scroll"><table class="comparison-table"><thead><tr><th>Stat</th><th id="comparisonOur">Our team</th><th id="comparisonOpp">Opponent</th><th>Our advantage</th></tr></thead><tbody id="comparisonRows"></tbody></table></div>
     <p class="footnote" id="comparisonNote"></p>
   </section>
-  <section id="players" class="section-card">
-    <div class="section-heading"><div><h2>Box score</h2></div></div>
+  <section class="section-card">
+    <div class="section-heading"><div><span class="eyebrow">02 / PERFORMANCE</span><h2>Player Box Score</h2><p>Individual stats and team totals for this game.</p></div><span class="section-note">Recorded game totals</span></div>
     <div id="playerLeaders" class="player-leaders"></div>
     <div class="table-scroll"><table class="stats-table"><thead><tr><th class="name-col"># / Player</th><th>PTS</th><th>REB</th><th>OREB</th><th>DREB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th><th>FG</th><th>3PT</th><th>FT</th><th>FG%</th></tr></thead><tbody id="playerRows"></tbody><tfoot id="teamRow"></tfoot></table></div><p class="footnote" id="boxScoreNote" hidden></p>
   </section>
-  <section id="rates" class="section-card">
-    <div class="section-heading"><div><h2>Team rates</h2></div></div>
+  <section class="section-card">
+    <div class="section-heading"><div><span class="eyebrow">03 / EFFICIENCY</span><h2>Team Rates</h2><p>Simple percentages from the recorded team totals.</p></div></div>
     <div class="rate-grid" id="teamRates"></div><p class="footnote" id="rateNote"></p>
   </section>
-  <section id="coaching" class="section-card">
-    <div class="section-heading"><div><h2>Coaching</h2></div><span class="section-note" id="coachTagCount">0 tags</span></div>
+  <section class="section-card">
+    <div class="section-heading"><div><span class="eyebrow">04 / COACHING</span><h2>Team Coaching Report</h2><p>Team hustle and coaching priorities, with opponent comparisons above.</p></div><span class="section-note" id="coachTagCount">0 tags</span></div>
     <div class="tag-summary" id="tagSummary"></div>
 
     <details class="legacy-tags"><summary>Other recorded coaching tags</summary><p class="footnote" id="otherTagsNote"></p></details>
