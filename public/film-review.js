@@ -7,8 +7,9 @@ const $r=id=>document.getElementById(id);
 const root=document.querySelector('main'),nav=document.querySelector('nav');
 const filmNav=document.createElement('button');
 filmNav.type='button';filmNav.dataset.view='filmReview';filmNav.id='filmReviewNav';
-filmNav.textContent='◫ Film Review';
-nav?.insertBefore(filmNav,nav.querySelector('[data-view="roster"]'));
+filmNav.textContent='◫ Film';
+filmNav.setAttribute('aria-label','Film');
+nav?.insertBefore(filmNav,nav.querySelector('[data-view="coach"]'));
 const view=document.createElement('section');
 view.id='filmReview';view.className='view film-review-view';
 view.innerHTML=[
@@ -26,13 +27,31 @@ view.innerHTML=[
  '</div><aside class="film-detail-panel" id="filmDetail"><p class="film-muted">Select a play to review.</p></aside></div>',
  '<p class="film-save-status" id="filmSaveStatus" aria-live="polite"></p>'
 ].join('');
+// The existing reviewer writes to shared games. Keep the film draft in a
+// different panel so its rows never pass through the live-game editor.
+const logged=document.createElement('div');
+logged.id='filmLogged';
+logged.append(...view.childNodes);
+view.innerHTML=`
+ <div id="filmSources" role="group" aria-label="Film source">
+  <button type="button" id="filmDraftTab">Film draft</button>
+  <button type="button" id="filmLoggedTab">Logged games</button>
+ </div>
+ <div id="filmDraft" hidden></div>`;
+view.append(logged);
 root?.append(view);
+const draft=$r('filmDraft');
+let draftReady=false,draftOpening=null;
 let filmData={},filmGameId='',filmSelected='',filmLoading=false,filmSaving=false,filmInitialized=false,filmLastSignature='',filmReviewRevision=-1;
 const collab=()=>window.CourtsideCollabReview;
 const owned=()=>collab()?.role()==='box';
 function refreshFilmPermission(){
- filmNav.hidden=!owned();
- if(!owned()&&view.classList.contains('active'))view.classList.remove('active');
+ const coach=collab()?.role()==='coach';
+ filmNav.hidden=coach;
+ $r('filmSources').hidden=!owned();
+ document.body.classList.toggle('film-review-ready',owned());
+ if(!owned())logged.hidden=true;
+ if(coach)view.classList.remove('active');
 }
 const escapeText=x=>esc(x==null?'':String(x));
 const keyOf=e=>e.kind+':'+String(e.id);
@@ -252,14 +271,48 @@ async function loadFilmProgress(){
  }catch(err){setFilmMessage('Could not load saved review progress: '+err.message,true);}
  finally{filmLoading=false;renderFilmReview();}
 }
-function showFilmReview(){
+function openFilmPanel(panel){
  refreshFilmPermission();
- if(!owned()){alert('Open your private Box Score link to review Hudl film. The coach report link is view-only.');return;}
+ if(filmNav.hidden||panel===logged&&!owned())return false;
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b===filmNav));
  document.querySelectorAll('main .view').forEach(v=>v.classList.toggle('active',v===view));
+ draft.hidden=panel!==draft;
+ logged.hidden=panel!==logged;
+ $r('filmDraftTab').setAttribute('aria-pressed',String(!draft.hidden));
+ $r('filmLoggedTab').setAttribute('aria-pressed',String(!logged.hidden));
+ return true;
+}
+function showFilmReview(){
+ if(!openFilmPanel(logged))return;
  if(!filmInitialized)loadFilmProgress();else renderFilmReview();
 }
-filmNav.addEventListener('click',showFilmReview);
+async function showDraft(){
+ if(!openFilmPanel(draft)||draftOpening)return;
+ if(draftReady){
+  if(location.hash.startsWith('#film='))history.replaceState(history.state,'',location.pathname+location.search+'#film');
+  return;
+ }
+ draft.textContent='Loading film review…';
+ try{
+  draftOpening=import('./film-draft.js');
+  const module=await draftOpening;
+  draftReady=await module.mountDraft(draft,collab());
+ }catch(error){
+  console.warn('Film review unavailable',error.name);
+  draft.textContent='Could not open the film review. Check your connection and reopen your original private Film link.';
+ }finally{draftOpening=null;}
+}
+filmNav.addEventListener('click',showDraft);
+$r('filmDraftTab').addEventListener('click',showDraft);
+$r('filmLoggedTab').addEventListener('click',showFilmReview);
+const stopPlayback=new MutationObserver(()=>{
+ if(draft.hidden||!view.classList.contains('active'))draft.querySelector('video')?.pause();
+ if(!view.classList.contains('active')&&location.hash==='#film'){
+  history.replaceState(history.state,'',location.pathname+location.search);
+ }
+});
+stopPlayback.observe(view,{attributes:true,attributeFilter:['class']});
+stopPlayback.observe(draft,{attributes:true,attributeFilter:['hidden']});
 $r('filmRows').addEventListener('click',ev=>{
  const btn=ev.target.closest('[data-film-entry]');
  if(btn)selectFilmEntry(btn.dataset.filmEntry);
@@ -368,7 +421,7 @@ function showAddFilmPlay(){
  };
 }
 document.addEventListener('keydown',ev=>{
- if(!view.classList.contains('active')||!owned()||ev.altKey||ev.ctrlKey||ev.metaKey||ev.repeat)return;
+ if(logged.hidden||!view.classList.contains('active')||!owned()||ev.altKey||ev.ctrlKey||ev.metaKey||ev.repeat)return;
  if(/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||''))return;
  const entry=allEntries(filmGameId).find(e=>e.reviewKey===filmSelected);
  const key=ev.key.toLowerCase();
@@ -408,12 +461,12 @@ render=function(){
  earlierRender();
  wireGameCards();
  refreshFilmPermission();
- if(view.classList.contains('active')&&owned())renderFilmReview();
+ if(!logged.hidden&&view.classList.contains('active')&&owned())renderFilmReview();
 };
 // The private collaboration module notifies this screen after its own updates.
 function refreshFromCollab(){
  refreshFilmPermission();
- if(!view.classList.contains('active')||!owned()||document.activeElement?.id==='filmNote')return;
+ if(logged.hidden||!view.classList.contains('active')||!owned()||document.activeElement?.id==='filmNote')return;
  const revision=collab()?.revision?.();
  if(filmInitialized&&!filmLoading&&!filmSaving&&revision!=null&&revision!==filmReviewRevision)
   loadFilmProgress();
@@ -421,6 +474,10 @@ function refreshFromCollab(){
 }
 wireGameCards();
 refreshFilmPermission();
-document.body.classList.toggle('film-review-ready',owned());
 window.CourtsideFilmReview={show:showFilmReview,render:renderFilmReview,refresh:refreshFromCollab,rows:allEntries};
+function checkFilmLink(){
+ if(location.hash==='#film'||location.hash.startsWith('#film='))showDraft();
+}
+window.addEventListener('hashchange',checkFilmLink);
+checkFilmLink();
 })();
