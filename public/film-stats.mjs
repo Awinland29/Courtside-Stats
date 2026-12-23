@@ -4,7 +4,7 @@ export const kinds = {
  lineup:'Starting five', sub:'Substitution', two:'2pt make', twoMiss:'2pt miss',
  three:'3pt make', threeMiss:'3pt miss', ft:'FT make', ftMiss:'FT miss',
  orb:'Offensive rebound', drb:'Defensive rebound', to:'Turnover', stl:'Steal',
- blk:'Block', pf:'Foul', charge:'Charge taken', floor:'Floor touch',
+ blk:'Block', deflect:'Deflection', pf:'Foul', charge:'Charge taken', floor:'Floor touch',
  pass:'Missed open pass', kill:'Kill', mark:'Clock check', end:'End of period'
 };
 export const scores={two:2,three:3,ft:1};
@@ -41,7 +41,7 @@ export function ordered(rows) {
  const edge=e=>e.kind==='lineup'?-1:e.kind==='end'?1:0;
  return rows.slice().sort((a,b)=>a.q-b.q||b.left-a.left||edge(a)-edge(b));
 }
-const blank=()=>({pts:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0,orb:0,drb:0,ast:0,stl:0,blk:0,to:0,pf:0,charge:0,floor:0,pass:0,kill:0});
+const blank=()=>({pts:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0,orb:0,drb:0,ast:0,stl:0,blk:0,deflect:0,to:0,pf:0,charge:0,floor:0,pass:0,kill:0});
 const rotation=new Set(['lineup','sub','mark','end']);
 const used=p=>p.fga+.44*p.fta+p.to;
 const shots=p=>p.fga+.44*p.fta;
@@ -80,7 +80,7 @@ function estimateBPM(players,us,opp,time,positions){
 export function compute(rows,positions={},pending=0){
  const us=blank(),opp=blank(),people=new Map(),issues=[],stints=[],periods=[];
  const person=id=>{
-  if(!people.has(id))people.set(id,{id,...blank(),sec:0,pfOn:0,paOn:0,usesOn:0,subIn:0,subOut:0});
+  if(!people.has(id))people.set(id,{id,...blank(),sec:0,pfOn:0,paOn:0,usesOn:0,mates:0,orbCh:0,drbCh:0,subIn:0,subOut:0});
   return people.get(id);
  };
  const valid=ordered(rows.filter(e=>!validate(e)));
@@ -137,6 +137,10 @@ export function compute(rows,positions={},pending=0){
     stint[e.side]+=pts;
     for(const id of court){
      const p=person(id);
+     if(k==='orb'||k==='drb'){
+      if((k==='orb')===ours)p.orbCh++;else p.drbCh++;
+     }
+     if(ours&&pts>=2&&n!==id)p.mates++;
      if(ours){p.pfOn+=pts;p.usesOn+=used(team)-prev;}
      else p.paOn+=pts;
     }

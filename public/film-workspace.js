@@ -1,7 +1,8 @@
+import {columns,values,comparison,involved,inspect} from './film-report.mjs';
 import {readCheckpoints,sameVideo,scoring} from './film-checkpoints.mjs';
 import {reader,layout,scoreTracker} from './film-score.mjs';
 import {kinds,period,lengthOf,stamp,parseClock,jersey,ordered,validate,compute,projection} from './film-stats.mjs';
-import {readiness,openModel,tabSource,scanTab,scanFile,analyze} from './film-vision.mjs';
+import {readiness,reconcile,openModel,tabSource,scanTab,scanFile,analyze} from './film-vision.mjs';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[x]);
 const signed=n=>n==null?'—':(n>0?'+':'')+String(+n.toFixed(1));
@@ -47,6 +48,23 @@ const html=`
  </div>
  <div class="fi-row fi-small"><span id="fi-sync" role="status"></span><button type="button" class="fi-link" id="fi-reload" hidden>Load saved copy</button></div>
  <div id="fi-warning" role="alert" hidden></div>
+ <section class="card" id="fi-players">
+  <div class="fi-row">
+   <h2>Player stats</h2>
+   <select aria-label="Player stat category" id="fi-category">
+    <option value="box">Box score</option><option value="shooting">Shooting</option>
+    <option value="advanced">Advanced</option><option value="coach">Coach stats</option>
+    <option value="impact">Minutes &amp; impact</option><option value="court">On-court rates</option>
+    <option value="teams">Team comparison</option>
+   </select>
+   <select id="fi-span" aria-label="Review period"><option value="all">Full game</option><option value="first">First half</option><option value="second">Second half</option><option value="1">Q1</option><option value="2">Q2</option><option value="3">Q3</option><option value="4">Q4</option><option value="ot">Overtime</option></select>
+   <select id="fi-include" aria-label="Stat source"><option value="draft">Film draft</option><option value="confirmed">Confirmed only</option></select>
+   <button class="secondary fi-push" id="fi-download">Export table</button>
+  </div>
+  <p id="fi-explain"></p>
+  <div id="fi-stats"></div>
+  <p id="fi-method"></p>
+ </section>
  <section class="card">
   <div id="fi-reference" hidden></div>
   <div class="fi-row">
@@ -72,6 +90,7 @@ const html=`
    <label>Scan mode <select id="fi-mode"><option value="vision" id="fi-vision">AI plays</option><option value="board">Scoreboard</option></select></label>
    <label id="fi-uniform">Our jerseys <select id="fi-color"><option value="">Choose color</option>${['white','navy','light','dark','gold','black','blue'].map(c=>'<option>'+c+'</option>').join('')}</select></label>
    <label id="fi-ours-label" hidden>Our score <select id="fi-ours"><option value="right">Right</option><option value="left">Left</option></select></label>
+   <label id="fi-twice-label" hidden><input id="fi-twice" type="checkbox" checked> Double-check file</label>
    <button id="fi-run" disabled>Scan film</button>
    <button id="fi-stop" hidden class="secondary">Stop</button>
    <span id="fi-ai-status" role="status">Checking for on-device AI…</span>
@@ -90,6 +109,7 @@ const html=`
  </section>
  <section class="card">
   <div class="fi-row"><h2>Game log</h2>
+    <select id="fi-filter" aria-label="Filter plays by player"><option value="">All players</option></select>
     <button id="fi-queue" class="secondary">Suggestions</button>
     <button id="fi-log" class="secondary">Confirmed</button>
     <button id="fi-add" class="fi-push">+ Add play</button>
@@ -113,11 +133,10 @@ const html=`
   <div id="fi-list"></div>
  </section>
  <section class="card">
-  <div class="fi-row"><h2>Film box score</h2><strong id="fi-score"></strong><span id="fi-breakdown"></span></div>
-  <div id="fi-projected" hidden></div>
-  <div id="fi-box"></div>
+  <div class="fi-row"><h2>Review checks</h2><strong id="fi-score"></strong><span id="fi-breakdown"></span></div>
+
   <p id="fi-checks"></p>
-  <div id="fi-impact"></div>
+
   <details id="fi-stints"><summary>Lineup stints</summary><div id="fi-stint-table"></div></details>
   <details><summary>How film stats work</summary>
    <p>Review all four quarters and any overtime. Enter each period’s five, every substitution and the last buzzer. Use the game clock at the stoppage. The time on the video only locates a clip. For a substitution between free throws, record the plays in the order they happened.</p>
@@ -215,6 +234,8 @@ export function mount(root,api,localGames){
  function settings(){
   const busy=!!run,tab=source?.stream,board=boardMode();
   boardSettings();
+  $('twice-label').hidden=board||!source?.url;
+  $('twice').disabled=busy;
   for(const field of ['file','tab','game','color','court','full'])$(field).disabled=busy;
   $('close').hidden=!source;$('screen').hidden=!source;
   $('crop').hidden=!tab;$('region').hidden=!tab||!crop;
@@ -229,6 +250,7 @@ export function mount(root,api,localGames){
    'Open the game and hide Hudl tags. Share only the video tab or choose a full game file. Video stays on this device.';
   $('ai-status').textContent=available==='unavailable'?'AI plays is unavailable on this device. Scoreboard mode works locally.':
     board?'Score changes only · Verify each play.':
+    source?.url&&$('twice').checked&&available==='available'?'Disagreements stay out of the draft totals. Two passes take longer.':
     available==='available'?'Experimental · Check every suggestion.':'Chrome may download its AI model before scanning.';
  }
  function cancel(){
@@ -274,7 +296,7 @@ export function mount(root,api,localGames){
   localUrl=shared()?'':local?.localUrl||'';
   if(dirty&&data&&rev!==data.revision)warn('Another copy changed. Export your local review before loading the saved copy.');
   pending=!!draft.pending.length||!draft.rows.length;
-  $('color').value=draft.color;loaded=true;
+  $('color').value=draft.color;$('filter').value='';$('span').value='all';loaded=true;
   if(force&&data)persist(false);
   root.querySelectorAll('section').forEach(s=>s.hidden=false);
   status();link();settings();render();
@@ -345,13 +367,14 @@ export function mount(root,api,localGames){
   const url=validUrl(game.url||localUrl);
   if(url)window.open(url,'_blank','noopener,noreferrer');
  };
+ $('twice').onchange=settings;
  $('color').onchange=()=>{draft.color=ui('color');persist();settings();};
  readiness().then(state=>{
   available=state;$('vision').disabled=state==='unavailable';
   if(state==='unavailable')$('mode').value='board';
   settings();
  });
- const scanKey=()=>[source?.id,ui('mode'),boardMode()?ui('ours')+JSON.stringify(preset()):draft.color].join('|');
+ const scanKey=()=>[source?.id,ui('mode'),boardMode()?'score':$('twice').checked?'double':'single',boardMode()?ui('ours')+JSON.stringify(preset()):draft.color].join('|');
  for(const k of ['mode','layout','ours'])$(k).onchange=()=>{drawing=null;$('reading').textContent='';settings();};
  for(const k of ['left','right'])$('draw-'+k).onclick=()=>{
   if(!source?.stream)video.pause();
@@ -429,7 +452,7 @@ export function mount(root,api,localGames){
 
  $('run').onclick=async()=>{
   if(run||!source||$('run').disabled)return;
-  const board=boardMode(),id=scanKey();
+  const board=boardMode(),id=scanKey(),twice=!board&&$('twice').checked;
   const file=source.url,controller=new AbortController(),{signal}=controller;
   let start=file&&checkpoint.id===id?checkpoint.next||0:0;
   if(start&&checkpoint.done){
@@ -446,12 +469,17 @@ export function mount(root,api,localGames){
   const seen=[...draft.rows,...draft.pending].filter(e=>e.origin===(board?'scoreboard':'ai'));
   const consume=async(clip,next,duration)=>{
    signal.throwIfAborted();
-   const plays=board?tracker.process(clip.samples,clip.at):await analyze(model,clip,config,signal);
+   let plays=board?tracker.process(clip.samples,clip.at):await analyze(model,clip,config,signal);
    signal.throwIfAborted();
+   if(clip.second){
+    const second=await analyze(model,clip.second,config,signal);
+    signal.throwIfAborted();
+    plays=reconcile(plays,second);
+   }
    if(controller!==run)return;
    const fresh=[];
    for(const p of plays){
-    if(seen.some(r=>r.kind===p.kind&&r.side===p.side&&r.n===p.n&&r.a===p.a&&
+    if(seen.some(r=>(p.kind!=='check'||p.note===r.note)&&r.kind===p.kind&&r.side===p.side&&r.n===p.n&&r.a===p.a&&
       r.at!=null&&Math.abs(r.at-p.at)<=1&&(r.left===p.left||r.at===p.at)))continue;
     fresh.push(p);seen.push(p);
    }
@@ -470,7 +498,7 @@ export function mount(root,api,localGames){
    if(!board)model=await openModel(signal,n=>{if(!signal.aborted)progress('Downloading browser model · '+n+'%');});
    signal.throwIfAborted();
    progress(file?'Reading game frames…':'Scanning shared tab. Play the film at normal speed.');
-   if(file)await scanFile(file,start,signal,consume,read);
+   if(file)await scanFile(file,start,signal,consume,read,twice);
    else await scanTab(video,crop,start,signal,consume,read);
    if(!signal.aborted)progress('Scan ended at '+stamp(last)+reading()+' · '+draft.pending.length+' awaiting review. Check for missed plays and substitutions.');
   }catch(e){
@@ -554,19 +582,84 @@ export function mount(root,api,localGames){
  };
  $('queue').onclick=()=>{pending=true;cancel();renderList();};
  $('log').onclick=()=>{pending=false;cancel();renderList();};
+ let reportRows=[],flags=new Map();
+ const inSpan=e=>{
+  const v=ui('span');
+  return v==='all'||(v==='first'?e.q===1||e.q===2:v==='second'?e.q===3||e.q===4:v==='ot'?e.q>4:e.q===+v);
+ };
+ function displayStats(){
+  const cat=ui('category'),full=ui('span')==='all',minutes=cat==='impact'||cat==='court';
+  $('span').disabled=minutes;
+  $('include').disabled=minutes;
+  const rows=draft.rows.filter(e=>minutes||inSpan(e));
+  const queue=draft.pending.filter(inSpan);
+  const proposed=!minutes&&ui('include')==='draft'?queue.filter(e=>e.kind!=='check'&&e.side!=='unknown'&&!rotation.includes(e.kind)&&!flags.get(e)?.some(m=>m.startsWith('Check #')||m.startsWith('Possible duplicate'))):[];
+  const input=[...rows,...proposed];
+  const r=minutes?result:projection(input);
+  const roster=Object.keys(unique);
+  const players=new Map(r.players.map(p=>[p.id,p]));
+  const ids=[...new Set([...players.keys(),...roster,...rows.filter(e=>e.kind==='lineup').flatMap(e=>e.n.split(/[\s,]+/).filter(jersey))])].sort((a,b)=>+a- +b);
+  const hasActions=input.some(e=>!rotation.includes(e.kind));
+  const hasLineups=minutes&&result.clean&&result.time>0;
+  const opponent=game.id===newGame.id?'Opponent':game.opponent||'Opponent';
+  const info=minutes?(hasLineups?'Full game · confirmed clocks and substitutions only.':'Confirm the five starters for each period, substitutions and elapsed game clock to show minutes.'):
+   !hasActions?(queue.length?'No player credits yet. Review the flagged events or scan with AI plays.':'No player plays logged for this selection. Scoreboard mode only finds score changes. Choose AI plays on a supported device or add plays from film.'):
+   proposed.length?'Unverified draft · '+proposed.length+' suggestions included. Review each player’s plays before using totals.':
+   'Confirmed film plays only · '+rows.length+' entries.';
+  $('explain').textContent=info+(queue.length&&!minutes?' '+(queue.length-proposed.length)+' suggestions excluded.':'');
+  const header=cat==='impact'?impactLabels:['Player',...(columns[cat]||[])];
+  let body=[];
+  if(cat==='teams'){
+   reportRows=[['Metric','Our team',opponent],...(hasActions?comparison(r):[])];
+  }else{
+   const blank=()=>header.slice(1).map(()=>'—');
+   const pm=hasLineups?new Map(impact(r,id=>id).map(([id,...vals])=>[id,vals])):null;
+   body=ids.map(id=>{
+    const p=players.get(id);
+    if(!p||minutes&&!hasLineups)return [name(id),...blank()];
+    return [name(id),...(cat==='impact'?pm.get(id):values(p,r.us,cat))];
+   });
+   if(!minutes&&hasActions){
+    body.push(['Our team',...values(r.us,r.us,cat)],[opponent,...values(r.opp,r.opp,cat)]);
+   }
+   reportRows=[header,...body];
+  }
+  const left=$('stats').querySelector('.tablewrap')?.scrollLeft||0;
+  $('stats').innerHTML=table(reportRows[0],reportRows.slice(1));
+  $('stats').querySelector('.tablewrap').scrollLeft=left;
+  $('download').disabled=minutes?!hasLineups:!hasActions;
+  const methods={
+   shooting:'3PAr is the share of field goal attempts from three. FTr is free throws attempted per field goal attempt. PPS uses FGA + 0.44 × FTA.',
+   coach:'Counts reflect tagged plays only. Confirm kills manually using your coach’s definition.',
+   impact:'On/off is the margin difference per 32 minutes. BPM* is a game estimate and requires complete lineups and resolved player credits.',
+   advanced:'rTS is true shooting minus team true shooting in percentage points. End share uses attempts, weighted free throws and turnovers. EFF is box score efficiency.',
+   court:'Only rebounds recorded during a player’s stints count toward their rebound opportunities. AST% uses made shots by teammates on court.',
+   teams:'Possessions use FGA + 0.44 × FTA − offensive rebounds + turnovers. Rates require both teams’ complete logs.',
+   box:'A dash indicates missing data or no opportunity. Team totals include unassigned plays. Use the player filter in Game log to check credits.'
+  };
+  $('method').textContent=methods[cat];
+  const select=$('filter'),prior=select.value;
+  select.replaceChildren(new Option('All players',''),new Option('Check credits ('+flags.size+')','issues'),...ids.map(id=>new Option(name(id),id)));
+  select.value=[...select.options].some(o=>o.value===prior)?prior:'';
+ }
+ for(const k of ['span','include','category'])$(k).onchange=()=>{displayStats();renderList();};
+ $('download').onclick=()=>download('Film-'+ui('category')+'.csv',csv([[game.date,game.opponent,$('span').disabled?'Full game':$('span').selectedOptions[0].textContent],[$('explain').textContent],...reportRows]),'text/csv;charset=utf-8');
+ $('filter').onchange=()=>{cancel();renderList();};
  let visible=[];
  function renderList(){
   $('queue').textContent='Suggestions ('+draft.pending.length+')';
   $('log').textContent='Confirmed ('+draft.rows.length+')';
   $('queue').setAttribute('aria-pressed',pending);
   $('log').setAttribute('aria-pressed',!pending);
-  visible=pending?draft.pending:ordered(draft.rows).reverse();
+  const filter=ui('filter');
+  visible=(pending?draft.pending:ordered(draft.rows).reverse()).filter(e=>($('span').disabled||inSpan(e))&&
+   (!filter||(filter==='issues'?flags.has(e):involved(e,filter))));
   const list=$('list'),top=list.scrollTop;
   list.innerHTML=visible.map((e,i)=>{
-   const needs=!!validate(e)||e.kind==='check'||(!e.n&&!rotation.includes(e.kind));
+   const needs=flags.has(e)||!!validate(e)||e.kind==='check'||(!e.n&&!rotation.includes(e.kind));
    return `<div class="fi-play" data-i="${i}">
     <span>${e.q?period(e.q):'Q?'} · ${stamp(e.left)}</span>
-    <span>${esc(describe(e))}${e.note?'<small>'+esc(e.note)+'</small>':''}</span>
+    <span>${esc(describe(e))}${flags.has(e)?'<small class="fi-flag">'+esc(flags.get(e).join(' · '))+'</small>':''}${e.note?'<small>'+esc(e.note)+'</small>':''}</span>
     ${e.at==null?'':source?.url?`<button class="fi-link" data-act="seek">▶ ${stamp(e.at)}</button>`:`<span>${stamp(e.at)}</span>`}
     <div class="fi-row">${pending&&!needs?'<button data-act="apply">Confirm</button>':''}
     <button class="secondary" data-act="edit">${pending&&needs?'Review':'Edit'}</button>
@@ -598,8 +691,8 @@ export function mount(root,api,localGames){
  };
  const boxRows=r=>[...r.players.map(p=>[name(p.id),...box(p)]),['Our team',...box(r.us)],[game.opponent&&game.id!==newGame.id?game.opponent:'Opponent',...box(r.opp)]];
  function render(){
-  renderList();
   const {rows,pending:queue}=draft;
+  flags=inspect([...rows,...queue],game.roster);
   const r=result=compute(rows,positions(),queue.length);
   if(r.players.some(p=>unique[p.id]===null))for(const p of r.players)delete p.bpm;
   const current=r.periods.at(-1);
@@ -608,14 +701,6 @@ export function mount(root,api,localGames){
    period(current.q)+' · '+stamp(current.left)+' remaining · '+(current.court.length?current.court.map(n=>'#'+n).join('  '):'Starting five needed');
   $('score').textContent=rows.length?net(r.us.pts,r.opp.pts)+' confirmed':'';
   $('breakdown').textContent=r.periods.map(p=>period(p.q)+' '+net(p.us,p.opp)).join('   ·   ');
-  $('projected').hidden=!queue.some(e=>e.origin!=='scoreboard');
-  if(queue.length){
-   const p=projection([...rows,...queue]);
-   $('projected').innerHTML='<details><summary>Unverified draft · '+net(p.us.pts,p.opp.pts)+' with suggestions</summary>'+
-     '<p>Includes confirmed plays. '+p.unresolved+' unclear events excluded. Check the footage before using these numbers.</p>'+
-     table(['Player',...labels],boxRows(p))+'</details>';
-  }
-  $('box').innerHTML=rows.length?table(['Player',...labels],boxRows(r)):'<p>Confirmed plays will build a separate box score here.</p>';
   const errors=[...new Set(r.issues)];
   if(review&&!$('reference').hidden)for(const p of r.periods){
    const expected=scoring(review.periods)[p.q-1];
@@ -630,10 +715,11 @@ export function mount(root,api,localGames){
   if(rows.length&&!r.finished)errors.push('Partial game · minutes through confirmed clocks only.');
   if(r.finished)errors.push('Lineup coverage · '+stamp(r.time)+' played · '+stamp(r.time*5)+' player minutes.');
   if(queue.length)errors.push(queue.length+' suggestions excluded from confirmed stats.');
-  $('checks').textContent=errors.join('  ');
+  if(flags.size)errors.push(flags.size+' plays to check. Select Check credits in the game log.');
+  $('checks').textContent=errors.join('  ')||(rows.length?'No lineup conflicts detected.':'No confirmed film events to check yet.');
+  if(flags.size||errors.some(e=>e.includes('vs broadcast')))for(const p of r.players)delete p.bpm;
+  displayStats();renderList();
   const show=!!rows.length&&r.clean;
-  $('impact').innerHTML=show?'<h3>Minutes & impact</h3>'+table(impactLabels,impact(r,name))+
-   '<p>On/off uses margin per 32 minutes. BPM* is an experimental estimate for fully reviewed games. See method below.</p>':'';
   $('stints').hidden=!show||!r.stints.length;
   $('stint-table').innerHTML=show?table(stintLabels,lineups(r)):'';
  }
@@ -642,6 +728,8 @@ export function mount(root,api,localGames){
   const r=result;
   const reference=review&&!$('reference').hidden?[['Broadcast checkpoints'],['Film seconds','Period','Clock','Us','Opp'],...review.marks,[]]:[];
   const all=[['Film only',game.date,game.opponent],...reference,['Confirmed box score'],['Player',...labels],...boxRows(r),[],
+   ...['box','advanced','shooting','coach',...(r.clean?['court']:[])].flatMap(k=>[[k,...columns[k]],...r.players.map(p=>[name(p.id),...values(p,r.us,k)]),[]]),
+   ['Team comparison','Us','Opponent'],...comparison(r),[],
    [$('checks').textContent],...(r.clean?[impactLabels,...impact(r,name),[],stintLabels,...lineups(r)]:[]),
    ['BPM* is an experimental game estimate using NBA weights and equal opponent strength.'],[],
    ['Review','Source','Period','Clock','Team','Play','Jersey / out','Assist / in','Video time','Evidence']];

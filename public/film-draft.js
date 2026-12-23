@@ -133,7 +133,7 @@ function showGame(root,game,scope){
   </div>
   <div class="card">
    <div class="fd-bar">
-    <h2>Draft box score</h2>
+    <h2>Hudl player stats · unverified</h2>
     <select id="draftPeriod" aria-label="Period for box score and play log">
      <option value="full">Full game</option><option value="1H">First half</option><option value="2H">Second half</option>
      <option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option>

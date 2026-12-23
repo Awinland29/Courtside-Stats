@@ -34,8 +34,8 @@ logged.id='filmLogged';
 logged.append(...view.childNodes);
 view.innerHTML=`
  <div id="filmSources" role="group" aria-label="Film source">
-  <button type="button" id="filmIndependentTab">From film</button>
-  <button type="button" id="filmDraftTab">Hudl reference</button>
+  <button type="button" id="filmIndependentTab">Film player stats</button>
+  <button type="button" id="filmDraftTab">Hudl player draft</button>
   <button type="button" id="filmLoggedTab">Logged games</button>
  </div>
  <div id="filmIndependent" hidden></div>
