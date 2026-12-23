@@ -1,5 +1,5 @@
-// The URL fragment opens a private set of scoreboard observations. No
-// credentials, player stats, live events or provider tags are fetched here.
+// The URL fragment opens a private broadcast review, including optional film observations.
+// No credentials, live events or provider tags are fetched here.
 export function sameVideo(a,b){
  try{
   const video=s=>{

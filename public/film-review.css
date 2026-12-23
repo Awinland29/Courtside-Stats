@@ -278,3 +278,7 @@ body.collab-coach #filmReviewNav,body.collab-coach #filmReview{display:none!impo
 #filmIndependent #fi-method{font-size:11px}
 #filmIndependent #fi-stats table{min-width:0}
 #filmIndependent #fi-twice{min-height:0;accent-color:#122d4a}
+#fi-controls{scroll-margin-top:105px}
+#fi-ready{flex:1 1 220px}
+#filmIndependent #fi-trial{padding:10px;background:#f2f6fa;border-left:3px solid #204260}
+#filmIndependent .fi-sample-row td{background:#fff5dc;color:#142f50;font-weight:800}

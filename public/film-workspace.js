@@ -1,8 +1,9 @@
+import {gpuReady,startGPU} from './film-gpu.mjs';
 import {columns,values,comparison,involved,inspect} from './film-report.mjs';
 import {readCheckpoints,sameVideo,scoring} from './film-checkpoints.mjs';
 import {reader,layout,scoreTracker} from './film-score.mjs';
 import {kinds,period,lengthOf,stamp,parseClock,jersey,ordered,validate,compute,projection} from './film-stats.mjs';
-import {readiness,reconcile,openModel,tabSource,scanTab,scanFile,analyze} from './film-vision.mjs';
+import {newSuggestions,readiness,reconcile,openModel,tabSource,scanTab,scanFile,analyze} from './film-vision.mjs';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[x]);
 const signed=n=>n==null?'—':(n>0?'+':'')+String(+n.toFixed(1));
@@ -48,6 +49,11 @@ const html=`
  </div>
  <div class="fi-row fi-small"><span id="fi-sync" role="status"></span><button type="button" class="fi-link" id="fi-reload" hidden>Load saved copy</button></div>
  <div id="fi-warning" role="alert" hidden></div>
+ <div class="fi-row" id="fi-start">
+  <button id="fi-choose">Choose game video</button>
+  <button class="secondary" id="fi-setup">Scan options</button>
+  <span id="fi-ready" role="status"></span>
+ </div>
  <section class="card" id="fi-players">
   <div class="fi-row">
    <h2>Player stats</h2>
@@ -67,7 +73,7 @@ const html=`
  </section>
  <section class="card">
   <div id="fi-reference" hidden></div>
-  <div class="fi-row">
+  <div class="fi-row" id="fi-controls">
    <button id="fi-open" hidden>Open Hudl ↗</button>
    <button id="fi-link" class="secondary">Add film link</button>
    <button id="fi-tab" class="secondary">Share video tab</button>
@@ -87,14 +93,17 @@ const html=`
    <label><input type="checkbox" id="fi-court"> Only court and scoreboard visible</label>
   </div>
   <div class="fi-row fi-ai">
-   <label>Scan mode <select id="fi-mode"><option value="vision" id="fi-vision">AI plays</option><option value="board">Scoreboard</option></select></label>
+   <label>Scan mode <select id="fi-mode"><option value="vision" id="fi-vision">AI plays</option><option value="gpu" id="fi-gpu" disabled>AI plays · WebGPU</option><option value="board">Scoreboard only</option></select></label>
    <label id="fi-uniform">Our jerseys <select id="fi-color"><option value="">Choose color</option>${['white','navy','light','dark','gold','black','blue'].map(c=>'<option>'+c+'</option>').join('')}</select></label>
    <label id="fi-ours-label" hidden>Our score <select id="fi-ours"><option value="right">Right</option><option value="left">Left</option></select></label>
    <label id="fi-twice-label" hidden><input id="fi-twice" type="checkbox" checked> Double-check file</label>
-   <button id="fi-run" disabled>Scan film</button>
+   <button class="fi-link" id="fi-cue" hidden></button>
+   <button class="secondary" id="fi-sample" hidden>Test 18 seconds</button>
+   <button id="fi-run" disabled>Scan full game</button>
    <button id="fi-stop" hidden class="secondary">Stop</button>
    <span id="fi-ai-status" role="status">Checking for on-device AI…</span>
   </div>
+  <p id="fi-trial" hidden></p>
   <div id="fi-board" hidden>
    <div class="fi-row">
     <label>Scoreboard layout <select id="fi-layout"><option value="ocs">OCS broadcast</option><option value="custom">Select score areas</option></select></label>
@@ -152,11 +161,12 @@ export function mount(root,api,localGames){
  const $=k=>root.querySelector('#fi-'+k);
  const video=$('video'),ui=k=>$(k).value;
  const warn=msg=>{$('warning').textContent=msg;$('warning').hidden=!msg;};
- const progress=msg=>{$('progress').textContent=msg;$('progress').hidden=!msg;};
+ const progress=msg=>{if(run)$('ready').textContent=msg;$('progress').textContent=msg;$('progress').hidden=!msg;};
  let game,games=[],scope,key,rev=0,dirty=false,draft=fresh(),checkpoint={},localUrl='',serial=0;
  let pending=true,editing=null,source=null,run=null,crop=null,drag=null,available='unavailable',saving=false;
  let result,unique={},loaded=false,review=null;
  let custom={},drawing=null;
+ let gpu=false,checking=true;
  const boardMode=()=>ui('mode')==='board';
  const preset=()=>ui('layout')==='custom'?custom:layout;
  const readyBoard=()=>!!(preset().left&&preset().right);
@@ -232,23 +242,46 @@ export function mount(root,api,localGames){
   $('url').value=u;$('url-form').hidden=true;checkpoints();
  }
  function settings(){
-  const busy=!!run,tab=source?.stream,board=boardMode();
+  const busy=!!run,tab=source?.stream,board=boardMode(),local=ui('mode')==='gpu';
+  const ai=local?gpu:!board&&available!=='unavailable';
+  $('choose').disabled=busy;
+  $('ready').textContent=busy?$('progress').textContent||'Scanning…':
+   checking?'Checking player scan support…':
+   !gpu&&available==='unavailable'?'Player AI unavailable here. Use desktop Chrome with WebGPU or add plays manually.':
+   board?'Scoreboard only. Choose AI plays in Scan options for player stats.':
+   source?'Player scan ready for setup. Review suggestions before using totals.':
+   'For player stats, choose the original video or share the Hudl tab in Scan options. A saved link alone can’t read private footage.';
+  $('setup').textContent=busy?'View scan':'Scan options';
   boardSettings();
   $('twice-label').hidden=board||!source?.url;
   $('twice').disabled=busy;
   for(const field of ['file','tab','game','color','court','full'])$(field).disabled=busy;
   $('close').hidden=!source;$('screen').hidden=!source;
   $('crop').hidden=!tab;$('region').hidden=!tab||!crop;
+  for(const field of ['reload','link','url'])$(field).disabled=busy;
   $('stop').hidden=!busy;
   $('stop').textContent=tab?'Finish scan':'Pause scan';
-  $('run').disabled=busy||!source||(board?(!readyBoard()||!!drawing):(!draft.color||available==='unavailable'))||(tab&&!$('court').checked);
+  $('run').disabled=busy||!source||(board?(!readyBoard()||!!drawing):(!draft.color||!ai))||(tab&&!$('court').checked);
+  $('sample').hidden=board||!source?.url;
+  const cue=review?.observations?.[0]?.at;
+  $('cue').hidden=busy||!source?.url||!Number.isFinite(cue)||!sameVideo(game?.url||localUrl,review?.url);
+  if(!$('cue').hidden){
+   const at=Math.max(0,cue-9);
+   $('cue').textContent='Jump to '+stamp(at);
+   $('cue').onclick=()=>{
+    if(!Number.isFinite(video.duration)||at>=video.duration)return warn('Check the file length. For a short clip, position the video manually.');
+    video.pause();video.currentTime=at;
+   };
+  }
+  $('sample').disabled=$('run').disabled;
   $('run').textContent=busy?'Scanning…':source?.url&&checkpoint.id===scanKey()&&checkpoint.next>0?(checkpoint.done?'Rescan film':'Resume scan'):
-   board?'Scan scoreboard':available==='downloadable'?'Download AI & scan':'Scan film';
+   board?'Scan scoreboard':local?'Scan full game':available==='downloadable'?'Download AI & scan':'Scan full game';
   $('tab').hidden=!navigator.mediaDevices?.getDisplayMedia;
   $('source').textContent=tab?'Play at 1× from the beginning and keep this review visible. Finish before stopping the share. Tab times are relative to when scanning starts.':
-   source?'Video stays on this device. Scanning reads the full file independently of playback.':
+   source?'Test 18 seconds from the current playhead without saving. Scan full game reads the entire file from the beginning or last checkpoint. Keep Film open.':
    'Open the game and hide Hudl tags. Share only the video tab or choose a full game file. Video stays on this device.';
-  $('ai-status').textContent=available==='unavailable'?'AI plays is unavailable on this device. Scoreboard mode works locally.':
+  $('ai-status').textContent=local?'Experimental · First use may download about 2 GB from Hugging Face and jsDelivr. Video stays on this device. Verify player credits.':
+   available==='unavailable'&&!gpu?'AI plays is unavailable on this device. Scoreboard mode works locally.':
     board?'Score changes only · Verify each play.':
     source?.url&&$('twice').checked&&available==='available'?'Disagreements stay out of the draft totals. Two passes take longer.':
     available==='available'?'Experimental · Check every suggestion.':'Chrome may download its AI model before scanning.';
@@ -260,7 +293,7 @@ export function mount(root,api,localGames){
   run?.abort();run=null;
   if(source?.stream)source.stream.getTracks().forEach(t=>t.stop());
   if(source?.url)URL.revokeObjectURL(source.url);
-  source=null;crop=null;drag=null;drawing=null;custom={};$('reading').textContent='';
+  source=null;crop=null;drag=null;drawing=null;custom={};$('trial').hidden=true;$('trial').textContent='';$('reading').textContent='';
   video.pause();video.srcObject=null;video.removeAttribute('src');video.load();
   $('court').checked=false;settings();
  }
@@ -295,6 +328,13 @@ export function mount(root,api,localGames){
   checkpoint=useLocal?local.checkpoint||{}:{};
   localUrl=shared()?'':local?.localUrl||'';
   if(dirty&&data&&rev!==data.revision)warn('Another copy changed. Export your local review before loading the saved copy.');
+  // A private broadcast observation is a review suggestion, never training input.
+  // Only seed an empty matching review once. Preserve dismissals and saved edits.
+  if(!force&&!g.saved&&!checkpoint.sampled&&!draft.rows.length&&!draft.pending.length&&
+     review?.observations?.length&&sameVideo(g.url||localUrl,review.url)){
+   draft.pending=structuredClone(review.observations);
+   checkpoint.sampled=true;persist();
+  }
   pending=!!draft.pending.length||!draft.rows.length;
   $('color').value=draft.color;$('filter').value='';$('span').value='all';loaded=true;
   if(force&&data)persist(false);
@@ -369,9 +409,10 @@ export function mount(root,api,localGames){
  };
  $('twice').onchange=settings;
  $('color').onchange=()=>{draft.color=ui('color');persist();settings();};
- readiness().then(state=>{
+ Promise.all([readiness(),gpuReady()]).then(([state,graphics])=>{
+  checking=false;gpu=graphics;$('gpu').disabled=!gpu;
   available=state;$('vision').disabled=state==='unavailable';
-  if(state==='unavailable')$('mode').value='board';
+  if(state==='unavailable'&&ui('mode')!=='board')$('mode').value=gpu?'gpu':'board';
   settings();
  });
  const scanKey=()=>[source?.id,ui('mode'),boardMode()?'score':$('twice').checked?'double':'single',boardMode()?ui('ours')+JSON.stringify(preset()):draft.color].join('|');
@@ -399,12 +440,15 @@ export function mount(root,api,localGames){
  };
 
  // Source selection is always an explicit gesture. No saved URL is fetched.
+ $('setup').onclick=()=>$('controls').scrollIntoView({block:'start'});
+ $('choose').onclick=()=>$('input').click();
  $('file').onclick=()=>$('input').click();
  $('input').onchange=()=>{
   const file=$('input').files[0];if(!file)return;
   $('input').value='';disconnect();warn('');
   source={url:URL.createObjectURL(file),id:file.size+'-'+file.lastModified};
   video.controls=true;video.src=source.url;
+  $('controls').scrollIntoView({block:'start'});
   if(checkpoint.id===scanKey())progress('Last file scan reached '+stamp(checkpoint.next)+'.');
   else progress('');
   settings();
@@ -418,7 +462,9 @@ export function mount(root,api,localGames){
    disconnect();warn('');progress('');
    source={stream};video.controls=false;video.srcObject=stream;video.muted=true;
    stream.getVideoTracks()[0].addEventListener('ended',()=>{
-    if(source?.stream===stream){disconnect();warn('Sharing ended. Review the last few seconds before continuing.');}
+    if(source?.stream!==stream)return;
+    if(video.onfilmfinish)video.onfilmfinish();
+    else {disconnect();warn('Sharing ended. Review the last few seconds before continuing.');}
    });
    settings();await video.play();
   }catch(e){
@@ -446,27 +492,44 @@ export function mount(root,api,localGames){
  video.onlostpointercapture=()=>drag=null;
  $('full').onclick=()=>{crop=null;custom={};$('reading').textContent='';$('court').checked=false;settings();};
  $('stop').onclick=()=>{
-  if(source?.stream&&video.onfilmfinish)video.onfilmfinish();
+  if(source?.stream&&video.onfilmfinish&&$('stop').textContent==='Finish scan'){
+   video.onfilmfinish();
+   for(const track of source.stream.getTracks())track.stop();
+   $('stop').textContent='Cancel remaining';
+  }
   else run?.abort();
  };
 
- $('run').onclick=async()=>{
+ $('run').onclick=()=>scan(false);
+ $('sample').onclick=()=>scan(true);
+ async function scan(test){
+
   if(run||!source||$('run').disabled)return;
-  const board=boardMode(),id=scanKey(),twice=!board&&$('twice').checked;
+  const board=boardMode(),id=scanKey(),twice=!board&&!!source.url&&$('twice').checked;
+  const local=ui('mode')==='gpu';
+  if(test&&(board||!source.url))return;
+  if(local&&!confirm('Run the experimental Qwen player scanner on this device? First use may download about 2 GB. No video is uploaded.'))return;
+  const preview=[];
+  $('trial').hidden=true;
+  if(source.url)video.pause();
   const file=source.url,controller=new AbortController(),{signal}=controller;
   let start=file&&checkpoint.id===id?checkpoint.next||0:0;
-  if(start&&checkpoint.done){
+  if(test)start=Math.floor(video.currentTime);
+  else if(start&&checkpoint.done){
    if(!confirm('This file was scanned. Scan again? Previously confirmed plays are kept.'))return;
    start=0;
   }
   if(!file)start=Number(checkpoint.tabEnd)||0;
   const config={color:draft.color,nums:Object.keys(unique)};
+  if(!test&&!board){
+   $('include').value='draft';$('span').value='all';$('filter').value='';$('category').value='box';pending=true;render();
+  }
   const read=board?reader(preset(),ui('ours')):null;
   const tracker=board?scoreTracker(file&&start?checkpoint.scores:undefined):null;
   const reading=()=>board?' · Last read '+(tracker.state.us.score??'?')+'–'+(tracker.state.opp.score??'?'):'';
   run=controller;warn('');settings();progress(board?'Reading scoreboard…':'Preparing the on-device model…');
   let model,last=start;
-  const seen=[...draft.rows,...draft.pending].filter(e=>e.origin===(board?'scoreboard':'ai'));
+  const seen=[...draft.rows,...draft.pending].filter(e=>board?e.origin==='scoreboard':e.origin!=='scoreboard');
   const consume=async(clip,next,duration)=>{
    signal.throwIfAborted();
    let plays=board?tracker.process(clip.samples,clip.at):await analyze(model,clip,config,signal);
@@ -477,15 +540,13 @@ export function mount(root,api,localGames){
     plays=reconcile(plays,second);
    }
    if(controller!==run)return;
-   const fresh=[];
-   for(const p of plays){
-    if(seen.some(r=>(p.kind!=='check'||p.note===r.note)&&r.kind===p.kind&&r.side===p.side&&r.n===p.n&&r.a===p.a&&
-      r.at!=null&&Math.abs(r.at-p.at)<=1&&(r.left===p.left||r.at===p.at)))continue;
-    fresh.push(p);seen.push(p);
+   if(test){
+    preview.push(...plays);last=next;progress('Testing '+stamp(next)+' / '+stamp(duration));return;
    }
+   const fresh=newSuggestions(seen,plays);
    draft.pending.push(...fresh);
    last=next;
-   if(file)checkpoint={id,next,done:next>=duration,tabEnd:checkpoint.tabEnd,scores:tracker?.state};
+   if(file)checkpoint={...checkpoint,id,next,done:next>=duration,tabEnd:checkpoint.tabEnd,scores:tracker?.state};
    else checkpoint.tabEnd=next;
    persist(fresh.length>0);
    if(fresh.length){
@@ -495,12 +556,19 @@ export function mount(root,api,localGames){
    progress('Scanned '+stamp(next)+(duration?' / '+stamp(duration):' of tab playback')+reading()+' · '+draft.pending.length+' awaiting review');
   };
   try{
-   if(!board)model=await openModel(signal,n=>{if(!signal.aborted)progress('Downloading browser model · '+n+'%');});
+   if(local)model=await startGPU(signal,msg=>{if(!signal.aborted)progress(msg);});
+   else if(!board)model=await openModel(signal,n=>{if(!signal.aborted)progress('Downloading browser model · '+n+'%');});
    signal.throwIfAborted();
    progress(file?'Reading game frames…':'Scanning shared tab. Play the film at normal speed.');
-   if(file)await scanFile(file,start,signal,consume,read,twice);
-   else await scanTab(video,crop,start,signal,consume,read);
-   if(!signal.aborted)progress('Scan ended at '+stamp(last)+reading()+' · '+draft.pending.length+' awaiting review. Check for missed plays and substitutions.');
+   if(file)await scanFile(file,start,signal,consume,read,twice,test?start+18:Infinity);
+   else await scanTab(video,crop,start,signal,consume,read,(count,ending)=>{
+    if(!signal.aborted)progress((ending?'Finishing':'Scanning')+' · '+stamp(last)+' processed · '+count+' clips waiting');
+   });
+   if(test&&!signal.aborted){
+    $('trial').textContent='AI test only · '+stamp(start)+'–'+stamp(last)+' · Nothing saved. '+
+     (preview.length?preview.map(p=>stamp(p.at)+' '+describe(p)+(p.note?' ('+p.note+')':'')).join(' · '):'No plays detected. Check the footage and jersey color before scanning the game.');
+    $('trial').hidden=false;progress('');
+   }else if(!signal.aborted)progress('Scan ended at '+stamp(last)+reading()+' · '+draft.pending.length+' awaiting review. Check for missed plays and substitutions.');
   }catch(e){
    if(controller!==run)return;
    progress('Scan paused at '+stamp(last)+'.');
@@ -602,11 +670,13 @@ export function mount(root,api,localGames){
   const hasActions=input.some(e=>!rotation.includes(e.kind));
   const hasLineups=minutes&&result.clean&&result.time>0;
   const opponent=game.id===newGame.id?'Opponent':game.opponent||'Opponent';
-  const info=minutes?(hasLineups?'Full game · confirmed clocks and substitutions only.':'Confirm the five starters for each period, substitutions and elapsed game clock to show minutes.'):
+  const sample=input.length===1&&input[0].note?.startsWith('Film sample');
+  const info=sample&&!minutes?'One possession only · '+(proposed.length?'Unconfirmed':'Confirmed')+' film observation at '+stamp(input[0].at)+'. Zeros reflect this play only.':
+   minutes?(hasLineups?'Full game · confirmed clocks and substitutions only.':'Confirm the five starters for each period, substitutions and elapsed game clock to show minutes.'):
    !hasActions?(queue.length?'No player credits yet. Review the flagged events or scan with AI plays.':'No player plays logged for this selection. Scoreboard mode only finds score changes. Choose AI plays on a supported device or add plays from film.'):
-   proposed.length?'Unverified draft · '+proposed.length+' suggestions included. Review each player’s plays before using totals.':
+   proposed.length?'Unverified film draft · '+proposed.length+' suggestions included. Review each player’s plays before using totals.':
    'Confirmed film plays only · '+rows.length+' entries.';
-  $('explain').textContent=info+(queue.length&&!minutes?' '+(queue.length-proposed.length)+' suggestions excluded.':'');
+  $('explain').textContent=info+(queue.length>proposed.length&&!minutes?' '+(queue.length-proposed.length)+' suggestions excluded.':'');
   const header=cat==='impact'?impactLabels:['Player',...(columns[cat]||[])];
   let body=[];
   if(cat==='teams'){
@@ -626,7 +696,11 @@ export function mount(root,api,localGames){
   }
   const left=$('stats').querySelector('.tablewrap')?.scrollLeft||0;
   $('stats').innerHTML=table(reportRows[0],reportRows.slice(1));
-  $('stats').querySelector('.tablewrap').scrollLeft=left;
+  const wrapper=$('stats').querySelector('.tablewrap');wrapper.scrollLeft=left;
+  if(sample&&!minutes&&cat!=='teams'){
+   const tr=wrapper.querySelector?.('tbody tr:nth-child('+(ids.indexOf(input[0].n)+1)+')');
+   if(tr){tr.classList.add('fi-sample-row');wrapper.scrollTop=Math.max(0,tr.offsetTop-wrapper.clientHeight/2);}
+  }
   $('download').disabled=minutes?!hasLineups:!hasActions;
   const methods={
    shooting:'3PAr is the share of field goal attempts from three. FTr is free throws attempted per field goal attempt. PPS uses FGA + 0.44 × FTA.',

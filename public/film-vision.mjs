@@ -51,7 +51,24 @@ export function readPlays(data,at,count=12){
    at:at+(frame-1)*.5,note:String(p.note||'').slice(0,120).replace(/[\u0000-\u001f]/g,' '),origin:'ai'};
  });
 }
+export function decodeLocal(text,clip){
+ const raw=String(text).split('</think>').pop().trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
+ try{
+  const parsed=JSON.parse(raw);
+  if(!Array.isArray(parsed.plays)||parsed.plays.some(p=>!Number.isInteger(p?.frame)||p.frame<1||p.frame>clip.count||
+   typeof p.kind!=='string'||typeof p.side!=='string'||!Number.isInteger(p.period)||typeof p.clock!=='string'||
+   typeof p.player!=='string'||typeof p.other!=='string'||typeof p.note!=='string'))throw Error();
+  return readPlays(parsed,clip.at,clip.count);
+ }catch{
+  return [{at:clip.at,q:null,left:null,side:'unknown',kind:'check',n:'',a:'',origin:'ai',note:'Unreadable model response. Review these seconds manually.'}];
+ }
+}
 export async function analyze(model,clip,config,signal){
+ if(model.infer){
+  const instruction=prompt(config.color,config.nums.filter(jersey))+
+   '\nOnly frames 1 to '+clip.count+' are in scope. Return only JSON {"plays":[]} or {"plays":[{"frame":1,"period":0,"clock":"","side":"unknown","kind":"check","player":"","other":"","note":"visible evidence"}]}. Use all eight keys per play. No markdown or commentary.';
+  return decodeLocal(await model.infer(clip.canvas,instruction),clip);
+ }
  const session=await model.clone({signal});
  try{
   const result=await session.prompt([{role:'user',content:[
@@ -97,17 +114,19 @@ function mediaWait(v,event,signal){
  });
 }
 // A second, silent decoder leaves the user's review player and playhead untouched.
-export async function scanFile(url,start,signal,process,reader,doubleRead=false){
+export async function scanFile(url,start,signal,process,reader,doubleRead=false,until=Infinity){
  const v=document.createElement('video');v.muted=true;v.preload='auto';v.playsInline=true;
  try{
   v.src=url;await mediaWait(v,'loadeddata',signal);
   if(!Number.isFinite(v.duration)||!v.duration)throw Error('Choose a video with a known duration.');
-  for(let at=start;at<v.duration;at+=windowSec){
+  const limit=Math.min(until,v.duration);
+  if(!Number.isFinite(start)||start<0||start>=limit)throw Error('Choose a starting point within the video.');
+  for(let at=start;at<limit;at+=windowSec){
    const clip=sheet(at,reader);
-   if(doubleRead&&!reader&&at+.25<v.duration)clip.second=sheet(at+.25);
-   for(let i=at>0?-1:0;i<12&&at+i*.5<v.duration;i++){
+   if(doubleRead&&!reader&&at+.25<limit)clip.second=sheet(at+.25);
+   for(let i=at>0?-1:0;i<12&&at+i*.5<limit;i++){
     for(const target of clip.second?[clip,clip.second]:[clip]){
-    if(target.at+i*.5>=v.duration)continue;
+    if(target.at+i*.5>=limit)continue;
     signal.throwIfAborted();
     const sec=target.at+i*.5;
     if(v.currentTime!==sec){
@@ -116,68 +135,119 @@ export async function scanFile(url,start,signal,process,reader,doubleRead=false)
     frame(target,v,null,i<0);
     }
    }
-   const next=Math.min(v.duration,at+windowSec);
-   await process(clip,next,v.duration);
+   const next=Math.min(limit,at+windowSec);
+   await process(clip,next,limit);
    if(clip.canvas)clip.canvas.width=0;
    if(clip.second)clip.second.canvas.width=0;
   }
  }finally{v.removeAttribute('src');v.load();}
 }
 
-// Collect consecutive frames while the previous set is being read. Stop and
-// expose the gap if sharing pauses, the browser throttles or AI falls behind.
-export async function scanTab(v,crop,offset,signal,process,reader){
+// Hold a compressed in-memory backlog when inference runs slower than playback.
+// No frames are persisted. Ending the share drains the queue, cancellation drops it.
+export async function scanTab(v,crop,offset,signal,process,reader,onQueue=()=>{}){
+ signal.throwIfAborted();
  const queue=[];
- let clip=sheet(offset,reader),last=-1,working=false,finished=false;
+ let clip=sheet(offset,reader),last=-1,working=false,finished=false,ending=false,error=null;
+ let bytes=0;
  return new Promise((resolve,reject)=>{
-  function stop(error){
+  function stop(reason){
    if(finished)return;
    finished=true;clearInterval(timer);signal.removeEventListener('abort',abort);
    queue.length=0;
-   error?reject(error):resolve();
+   if(clip.canvas)clip.canvas.width=0;
+   reason?reject(reason):resolve();
   }
   const abort=()=>stop(signal.reason);
+  function enqueue(item){
+   if(working&&item.canvas){
+    const {at,count,canvas}=item;
+    const blob=new Promise(resolveBlob=>canvas.toBlob(b=>{
+     canvas.width=0;
+     if(b)bytes+=b.size;
+     resolveBlob(b);
+    },'image/jpeg',.91));
+    queue.push({at,count,blob});
+   }else queue.push(item);
+   consume();
+  }
   async function consume(){
    if(working)return;
    working=true;
    try{
     while(queue.length&&!finished){
      const current=queue.shift();
+     if(current.blob){
+      const b=await current.blob;
+      if(finished)return;
+      if(!b)throw Error('Could not buffer the shared tab. Resume from the last scanned point.');
+      const img=await createImageBitmap(b);
+      try{
+       if(finished)return;
+       const target=sheet(current.at);
+       target.ctx.drawImage(img,0,0);current.canvas=target.canvas;
+      }finally{img.close();}
+      bytes-=b.size;
+     }
      await process(current,current.at+current.count/2,null);
      if(current.canvas)current.canvas.width=0;
+     if(!finished&&queue.length)onQueue(queue.length,ending);
     }
-    if(!finished&&ending)stop();
+    if(!finished&&ending)stop(error);
    }catch(e){stop(e);}
    finally{working=false;}
   }
-  let ending=false;
+  function finish(reason){
+   if(finished||ending)return;
+   ending=true;error=reason;clearInterval(timer);
+   if(clip.count)enqueue(clip);
+   if(queue.length)onQueue(queue.length,true);
+   consume();
+  }
   function sample(){
    try{
     if(ending)return;
-    if(!v.srcObject?.active)throw Error('Sharing ended. Check the final seconds.');
+    if(!v.srcObject?.active)return finish();
     const now=performance.now();
     if(last>=0&&now-last<490)return;
-    if(last>=0&&now-last>900)throw Error('Capture stalled. Rewind to the last scanned point or use a video file.');
+    if(last>=0&&now-last>900)return finish(Error('Capture stalled. Rewind to the last scanned point or use a video file.'));
+    if(bytes>384*1024*1024)return finish(Error('Tab buffer reached its limit. Resume with a file or rewind the tab to the last scanned point.'));
     last=now;
     frame(clip,v,crop);
     if(clip.count===12){
-     if(queue.length>=5)throw Error('AI fell behind. Use a file to scan at this device’s speed.');
-     queue.push(clip);clip=sheet(clip.at+windowSec,reader);frame(clip,v,crop,true);
-     consume();
+     const completed=clip;
+     clip=sheet(completed.at+windowSec,reader);
+     enqueue(completed);frame(clip,v,crop,true);
     }
-   }catch(e){stop(e);}
+   }catch(e){finish(e);}
   }
   const timer=setInterval(sample,50);
   signal.addEventListener('abort',abort,{once:true});
+  v.onfilmfinish=()=>finish();
   sample();
-  // A deliberate finish flushes the last partial window.
-  v.onfilmfinish=()=>{
-   if(finished||ending)return;
-   ending=true;
-   if(clip.count)queue.push(clip);
-   consume();
-  };
  }).finally(()=>{v.onfilmfinish=null;});
+}
+
+// Keep a previously reviewed field goal when a later scan sees the same
+// basket. Flag conflicting jerseys or values instead of counting both.
+export function newSuggestions(seen,plays){
+ const fresh=[];
+ for(let p of plays){
+  if(['two','three'].includes(p.kind)){
+   const previous=seen.find(r=>['two','three'].includes(r.kind)&&r.side===p.side&&(
+    (r.at!=null&&p.at!=null&&Math.abs(r.at-p.at)<=3)||
+    (p.q&&p.q===r.q&&p.left!=null&&r.left!=null&&Math.abs(p.left-r.left)<=1)));
+   if(previous){
+    if(previous.kind===p.kind&&previous.n===p.n&&(!p.a||previous.a===p.a))continue;
+    p={...p,kind:'check',note:('Possible same basket as '+(previous.n?'#'+previous.n:'unassigned')+
+      '. Check '+kinds[p.kind]+' #'+(p.n||'?')+(p.a?' assist #'+p.a:'')+'.').slice(0,150)};
+   }
+  }
+  if(seen.some(r=>(p.kind!=='check'||p.note===r.note)&&r.kind===p.kind&&r.side===p.side&&r.n===p.n&&r.a===p.a&&
+    r.at!=null&&Math.abs(r.at-p.at)<=1&&(r.left===p.left||r.at===p.at)))continue;
+  fresh.push(p);seen.push(p);
+ }
+ return fresh;
 }
 
 // Compare two independent observations a quarter-second apart. A match is
