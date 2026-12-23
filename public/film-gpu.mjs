@@ -19,7 +19,7 @@ export async function startGPU(signal,notify){
  signal.addEventListener('abort',destroy,{once:true});
  worker.onerror=()=>{pending?.reject(Error('Could not load local AI. Check browser and school network settings.'));destroy();};
  worker.onmessage=({data})=>{
-  if(data.status){notify(data.status);return;}
+  if(data.status){pending?.reset();notify(data.status);return;}
   if(data.error)pending?.reject(Error(data.error));
   else pending?.resolve(data.result);
   pending=null;
@@ -28,7 +28,16 @@ export async function startGPU(signal,notify){
   signal.throwIfAborted();
   if(stopped||pending)throw Error('Local model unavailable. Restart the scan.');
   return new Promise((resolve,reject)=>{
-   pending={resolve,reject};
+   let timer;
+   function reset(){
+    clearTimeout(timer);
+    timer=setTimeout(()=>{
+     pending?.reject(Error('Local AI timed out. Check model downloads or close other apps, then resume.'));
+     destroy();
+    },message.init?300000:180000);
+   }
+   pending={reset,resolve:value=>{clearTimeout(timer);resolve(value);},reject:e=>{clearTimeout(timer);reject(e);}};
+   reset();
    worker.postMessage(message,transfer);
   });
  }
