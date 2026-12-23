@@ -304,7 +304,7 @@ async function api(req,res,url){
   normalizeVarsityGames(b.box);rooms[id]={boxKey:token(),coachKey:token(),box:b.box,coach:{},support:{},revision:1,createdAt:Date.now(),updatedAt:Date.now()};await save();
   return json(res,201,{room:id,boxKey:rooms[id].boxKey,coachKey:rooms[id].coachKey});
  }
- const match=url.pathname.match(/^\/api\/rooms\/([a-f0-9]{16})(?:\/(state|box|coach|stream|coach-event|support|support-event|report|share-report|review)(?:\/([^/]+))?)?$/);
+ const match=url.pathname.match(/^\/api\/rooms\/([a-f0-9]{16})(?:\/(state|box|coach|stream|coach-event|support|support-event|report|share-report|review|film)(?:\/([^/]+))?)?$/);
  if(!match)return err(res,404,'Not found');
  const [_,id,action='state',eventId] = match;const room=rooms[id];if(!room)return err(res,404,'Session not found');
  if(action==='report'&&req.method==='GET'){
@@ -318,6 +318,41 @@ async function api(req,res,url){
   const b=await readJson(req);
   if(!room.reportKey||b.rotate===true){room.reportKey=token();await save();}
   return json(res,200,{reportKey:room.reportKey});
+ }
+ // Only the box operator can access film. Keep this record out of live
+ // snapshots, public reports, season aggregates and the Hudl audit store.
+ if(action==='film'){
+  if(role!=='box')return err(res,403,'Only the box-score operator can access film');
+  const games=(room.box?.season||[]).filter(g=>g&&typeof g.id==='string');
+  if(!eventId&&req.method==='GET'){
+   return json(res,200,{games:games.map(g=>({
+    id:g.id,date:g.date,opponent:g.opponent,rosterName:g.rosterName,
+    roster:(g.roster||[]).map(p=>p.slice(0,3)),
+    url:room.review?.[g.id]?.hudlUrl||'',saved:!!room.film?.[g.id]
+   }))});
+  }
+  const gid=decodeURIComponent(eventId||'');
+  if(!gid||gid.length>120||Object.hasOwn(Object.prototype,gid)||gid==='prototype'||!games.some(g=>g.id===gid))
+   return err(res,404,'Select a saved game');
+  if(req.method==='GET')return json(res,200,room.film?.[gid]||{revision:0,draft:null});
+  if(req.method!=='PUT')return err(res,405,'Unsupported film action');
+  const {validate}=await import('./public/film-stats.mjs');
+  const b=await readJson(req),d=b.draft;
+  const isRow=e=>e&&typeof e==='object'&&['us','opp','unknown'].includes(e.side)&&
+   ['ai','film'].includes(e.origin)&&(e.at===null||Number.isFinite(e.at)&&e.at>=0)&&
+   (e.q===null||Number.isInteger(e.q))&&(e.left===null||Number.isInteger(e.left))&&
+   ['note','n','a','kind'].every(k=>typeof e[k]==='string'&&e[k].length<160)&&
+   Object.keys(e).every(k=>['q','left','kind','side','at','origin','note','n','a'].includes(k));
+  if(!d||!Array.isArray(d.rows)||!Array.isArray(d.pending)||d.rows.length+d.pending.length>4000||
+    !['','white','navy','dark','light','gold','blue','black'].includes(d.color)||
+    !d.rows.every(e=>isRow(e)&&!validate(e))||!d.pending.every(isRow)||
+    JSON.stringify(d).length>800000)return err(res,400,'Invalid film data');
+  room.film||={};
+  const revision=room.film[gid]?.revision||0;
+  if(b.revision!==revision)return err(res,409,'A newer film review is saved. Export this copy before reloading the saved review.');
+  room.film[gid]={revision:revision+1,draft:{rows:d.rows,pending:d.pending,color:d.color}};
+  await save();
+  return json(res,200,{revision:revision+1});
  }
  if(action==='review'&&req.method==='GET'){
   if(role!=='box')return err(res,403,'Only the box-score operator can review game film');
@@ -423,7 +458,7 @@ function serve(req,res,url){let pathname;
  if(pathname==='/')pathname='/index.html';
  const file=path.resolve(ROOT,'.'+pathname);
  if(!file.startsWith(ROOT+path.sep))return err(res,403,'Forbidden');
- const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon'};
+ const types={'.mjs':'text/javascript; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon'};
  fs.readFile(file,(e,bytes)=>{if(e)return err(res,404,'File not found');res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(bytes);});
 }
 const server=http.createServer((req,res)=>{

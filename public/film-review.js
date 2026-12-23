@@ -34,13 +34,17 @@ logged.id='filmLogged';
 logged.append(...view.childNodes);
 view.innerHTML=`
  <div id="filmSources" role="group" aria-label="Film source">
-  <button type="button" id="filmDraftTab">Film draft</button>
+  <button type="button" id="filmIndependentTab">From film</button>
+  <button type="button" id="filmDraftTab">Hudl reference</button>
   <button type="button" id="filmLoggedTab">Logged games</button>
  </div>
+ <div id="filmIndependent" hidden></div>
  <div id="filmDraft" hidden></div>`;
 view.append(logged);
 root?.append(view);
-const draft=$r('filmDraft');
+const draft=$r('filmDraft'),independent=$r('filmIndependent');
+logged.hidden=true;
+let filmApp=null,openingFilm=null;
 let draftReady=false,draftOpening=null;
 let filmData={},filmGameId='',filmSelected='',filmLoading=false,filmSaving=false,filmInitialized=false,filmLastSignature='',filmReviewRevision=-1;
 const collab=()=>window.CourtsideCollabReview;
@@ -48,7 +52,8 @@ const owned=()=>collab()?.role()==='box';
 function refreshFilmPermission(){
  const coach=collab()?.role()==='coach';
  filmNav.hidden=coach;
- $r('filmSources').hidden=!owned();
+ $r('filmSources').hidden=coach;
+ $r('filmLoggedTab').hidden=!owned();
  document.body.classList.toggle('film-review-ready',owned());
  if(!owned())logged.hidden=true;
  if(coach)view.classList.remove('active');
@@ -276,6 +281,9 @@ function openFilmPanel(panel){
  if(filmNav.hidden||panel===logged&&!owned())return false;
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b===filmNav));
  document.querySelectorAll('main .view').forEach(v=>v.classList.toggle('active',v===view));
+ independent.hidden=panel!==independent;
+ if(independent.hidden)filmApp?.leave();
+ $r('filmIndependentTab').setAttribute('aria-pressed',String(!independent.hidden));
  draft.hidden=panel!==draft;
  logged.hidden=panel!==logged;
  $r('filmDraftTab').setAttribute('aria-pressed',String(!draft.hidden));
@@ -302,12 +310,33 @@ async function showDraft(){
   draft.textContent='Could not open the film review. Check your connection and reopen your original private Film link.';
  }finally{draftOpening=null;}
 }
-filmNav.addEventListener('click',showDraft);
+// Share only the game identity and roster with the film workspace. It never
+// receives logged rows, corrections, Hudl tags, scores or live lineups.
+async function showIndependent(id){
+ if(!openFilmPanel(independent))return;
+ if(!filmApp)independent.textContent='Opening film…';
+ try{
+  openingFilm||=import('./film-workspace.js');
+  const mod=await openingFilm;
+  if(independent.hidden||!view.classList.contains('active'))return;
+  filmApp||=mod.mount(independent,collab(),()=>gameList().map(g=>({
+   id:g.id,date:g.date,opponent:g.opponent,roster:(g.roster||roster).map(p=>p.slice(0,3))
+  })));
+  await filmApp.open(id);
+ }catch(error){
+  if(!filmApp){openingFilm=null;independent.textContent='Could not load film tools. Check your connection and reopen Film.';}
+  console.warn('Film workspace unavailable',error.name);
+ }
+}
+filmNav.addEventListener('click',()=>showIndependent());
+$r('filmIndependentTab').addEventListener('click',()=>showIndependent());
+
 $r('filmDraftTab').addEventListener('click',showDraft);
 $r('filmLoggedTab').addEventListener('click',showFilmReview);
 const stopPlayback=new MutationObserver(()=>{
  if(draft.hidden||!view.classList.contains('active'))draft.querySelector('video')?.pause();
- if(!view.classList.contains('active')&&location.hash==='#film'){
+ if(!view.classList.contains('active'))filmApp?.leave();
+ if(!view.classList.contains('active')&&['#film','#film-review'].includes(location.hash)){
   history.replaceState(history.state,'',location.pathname+location.search);
  }
 });
@@ -454,7 +483,7 @@ $r('season').addEventListener('click',ev=>{
  const b=ev.target.closest('[data-review-game]');
  if(!b)return;
  ev.preventDefault();ev.stopImmediatePropagation();
- filmGameId=b.dataset.reviewGame;filmSelected='';resetFilters();showFilmReview();
+ showIndependent(b.dataset.reviewGame);
 },true);
 const earlierRender=render;
 render=function(){
@@ -476,7 +505,8 @@ wireGameCards();
 refreshFilmPermission();
 window.CourtsideFilmReview={show:showFilmReview,render:renderFilmReview,refresh:refreshFromCollab,rows:allEntries};
 function checkFilmLink(){
- if(location.hash==='#film'||location.hash.startsWith('#film='))showDraft();
+ if(location.hash.startsWith('#film='))showDraft();
+ else if(['#film','#film-review'].includes(location.hash))showIndependent();
 }
 window.addEventListener('hashchange',checkFilmLink);
 checkFilmLink();
