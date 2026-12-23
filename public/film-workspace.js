@@ -55,7 +55,18 @@ const html=`
  <div class="fi-row" id="fi-start">
   <button id="fi-choose">Choose game video</button>
   <button class="secondary" id="fi-setup">Scan options</button>
+  <button class="secondary" id="fi-split" type="button">Split MP4</button>
+  <input type="file" id="fi-clip-input" accept="video/mp4,.mp4" hidden>
   <span id="fi-ready" role="status"></span>
+ </div>
+ <div id="fi-clips" class="card" hidden>
+  <div class="fi-row">
+   <h2>Game clips</h2>
+   <button type="button" id="fi-clip-all" class="fi-push" hidden>Save all</button>
+   <button type="button" id="fi-clip-done" class="fi-link">Close</button>
+  </div>
+  <p id="fi-clip-status" role="status"></p>
+  <div id="fi-clip-list"></div>
  </div>
  <section class="card" id="fi-players">
   <div class="fi-row">
@@ -86,6 +97,7 @@ const html=`
    <button id="fi-link" class="secondary">Add film link</button>
    <button id="fi-tab" class="secondary">Share video tab</button>
    <button id="fi-file" class="secondary">Choose video file</button>
+   <button id="fi-split-loaded" class="secondary" hidden>Split this MP4</button>
    <input hidden id="fi-input" type="file" accept="video/*">
    <button id="fi-close" class="fi-link" hidden>Disconnect video</button>
   </div>
@@ -252,7 +264,8 @@ export function mount(root,api,localGames){
  function settings(){
   const busy=!!run,tab=source?.stream,board=boardMode(),local=ui('mode')==='gpu';
   const ai=local?gpu:!board&&available!=='unavailable';
-  $('choose').disabled=busy;
+  $('choose').disabled=$('split').disabled=$('split-loaded').disabled=busy;
+  $('split-loaded').hidden=!source?.file;
   $('ready').textContent=busy?$('progress').textContent||'Scanning…':
    checking?'Checking player scan support…':
    !gpu&&available==='unavailable'?'Player AI unavailable here. Use desktop Chrome with WebGPU or add plays manually.':
@@ -297,7 +310,25 @@ export function mount(root,api,localGames){
  function cancel(){
   editing=null;$('editor').hidden=true;$('error').textContent='';
  }
+ let splitter,splitTicket=0;
+ async function splitLocal(file){
+  if(!file)return;
+  const ticket=++splitTicket;
+  try{
+   const {mountSplitter}=await import('./film-split.mjs');
+   if(ticket!==splitTicket)return;
+   splitter??=mountSplitter($);
+   await splitter.open(file);
+  }catch{warn('Could not load the MP4 splitter. Refresh Film and try again.');}
+ }
+ $('split').onclick=()=>source?.file?splitLocal(source.file):$('clip-input').click();
+ $('split-loaded').onclick=()=>$('split').click();
+ $('clip-input').onchange=()=>{
+  const file=$('clip-input').files[0];$('clip-input').value='';
+  splitLocal(file);
+ };
  function disconnect(){
+  ++splitTicket;splitter?.reset();
   run?.abort();run=null;
   if(source?.stream)source.stream.getTracks().forEach(t=>t.stop());
   if(source?.url)URL.revokeObjectURL(source.url);
@@ -454,7 +485,7 @@ export function mount(root,api,localGames){
  $('input').onchange=()=>{
   const file=$('input').files[0];if(!file)return;
   $('input').value='';disconnect();warn('');
-  source={url:URL.createObjectURL(file),id:file.size+'-'+file.lastModified};
+  source={file,url:URL.createObjectURL(file),id:file.size+'-'+file.lastModified};
   video.controls=true;video.src=source.url;
   $('controls').scrollIntoView({block:'start'});
   if(checkpoint.id===scanKey())progress('Last file scan reached '+stamp(checkpoint.next)+'.');

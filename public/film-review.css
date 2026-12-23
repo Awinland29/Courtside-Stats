@@ -282,3 +282,6 @@ body.collab-coach #filmReviewNav,body.collab-coach #filmReview{display:none!impo
 #fi-ready{flex:1 1 220px}
 #filmIndependent #fi-trial{padding:10px;background:#f2f6fa;border-left:3px solid #204260}
 #filmIndependent .fi-sample-row td{background:#fff5dc;color:#142f50;font-weight:800}
+#fi-clips{scroll-margin:100px 0 16px}
+#fi-clip-list{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:8px;max-height:320px;overflow:auto}
+#filmIndependent #fi-clip-list button{font-variant-numeric:tabular-nums;text-align:left;line-height:1.6}
