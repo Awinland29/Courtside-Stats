@@ -1,4 +1,4 @@
-import {localReport,trialResult} from './film-local.mjs';
+import {localReport,removePendingSample,isBroadcastSample} from './film-local.mjs';
 import {gpuReady,startGPU} from './film-gpu.mjs';
 import {columns,values,comparison,involved,inspect} from './film-report.mjs';
 import {readCheckpoints,sameVideo,scoring} from './film-checkpoints.mjs';
@@ -66,7 +66,6 @@ const html=`
  <div id="fi-local" hidden>
   <div id="fi-filename"></div>
   <progress id="fi-meter" max="1" value="0" hidden></progress>
-  <div id="fi-benchmark" role="status"></div>
   <div id="fi-summary"></div>
   <div id="fi-issues"></div>
  </div>
@@ -128,7 +127,6 @@ const html=`
    <label id="fi-uniform">Our jerseys <select id="fi-color"><option value="">Choose color</option>${['white','navy','light','dark','gold','black','blue'].map(c=>'<option>'+c+'</option>').join('')}</select></label>
    <label id="fi-ours-label" hidden>Our score <select id="fi-ours"><option value="right">Right</option><option value="left">Left</option></select></label>
    <label id="fi-twice-label" hidden><input id="fi-twice" type="checkbox" checked> Double-check file</label>
-   <button class="fi-link" id="fi-cue" hidden></button>
    <button class="secondary" id="fi-sample" hidden>Test 18 seconds</button>
    <button id="fi-run" disabled>Scan full game</button>
    <button id="fi-stop" hidden class="secondary">Stop</button>
@@ -230,21 +228,12 @@ export function mount(root,api,localGames){
   box.hidden=!review||!sameVideo(review.url,game.url||localUrl);
   if(box.hidden){box.innerHTML='';return;}
   const points=scoring(review.periods);
-  const where=seconds=>seconds<3600?stamp(seconds):Math.floor(seconds/3600)+':'+stamp(seconds%3600).padStart(5,'0');
   box.innerHTML='<div class="fi-row"><h2>Broadcast score</h2><strong>Heritage Hall '+points.at(-1)[0]+' · '+esc(review.opponent)+' '+points.at(-1)[1]+'</strong></div>'+
    table(['Team','Q1','Q2','Q3','Q4','Final'],[['Heritage Hall',...points.map(r=>r[0])],[review.opponent,...points.map(r=>r[1])]])+
    '<p>'+esc(review.notes)+'</p><details><summary>'+review.marks.length+' film checkpoints · independent of the play log</summary>'+
-   '<p>Read directly from the broadcast. Times are approximate. Load the full file to jump to a checkpoint. Player stats still need a full pass.</p>'+
-   '<div class="fi-marks">'+review.marks.map(([at,q,t,a,b])=>
-    '<button class="secondary" data-at="'+Number(at)+'">'+esc(q)+' '+esc(t)+' · '+a+'–'+b+'<small>'+where(at)+'</small></button>'
-   ).join('')+'</div></details>';
+   '<p>Scores by game clock. The selected video may start at a different time.</p>'+
+   table(['Period','Game clock','Heritage Hall',review.opponent],review.marks.map(([,q,t,a,b])=>[q,t,a,b]))+'</details>';
  }
- $('reference').onclick=ev=>{
-  const mark=ev.target.closest('[data-at]');
-  if(!mark)return;
-  if(!source?.url)return progress('Choose the original full game file to jump to '+mark.querySelector('small').textContent+'.');
-  seek({at:+mark.dataset.at});video.scrollIntoView({block:'center'});
- };
  function players(){
   unique={};
   for(const [name,num,pos] of game.roster||[]){
@@ -296,7 +285,7 @@ export function mount(root,api,localGames){
     local?'WebGPU on this device · First use may download about 2 GB.':'On-device AI · First use may download a model.'): 
    board?'Scoreboard only. Choose AI plays in Scan options for player stats.':
    source?'Player scan ready for setup. Review suggestions before using totals.':
-   'Choose the full MP4. Player analysis runs here for free. No video upload or splitting needed.';
+   'Choose your MP4, including a trimmed copy. The scan runs on this device without uploading video.';
   $('setup').textContent=busy?'View scan':'Scan options';
   boardSettings();
   $('twice-label').hidden=board||!source?.url;
@@ -309,16 +298,6 @@ export function mount(root,api,localGames){
   $('stop').textContent=tab?'Finish scan':'Pause scan';
   $('run').disabled=busy||!source||(board?(!readyBoard()||!!drawing):(!draft.color||!ai))||(tab&&!$('court').checked);
   $('sample').hidden=board||!source?.url;
-  const cue=review?.observations?.[0]?.at;
-  $('cue').hidden=busy||!source?.url||!Number.isFinite(cue)||!sameVideo(game?.url||localUrl,review?.url);
-  if(!$('cue').hidden){
-   const at=Math.max(0,cue-9);
-   $('cue').textContent='Jump to '+stamp(at);
-   $('cue').onclick=()=>{
-    if(!Number.isFinite(video.duration)||at>=video.duration)return warn('Check the file length. For a short clip, position the video manually.');
-    video.pause();video.currentTime=at;
-   };
-  }
   $('sample').disabled=$('run').disabled;
   $('run').textContent=busy?'Scanning…':source?.url&&checkpoint.id===scanKey()&&checkpoint.next>0?(checkpoint.done?'Rescan film':'Resume scan'):
    board?'Scan scoreboard':local?'Scan full game':available==='downloadable'?'Download AI & scan':'Scan full game';
@@ -354,7 +333,7 @@ export function mount(root,api,localGames){
  };
  function disconnect(){
   ++splitTicket;splitter?.reset();
-  $('benchmark').textContent='';$('meter').hidden=true;
+  $('meter').hidden=true;
   run?.abort();run=null;
   if(source?.stream)source.stream.getTracks().forEach(t=>t.stop());
   if(source?.url)URL.revokeObjectURL(source.url);
@@ -393,12 +372,11 @@ export function mount(root,api,localGames){
   checkpoint=useLocal?local.checkpoint||{}:{};
   localUrl=shared()?'':local?.localUrl||'';
   if(dirty&&data&&rev!==data.revision)warn('Another copy changed. Export your local review before loading the saved copy.');
-  // A private broadcast observation is a review suggestion, never training input.
-  // Only seed an empty matching review once. Preserve dismissals and saved edits.
-  if(!force&&!g.saved&&!checkpoint.sampled&&!draft.rows.length&&!draft.pending.length&&
-     review?.observations?.length&&sameVideo(g.url||localUrl,review.url)){
-   draft.pending=structuredClone(review.observations);
-   checkpoint.sampled=true;persist();
+  // Older versions inserted a broadcast example into otherwise empty drafts.
+  // Remove only that suggestion, preserving confirmed plays and scan progress.
+  if(removePendingSample(draft)){
+   delete checkpoint.sampled;
+   persist(false);
   }
   pending=!!draft.pending.length||!draft.rows.length;
   $('color').value=draft.color;$('filter').value='';$('span').value='all';loaded=true;
@@ -516,7 +494,7 @@ export function mount(root,api,localGames){
   if(!source?.file){$('choose').onclick();return;}
   if(boardMode())$('mode').value=available!=='unavailable'?'vision':'gpu';
   settings();
-  return scan(false,true);
+  return scan(false);
  };
  $('input').onchange=()=>{
   const file=$('input').files[0];if(!file)return;
@@ -578,7 +556,7 @@ export function mount(root,api,localGames){
 
  $('run').onclick=()=>scan(false);
  $('sample').onclick=()=>scan(true);
- async function scan(test,generate=false){
+ async function scan(test){
 
   if(run||!source||$('run').disabled)return;
   const board=boardMode(),id=scanKey(),twice=!board&&!!source.url&&$('twice').checked;
@@ -586,11 +564,8 @@ export function mount(root,api,localGames){
   if(test&&(board||!source.url))return;
   if(local&&!confirm('Run the experimental Qwen player scanner on this device? First use may download about 2 GB. No video is uploaded.'))return;
   const preview=[];
-  const reference=review&&sameVideo(game.url||localUrl,review.url)?review:null;
-  const sample=reference?.observations?.[0];
   const full=!!source.file&&!board&&!test;
   let started,scannedSeconds=0;
-  if(full)$('benchmark').textContent='';
   $('trial').hidden=true;
   if(source.url)video.pause();
   const file=source.url,controller=new AbortController(),{signal}=controller;
@@ -655,21 +630,6 @@ export function mount(root,api,localGames){
     try{wake=await navigator.wakeLock.request('screen');}catch{}
     signal.throwIfAborted();
    }
-   if(generate&&!start&&sample&&sample.at>=9&&(!Number.isFinite(video.duration)||video.duration>sample.at+9)){
-    const observed=[];
-    const at=sample.at-9;
-    progress('Testing a known possession at '+stamp(sample.at)+' before the full scan…');
-    await scanFile(file,at,signal,async clip=>{
-     const plays=await analyze(model,clip,config,signal);
-     observed.push(...plays);
-    },null,false,at+18);
-    signal.throwIfAborted();
-    const trial=trialResult(observed,sample);
-    $('benchmark').textContent=trial.message;
-    if(!trial.correct&&!confirm(trial.message+' Continue a full experimental scan anyway?')){
-     progress('Stopped after the sample. No new plays saved.');return;
-    }
-   }
    started=performance.now();
    progress(file?'Reading game frames…':'Scanning shared tab. Play the film at normal speed.');
    if(file)await scanFile(file,start,signal,consume,read,twice,test?start+18:Infinity);
@@ -721,7 +681,7 @@ export function mount(root,api,localGames){
  $('kind').onchange=()=>{$('n').value='';$('a').value='';fields();};
  $('period').onchange=fields;
  function seek(e){
-  if(!source?.url||e.at==null)return;
+  if(!source?.url||e.at==null||isBroadcastSample(e))return;
   video.pause();video.currentTime=Math.max(0,e.at-(e.origin==='scoreboard'?7:3));
  }
  function edit(e,kind){
@@ -817,9 +777,7 @@ export function mount(root,api,localGames){
     kills.tags.length?kills.tags.length+' earlier manual kill tags remain in the log and are excluded from automatic totals.':''
    ].filter(Boolean).join(' ');
   }
-  const sample=input.length===1&&input[0].note?.startsWith('Film sample');
-  const info=sample&&!minutes?'One possession only · '+(proposed.length?'Unconfirmed':'Confirmed')+' film observation at '+stamp(input[0].at)+'. Zeros reflect this play only.':
-   draftMinutes?(hasLineups?'Unverified draft · Includes proposed substitutions and game clocks. Confirm the film log to unlock BPM*.':'Draft minutes need valid starters, substitutions and end clocks for every period. Choose Confirmed only for checked minutes.'):
+  const info=draftMinutes?(hasLineups?'Unverified draft · Includes proposed substitutions and game clocks. Confirm the film log to unlock BPM*.':'Draft minutes need valid starters, substitutions and end clocks for every period. Choose Confirmed only for checked minutes.'):
    minutes?(hasLineups?'Confirmed game clocks and substitutions only.':'Confirm the five starters for each period, substitutions and elapsed game clock to show minutes.'):
    !hasActions?(queue.length?'No player credits yet. Review the flagged events or scan with AI plays.':'No player plays logged for this selection. Scoreboard mode only finds score changes. Choose AI plays on a supported device or add plays from film.'):
    proposed.length?'Unverified film draft · '+proposed.length+' suggestions included. Review each player’s plays before using totals.':
@@ -845,10 +803,6 @@ export function mount(root,api,localGames){
   const left=$('stats').querySelector('.tablewrap')?.scrollLeft||0;
   $('stats').innerHTML=table(reportRows[0],reportRows.slice(1));
   const wrapper=$('stats').querySelector('.tablewrap');wrapper.scrollLeft=left;
-  if(sample&&!minutes&&cat!=='teams'){
-   const tr=wrapper.querySelector?.('tbody tr:nth-child('+(ids.indexOf(input[0].n)+1)+')');
-   if(tr){tr.classList.add('fi-sample-row');wrapper.scrollTop=Math.max(0,tr.offsetTop-wrapper.clientHeight/2);}
-  }
   $('download').disabled=minutes?!hasLineups:!hasActions;
   const methods={
    shooting:'3PAr is the share of field goal attempts from three. FTr is free throws attempted per field goal attempt. PPS uses FGA + 0.44 × FTA.',
@@ -882,7 +836,7 @@ export function mount(root,api,localGames){
    return `<div class="fi-play" data-i="${i}">
     <span>${e.q?period(e.q):'Q?'} · ${stamp(e.left)}</span>
     <span>${esc(describe(e))}${flags.has(e)?'<small class="fi-flag">'+esc(flags.get(e).join(' · '))+'</small>':''}${e.note?'<small>'+esc(e.note)+'</small>':''}</span>
-    ${e.at==null?'':source?.url?`<button class="fi-link" data-act="seek">▶ ${stamp(e.at)}</button>`:`<span>${stamp(e.at)}</span>`}
+    ${e.at==null||isBroadcastSample(e)?'':source?.url?`<button class="fi-link" data-act="seek">▶ ${stamp(e.at)}</button>`:`<span>${stamp(e.at)}</span>`}
     <div class="fi-row">${pending&&!needs?'<button data-act="apply">Confirm</button>':''}
     <button class="secondary" data-act="edit">${pending&&needs?'Review':'Edit'}</button>
     <button class="fi-link" data-act="remove">${pending?'Dismiss':'Remove'}</button></div>
@@ -957,7 +911,7 @@ export function mount(root,api,localGames){
  $('export').onclick=()=>{
   if(!loaded)return;
   const r=result;
-  const reference=review&&!$('reference').hidden?[['Broadcast checkpoints'],['Film seconds','Period','Clock','Us','Opp'],...review.marks,[]]:[];
+  const reference=review&&!$('reference').hidden?[['Broadcast checkpoints'],['Original broadcast seconds','Period','Clock','Us','Opp'],...review.marks,[]]:[];
   const draftRows=[];
   if(draft.pending.length){
    const p=report.box;
@@ -975,7 +929,7 @@ export function mount(root,api,localGames){
    ['BPM* is an experimental game estimate using NBA weights and equal opponent strength.'],[],
    ['Review','Source','Period','Clock','Team','Play','Jersey / out','Assist / in','Video time','Evidence']];
   for(const [list,state] of [[ordered(draft.rows),'Confirmed'],[draft.pending,'Suggested']])
-   for(const e of list)all.push([state,e.origin,e.q?period(e.q):'',stamp(e.left),e.side,kinds[e.kind]||'Check',e.n,e.a,stamp(e.at),e.note]);
+   for(const e of list)all.push([state,e.origin,e.q?period(e.q):'',stamp(e.left),e.side,kinds[e.kind]||'Check',e.n,e.a,isBroadcastSample(e)?'':stamp(e.at),e.note]);
   download('Film-'+(game.date||'review')+'.csv',csv(all),'text/csv;charset=utf-8');
  };
  window.addEventListener('pagehide',leave);

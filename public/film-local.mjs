@@ -1,18 +1,15 @@
-// Build a report exclusively from observations on this device. The reference
-// play is used AFTER inference to test the model, never to prompt it.
-import {validate,compute,stamp,period,projection} from './film-stats.mjs';
+// Build a report from local observations. Broadcast scores are used only for comparison.
+import {validate,compute,period,projection} from './film-stats.mjs';
 import {inspect} from './film-report.mjs';
 import {scoring} from './film-checkpoints.mjs';
 
-export function trialResult(plays,reference){
- const matches=plays.filter(p=>p.kind===reference.kind&&p.side===reference.side&&
-  Math.abs(p.at-reference.at)<=4);
- const correct=matches.length===1&&matches[0].n===reference.n&&
-  matches[0].q===reference.q&&
-  Number.isInteger(matches[0].left)&&Math.abs(matches[0].left-reference.left)<=3;
- return {correct,message:(correct?'Matched the sample':'Could not verify the sample')+
-  ' at '+stamp(reference.at)+' · '+period(reference.q)+' '+stamp(reference.left)+
-  ' · #'+reference.n+'. '+(correct?'Check other plays as well.':'Check the recording, jersey color and scan mode.')};
+// This marker was assigned only by the retired, fixed-time broadcast example.
+export const isBroadcastSample=e=>e.origin==='film'&&e.note?.startsWith('Film sample · ');
+export function removePendingSample(draft){
+ const pending=draft.pending.filter(e=>!isBroadcastSample(e));
+ if(pending.length===draft.pending.length)return false;
+ draft.pending=pending;
+ return true;
 }
 
 const rotation=['lineup','sub','mark','end'];

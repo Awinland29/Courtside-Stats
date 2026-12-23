@@ -1,17 +1,18 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {localReport,trialResult} from '../public/film-local.mjs';
+import {localReport,removePendingSample} from '../public/film-local.mjs';
 import {mount} from '../public/film-workspace.js';
 const play=(kind,n,q,left,side='us',a='')=>({kind,n,q,left,side,a,origin:'ai',at:150,note:''});
-const shot=play('three','8',1,324);
-test('an independent sample checks the side, clock, shooter and source time without adding a play',()=>{
- const observed=[{...shot}];
- assert.equal(trialResult(observed,shot).correct,true);
- for(const change of [{n:'9'},{q:null},{left:null},{left:306},{q:2},{at:90},{side:'opp'},{kind:'two'}]){
-  assert.equal(trialResult([{...shot,...change}],shot).correct,false);
- }
- assert.equal(trialResult([],shot).correct,false);
- assert.deepEqual(observed,[shot]);
+test('retire only the old pending broadcast example, never confirmed, edited or AI plays',()=>{
+ const shot=play('three','8',1,324);
+ const sample={...shot,origin:'film',note:'Film sample · Example'};
+ const edited={...sample,n:'2',a:'4'};
+ const manual={...sample,note:''};
+ const draft={pending:[sample,shot,manual],rows:[sample,edited]};
+ assert.equal(removePendingSample(draft),true);
+ assert.deepEqual(draft.pending,[shot,manual]);
+ assert.deepEqual(draft.rows,[sample,edited]);
+ assert.equal(removePendingSample(draft),false);
 });
 test('full report checks period scores and rotation coverage, estimates draft minutes and holds BPM',()=>{
  const plays=[1,2,3,4].flatMap(q=>[play('lineup','1 2 3 4 5',q,480),play('two','2',q,300),play('three','',q,270,'opp'),play('end','',q,0)]);
@@ -61,6 +62,15 @@ test('full report scans a local file with a simulated image model, keeps unverif
   $('mode').value='vision';$('category').value='box';$('include').value='draft';$('video').duration=12;
   const app=mount(root,null,()=>[{id:'g',opponent:'Visitor',roster:[['Example','8','G']]}]);
   await app.open();await new Promise(resolve=>setImmediate(resolve));
+  const savedKey='hh-film-v1:'+JSON.stringify([null,'g']);
+  stored.set(savedKey,JSON.stringify({dirty:false,rev:0,
+   checkpoint:{id:'original-recording',next:720,sampled:true},
+   draft:{rows:[],pending:[{...play('three','8',1,324),origin:'film',note:'Film sample · Example'}],color:'dark'}}));
+  await $('game').onchange();
+  const migrated=JSON.parse(stored.get(savedKey));
+  assert.equal(migrated.draft.pending.length,0);
+  assert.equal(migrated.checkpoint.next,720);
+  assert.equal(migrated.dirty,false);
   const file=new Blob(['test'],{type:'video/mp4'});$('input').files=[file];$('input').onchange();
   $('local-color').value='dark';$('local-color').onchange();
   assert.equal($('generate').disabled,false);
@@ -74,6 +84,7 @@ test('full report scans a local file with a simulated image model, keeps unverif
   const saved=JSON.parse([...stored.values()][0]);
   assert.equal(saved.draft.pending.length,2);assert.equal(saved.draft.rows.length,0);
   assert.equal(saved.checkpoint.report.done,true);
+  assert.deepEqual(saved.draft.pending.map(e=>e.at),[2,8]);
   assert.ok(!JSON.stringify(saved).includes('blob:'));
   $('close').onclick();
  }finally{Object.assign(globalThis,old);}

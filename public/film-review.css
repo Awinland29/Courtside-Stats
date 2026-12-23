@@ -266,8 +266,6 @@ body.collab-coach #filmReviewNav,body.collab-coach #filmReview{display:none!impo
 #fi-reference{border-bottom:1px solid #e0e6ee;margin:0 0 15px;padding:0 0 14px}
 #fi-reference table{min-width:360px;width:100%}
 #fi-reference :is(th,td):last-child{font-weight:850;background:#fff5dc;color:#183a56}
-#fi-reference .fi-marks{margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px}
-#fi-reference small{font-weight:500;display:block;color:#5b6d83}
 #fi-stats .tablewrap{max-height:365px}
 #fi-stats th{position:sticky;top:0;z-index:1}
 #fi-stats th:first-child{z-index:3}
@@ -281,7 +279,6 @@ body.collab-coach #filmReviewNav,body.collab-coach #filmReview{display:none!impo
 #fi-controls{scroll-margin-top:105px}
 #fi-ready{flex:1 1 220px}
 #filmIndependent #fi-trial{padding:10px;background:#f2f6fa;border-left:3px solid #204260}
-#filmIndependent .fi-sample-row td{background:#fff5dc;color:#142f50;font-weight:800}
 #fi-clips{scroll-margin:100px 0 16px}
 #fi-clip-list{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:8px;max-height:320px;overflow:auto}
 #filmIndependent #fi-clip-list button{font-variant-numeric:tabular-nums;text-align:left;line-height:1.6}
@@ -290,4 +287,4 @@ body.collab-coach #filmReviewNav,body.collab-coach #filmReview{display:none!impo
 #fi-generate:disabled{opacity:.6}
 #fi-meter{width:100%;accent-color:#193d61;height:10px}
 #fi-summary{color:#183453;font-weight:700}
-#fi-issues,#fi-benchmark{color:#8c4a04}
+#fi-issues{color:#8c4a04}
