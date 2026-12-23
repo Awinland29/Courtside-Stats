@@ -11,11 +11,11 @@ const rate=n=>n==null?'—':n.toFixed(1);
 const net=(a,b)=>a+'–'+b;
 const options=items=>items.map(([val,label])=>`<option value="${esc(val)}">${esc(label)}</option>`).join('');
 const table=(headers,rows)=>`<div class="tablewrap"><table><thead><tr>${headers.map(h=>'<th>'+esc(h)+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
-const box=p=>[p.pts,p.fgm+'/'+p.fga,p.tpm+'/'+p.tpa,p.ftm+'/'+p.fta,p.orb+p.drb,p.orb,p.drb,p.ast,p.stl,p.blk,p.to,p.pf,p.charge,p.floor,p.pass,p.id==null?p.kill:'—'];
+const box=p=>[p.pts,p.fgm+'/'+p.fga,p.tpm+'/'+p.tpa,p.ftm+'/'+p.fta,p.orb+p.drb,p.orb,p.drb,p.ast,p.stl,p.blk,p.to,p.pf,p.charge,p.floor,p.id==null?p.kill:'—'];
 const killLabels=['Defense','Stop 1','Stop 2','Stop 3'];
 const killRows=(kills,opponent)=>kills.awards.map(a=>[a.side==='us'?'Our team':opponent,
  ...a.stops.map(e=>period(e.q)+' '+stamp(e.left)+' · '+(e.kind==='to'?'Turnover':e.kind==='end'?'Buzzer':kinds[e.kind]))]);
-const labels=['PTS','FG','3PT','FT','REB','ORB','DRB','AST','STL','BLK','TO','PF','CHG','Floor','MOP','Kills'];
+const labels=['PTS','FG','3PT','FT','REB','ORB','DRB','AST','STL','BLK','TO','PF','CHG','Floor','Kills'];
 const rotation=['lineup','sub','mark','end'];
 const fresh=()=>({rows:[],pending:[],color:''});
 const describe=e=>{
@@ -139,7 +139,7 @@ const html=`
    <div class="fi-row">
     <label>Period<select id="fi-period"><option value="">—</option>${options(Array.from({length:14},(_,i)=>[i+1,period(i+1)]))}</select></label>
     <label>Game clock<input id="fi-clock" maxlength="5" placeholder="7:35" inputmode="text"></label>
-    <label>Play<select id="fi-kind"><option value="">Choose play</option>${options(Object.entries(kinds))}</select></label>
+    <label>Play<select id="fi-kind"><option value="">Choose play</option>${options(Object.entries(kinds).filter(([key])=>key!=='pass'))}</select></label>
     <label id="fi-which">Team<select id="fi-team"><option value="us">Us</option><option value="opp">Opponent</option><option value="unknown">Unknown</option></select></label>
     <label id="fi-who"><span>Jersey</span><input id="fi-n" placeholder="#" autocomplete="off"></label>
     <label id="fi-other"><span>Assist</span><input id="fi-a" maxlength="2" placeholder="#" inputmode="numeric" autocomplete="off"></label>
@@ -159,7 +159,7 @@ const html=`
    <p>Review all four quarters and any overtime. Enter each period’s five, every substitution and the last buzzer. Use the game clock at the stoppage. The time on the video only locates a clip. For a substitution between free throws, record the plays in the order they happened.</p>
    <p>Minutes run to the last confirmed clock. On/off Δ/32 is the team’s point margin per 32 minutes with the player on court minus the rate while seated. A dash means one of those intervals is missing. Short stints can produce extreme rates. USG% is the player’s share of team attempts plus 0.44 × free throw attempts plus turnovers during their stints.</p>
    <p>BPM* is an experimental game estimate, in points per 100 estimated possessions. It uses <a href="https://www.basketball-reference.com/about/bpm2.html" target="_blank" rel="noopener noreferrer">Myers’ NBA coefficients</a>, roster positions (neutral if missing), a neutral creation role, both teams’ combined scoring efficiency and half the game net rating as the team target. It has no high school league or strength-of-schedule adjustment. Read it only when both teams’ box scores are complete.</p>
-   <p>MOP means missed open passes. Film counts team kills from three straight stops, including across quarters. Use a defensive rebound, steal, charge taken or the other team’s turnover to record a stop. An offensive rebound continues the possession. For a stop with no other box score event, use Other scoreless stop and select the defense. Do not log the same stop twice. Unreadable jerseys can stay blank for team credit. Match duplicate numbers to the correct player before using individual stats.</p>
+   <p>Film counts team kills from three straight stops, including across quarters. Use a defensive rebound, steal, charge taken or the other team’s turnover to record a stop. An offensive rebound continues the possession. For a stop with no other box score event, use Other scoreless stop and select the defense. Do not log the same stop twice. Unreadable jerseys can stay blank for team credit. Match duplicate numbers to the correct player before using individual stats.</p>
    <p>Scan film uses Chrome’s local image model on sampled frames. It can miss plays, misread jerseys and count replays. Check the film before confirming. Suggestions and edits stay separate from Live, Hudl reference and season reports.</p>
   </details>
  </section>`;
@@ -619,6 +619,10 @@ export function mount(root,api,localGames){
   const q=e?e.q:Math.min(14,prev?prev.q+(prev.complete?1:0):1);
   editing=e||null;
   $('editor').hidden=false;
+  // Offer a retired event only when editing that specific historical play.
+  const oldPass=$('kind').querySelector('option[value="pass"]');
+  oldPass?.remove?.();
+  if(e?.kind==='pass')$('kind').add(new Option(kinds.pass,'pass'));
   $('period').value=q||'';$('kind').value=e?.kind||kind;
   $('team').value=e?.side||'us';
   $('clock').value=e?(e.left==null?'':stamp(e.left)):(prev?.q===q?stamp(prev.left):stamp(lengthOf(q)));

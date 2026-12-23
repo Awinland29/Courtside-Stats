@@ -12,9 +12,11 @@ let supportEvents={},supportQueue=[],selectedSupportType='',sendingSupport=false
 let supportInFlight=null,coachInFlight=null;
 let supportAssistedMode='',supportScorer=''; 
 const fields = ['ourName','oppName','date','period','clock'];
-const labels = ['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','On the Floor','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other'];
-const boxCoachLabels = ['Missed Open Pass','Kill','Charge Taken','On the Floor'];
-const countLabels = [['Missed Open Pass','Missed pass'],['Kill','Kills'],['Gap','Gaps'],['Tag','Tags'],['Deflection','Deflections'],['Charge Taken','Charges'],['On the Floor','Floor Touches']];
+const labels = ['Kill','Gap','Tag','Deflection','Charge Taken','On the Floor','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other'];
+// Keep past tags readable in the event logs and raw exports.
+const historicalLabels = new Set([...labels,'Missed Open Pass']);
+const boxCoachLabels = ['Kill','Charge Taken','On the Floor'];
+const countLabels = [['Kill','Kills'],['Gap','Gaps'],['Tag','Tags'],['Deflection','Deflections'],['Charge Taken','Charges'],['On the Floor','Floor Touches']];
 const supportConfig=[
  ['Offensive Rebound','Our offensive rebound','ours','Rebounds'],
  ['Defensive Rebound','Our defensive rebound','ours','Rebounds'],
@@ -123,7 +125,7 @@ function legacyOpponentUnknown(g){
 }
 function liveExtraHtml(g,team){
  const plays=g.events||[], tagsById=new Map();
- for(const e of plays)if(e.team==='Our Team'&&labels.includes(e.type))tagsById.set(String(e.id),e);
+ for(const e of plays)if(e.team==='Our Team'&&historicalLabels.has(e.type))tagsById.set(String(e.id),e);
  for(const e of coachTagRows(g.id))tagsById.set(String(e.id),e);
  const tags=[...tagsById.values()],opp=plays.filter(e=>e.team==='Opponent');
  const count=(list,type)=>list.filter(e=>e.type===type).length;
@@ -159,7 +161,7 @@ const ownerCoachSummary=document.createElement('div');ownerCoachSummary.classNam
 function coachSummaryHtml(g){
  const plays=new Map((g.events||[]).map(e=>[String(e.id),e]));for(const e of supportRows(g.id))plays.set(String(e.id),e);
  const own=new Map([...plays.values()].filter(e=>e.team==='Our Team'&&boxCoachLabels.includes(e.type)).map(e=>[String(e.id),e]));for(const e of coachTagRows(g.id))own.set(String(e.id),e);
- const rows=boxCoachLabels.map(type=>{const n=[...own.values()].filter(e=>e.type===type).length;const oppType=type==='Missed Open Pass'?null:'Opponent '+type;const o=[...plays.values()].filter(e=>e.team==='Opponent'&&e.type===oppType).length;const floor=type==='On the Floor';return [type==='Charge Taken'?'Charges drawn (defense)':statDisplayName(type),floor&&g.date<'2026-12-10'&&!n?'—':n,!oppType||(floor&&g.date<'2026-12-10'&&!o)||(!floor&&legacyOpponentUnknown(g)&&!o)?'—':o];});
+ const rows=boxCoachLabels.map(type=>{const n=[...own.values()].filter(e=>e.type===type).length;const oppType='Opponent '+type;const o=[...plays.values()].filter(e=>e.team==='Opponent'&&e.type===oppType).length;const floor=type==='On the Floor';return [type==='Charge Taken'?'Charges drawn (defense)':statDisplayName(type),floor&&g.date<'2026-12-10'&&!n?'—':n,(floor&&g.date<'2026-12-10'&&!o)||(!floor&&legacyOpponentUnknown(g)&&!o)?'—':o];});
  return '<h2>Coach stats</h2><div class="tablewrap"><table><thead><tr><th>Stat</th><th>'+esc(g.ourName||'Heritage Hall')+'</th><th>'+esc(g.opponent||'Opponent')+'</th></tr></thead><tbody>'+rows.map(row=>watchRow(row)).join('')+'</tbody></table></div>';
 }
 const ownerExtra=document.createElement('div');ownerExtra.id='ownerLiveExtra';ownerExtra.className='card live-extra-stats';document.getElementById('box').append(ownerExtra);
@@ -268,14 +270,14 @@ tagHeading.textContent='Coaching tags';
 $c('collabActions').before(tagHeading);
 supportPanel.querySelector('.coach-support-top h2').textContent='Support play log';
 supportPanel.querySelector('.coach-support-top p').textContent='Review, undo, and reconcile the rebound and defensive plays you recorded for the current game.';
-$c('collabSupportGroups').innerHTML=['Rebounds','Defense','Hustle & passing'].map(group=>
+$c('collabSupportGroups').innerHTML=['Rebounds','Defense'].map(group=>
  '<div class="coach-support-group"><h3>'+esc(group)+'</h3><div class="coach-support-buttons">'+
  supportConfig.filter(x=>x[3]===group).map(([type,label,who])=>
  '<button type="button" data-support-type="'+esc(type)+'" class="'+(who==='opp'?'opp':'')+'">'+esc(label)+'</button>').join('')+
  (group==='Defense'?
  '<button type="button" data-quick-coach-type="Kill">Kill</button>'+
- '<button type="button" data-quick-coach-type="Charge Taken">Our team draws charge</button>':'')+
- (group==='Hustle & passing'?'<button type="button" data-quick-coach-type="Missed Open Pass">Missed open pass</button><button type="button" data-quick-coach-type="On the Floor">Floor Touches</button>':'')+
+ '<button type="button" data-quick-coach-type="Charge Taken">Our team draws charge</button>'+
+ '<button type="button" data-quick-coach-type="On the Floor">Floor Touches</button>':'')+
  '</div>'+
  // The partner records opponent kills and charges (NOT opponent shots or
  // turnovers); both yellow one-tap controls sit below opponent rebounds.
@@ -478,7 +480,7 @@ async function deletePartnerCoachTag(id,gameId=activeGameId){
 }
 const partnerTagsInLog=document.createElement('div');
 partnerTagsInLog.className='card collab-partner-tags-card';
-partnerTagsInLog.innerHTML='<h2>Coaching tags · partner entries</h2><p class="muted">Coach-only kills, gaps, missed open passes, and other tags appear separately from player box-score events. You can remove mistakes here.</p><div id="collabPartnerTagsInLog" class="collab-partner-tag-list"></div>';
+partnerTagsInLog.innerHTML='<h2>Coaching tags · partner entries</h2><p class="muted">Partner coaching tags appear separately from player box-score events. You can remove mistakes here.</p><div id="collabPartnerTagsInLog" class="collab-partner-tag-list"></div>';
 $c('playlog')?.append(partnerTagsInLog);
 const partnerTagsInCoach=document.createElement('div');
 partnerTagsInCoach.className='card collab-partner-tags-card';
@@ -537,7 +539,7 @@ $c('undo')?.addEventListener('click',undoLatestSharedPlay,true);
 const coachDetails=document.createElement('details');coachDetails.className='card';coachDetails.style.marginTop='14px';coachDetails.innerHTML='<summary>Season coach stats</summary><div id="collabSeasonCoachOperator" style="margin-top:12px"></div>';coachView.append(coachDetails);
 const legacyCoachSection=$c('coach');if(legacyCoachSection){const wrapper=document.createElement('div');wrapper.className='card';wrapper.id='collabSeasonCoachBox';wrapper.style.marginTop='16px';legacyCoachSection.append(wrapper);}
 document.body.addEventListener('click',e=>{if(e.target.closest('.collabExportSeason'))seasonCoachExport();});
-$c('collabActions').innerHTML=labels.filter(a=>!['Kill','Charge Taken','Missed Open Pass','On the Floor'].includes(a)).map((a,i)=>`<button data-coach-type="${a}" type="button">${a}<span>${i<2?'Coach tag':'Optional'}</span></button>`).join('');
+$c('collabActions').innerHTML=labels.filter(a=>!['Kill','Charge Taken','On the Floor'].includes(a)).map((a,i)=>`<button data-coach-type="${a}" type="button">${a}<span>${i<2?'Coach tag':'Optional'}</span></button>`).join('');
 
 // Share a simple live read-only stat report without exposing the owner's or
 // assistant tracker's private edit link. Only the box role can issue this URL.
@@ -770,16 +772,16 @@ function boxInvite(){if(!shared)return '';return location.origin+location.pathna
 async function copy(text){try{await navigator.clipboard.writeText(text);return true;}catch{const a=document.createElement('textarea');a.value=text;document.body.append(a);a.select();document.execCommand('copy');a.remove();return true;}}
 function renderModal(){const body=$c('collabModalBody');if(!body)return;
  if(!shared){body.innerHTML=`<div class="collab-form"><h3>Start a shared game</h3><p>Bring your existing roster, saved games, and season stats into the shared session. Your partner gets a dedicated coach-stats link.</p><input type="password" id="collabOwnerCode" placeholder="Owner setup code (online hosting)" autocomplete="off"><button id="collabCreate" class="gold">Start live session</button><p class="collab-muted">Both devices must access this app from the same running online server. A downloaded HTML file cannot sync by itself.</p></div>`;$c('collabCreate').onclick=createRoom;return;}
- body.innerHTML=`<div class="collab-roleline">● Session connected · ${shared.role==='box'?'You: Box score':'You: Coach stats'}</div><div class="collab-form"><h3>Coach stats link</h3><p>Send this private invitation to the student tracking kills, gaps, tags, and missed open passes.</p><input id="collabCoachUrl" readonly value="${esc(shared.role==='box'?coachInvite():'This device is the coach view')}"><button id="collabCopyCoach" ${shared.role==='coach'?'disabled':''}>Copy coach link</button></div>${shared.role==='box'?`<div class="collab-form"><h3>Resume link for box-score operator</h3><input id="collabBoxUrl" readonly value="${esc(boxInvite())}"><button id="collabCopyBox">Copy box-score link</button></div>`:''}<div class="collab-form"><h3>Safety backup</h3><p>Download the room's full box-score and coaching data. Keep this file in case your hosting provider loses its storage.</p><button id="collabBackup">Download shared backup</button></div>${['localhost','127.0.0.1'].includes(location.hostname)?'<p class="collab-err">This link says localhost, which only works on your own device. To share on the same Wi-Fi, open this app using the computer LAN address (such as http://192.168.x.x:3000) before copying. For different networks, deploy the server online.</p>':''}<p class="collab-muted">Treat invite links like passwords. To reconnect, open the same link. Both views use the same saved game.</p>`;
+ body.innerHTML=`<div class="collab-roleline">● Session connected · ${shared.role==='box'?'You: Box score':'You: Coach stats'}</div><div class="collab-form"><h3>Coach stats link</h3><p>Send this private invitation to the student tracking rebounds, defense, kills, charges and floor touches.</p><input id="collabCoachUrl" readonly value="${esc(shared.role==='box'?coachInvite():'This device is the coach view')}"><button id="collabCopyCoach" ${shared.role==='coach'?'disabled':''}>Copy coach link</button></div>${shared.role==='box'?`<div class="collab-form"><h3>Resume link for box-score operator</h3><input id="collabBoxUrl" readonly value="${esc(boxInvite())}"><button id="collabCopyBox">Copy box-score link</button></div>`:''}<div class="collab-form"><h3>Safety backup</h3><p>Download the room's full box-score and coaching data. Keep this file in case your hosting provider loses its storage.</p><button id="collabBackup">Download shared backup</button></div>${['localhost','127.0.0.1'].includes(location.hostname)?'<p class="collab-err">This link says localhost, which only works on your own device. To share on the same Wi-Fi, open this app using the computer LAN address (such as http://192.168.x.x:3000) before copying. For different networks, deploy the server online.</p>':''}<p class="collab-muted">Treat invite links like passwords. To reconnect, open the same link. Both views use the same saved game.</p>`;
  $c('collabCopyCoach')?.addEventListener('click',()=>copy(coachInvite()).then(()=>{$c('collabCopyCoach').textContent='Copied!';}));
  $c('collabCopyBox')?.addEventListener('click',()=>copy(boxInvite()).then(()=>{$c('collabCopyBox').textContent='Copied!';}));
  $c('collabBackup')?.addEventListener('click',async()=>{try{const d=await request('/state');download('heritage_hall_shared_backup_'+shared.room+'.json',JSON.stringify({exportedAt:new Date().toISOString(),box:d.box,coach:d.coach,support:d.support||{}},null,2),'application/json');}catch(e){alert(e.message);}});
 }
 function renderCoachBoxReport(){
  const list=coachTagRows(activeGameId);
- const localTags=events.filter(e=>e.team==='Our Team'&&labels.includes(e.type));
+ const localTags=events.filter(e=>e.team==='Our Team'&&historicalLabels.has(e.type));
  const all=[...localTags,...list];
- const metricTargets=[['Missed Open Pass','missedPasses'],['Kill','kills'],['Gap','gaps'],['Tag','tagsCount'],['Deflection','deflections'],['Charge Taken','charges'],['On the Floor','floorCount']];
+ const metricTargets=[['Kill','kills'],['Gap','gaps'],['Tag','tagsCount'],['Deflection','deflections'],['Charge Taken','charges'],['On the Floor','floorCount']];
  for(const [type,id] of metricTargets){const el=$c(id);if(el)el.textContent=all.filter(e=>e.type===type).length;}
  const t=$c('coachRows');if(t)t.innerHTML=all.map(e=>`<tr><td>${esc(e.period)}</td><td>${esc(e.clock)}</td><td>Team</td><td>${esc(statDisplayName(e.type))}</td><td>${esc(e.related||'—')}</td><td>${esc(e.detail||e.notes||'')}</td></tr>`).join('')||'<tr><td colspan="6">No coach tags yet.</td></tr>';
 }
@@ -828,14 +830,14 @@ function seasonCoachEvents(){
   const game=season.find(g=>g.id===id);
   const label=game?.label||($c('ourName').value+' vs '+($c('oppName').value||'Opponent'));
   for(const e of coachTagRows(id))combined.push({...e,player:'Team',gameLabel:label});
-  const legacy=(id===activeGameId?events:(game?.events||[])).filter(e=>e.team==='Our Team'&&labels.includes(e.type));
+  const legacy=(id===activeGameId?events:(game?.events||[])).filter(e=>e.team==='Our Team'&&historicalLabels.has(e.type));
   for(const e of legacy)combined.push({...e,player:'Team',gameLabel:label});
  }
  return combined;
 }
 function seasonCoachExport(){const list=seasonCoachEvents();download('season_coach_stats.csv',csv([['Game','Date','Period','Clock','Team','Stat','Notes'],...list.map(e=>[e.gameLabel,e.date,e.period,e.clock,e.player,statDisplayName(e.type),e.notes])]))}
 function renderCoachSeason(){
- const all=seasonCoachEvents();
+ const all=seasonCoachEvents().filter(e=>labels.includes(e.type));
  const table='<tr><td>TEAM TOTALS</td>'+labels.map(t=>'<td>'+all.filter(e=>e.type===t).length+'</td>').join('')+'</tr>';
  for(const root of [$c('collabSeasonCoachBox'),$c('collabSeasonCoachOperator')])if(root)root.innerHTML=`<div class="collab-season-heading"><b>Season coach stats</b><span>${all.length} tags recorded</span></div><div class="tablewrap"><table><thead><tr><th>Team</th>${labels.map(t=>`<th>${esc(statDisplayName(t))}</th>`).join('')}</tr></thead><tbody>${table}</tbody></table></div><button type="button" class="secondary collabExportSeason" style="margin-top:12px">Export coach season CSV</button>`;
 }

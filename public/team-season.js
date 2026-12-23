@@ -18,7 +18,7 @@ const scoreFor=(g,plays)=>{
 function gameData(g,team,extraTags){
  const plays=g.events||[],oppEvents=plays.filter(e=>e.team==='Opponent');
  const count=(type)=>oppEvents.filter(e=>e.type===type).length;
- const tags=new Map();for(const e of plays)if(e.team==='Our Team'&&['Missed Open Pass','Kill','Charge Taken','On the Floor'].includes(e.type))tags.set(String(e.id),e);
+ const tags=new Map();for(const e of plays)if(e.team==='Our Team'&&['Kill','Charge Taken','On the Floor'].includes(e.type))tags.set(String(e.id),e);
  for(const e of extraTags||[])tags.set(String(e.id),e);
  const tagCount=type=>[...tags.values()].filter(e=>e.type===type).length;
  const score=scoreFor(g,plays);
@@ -44,7 +44,7 @@ function gameData(g,team,extraTags){
  const ownFloor=tagCount('On the Floor'),oppFloor=count('Opponent On the Floor');
  const ownFloorKnown=ownFloor>0||(coachKnown&&date>='2026-12-10');
  const oppFloorKnown=oppFloor>0||(oppCoachKnown&&date>='2026-12-10');
- const our={...own,score:score.our,margin:score.our-score.opp,missedPass:tagCount('Missed Open Pass'),kills:tagCount('Kill'),charges:tagCount('Charge Taken'),floor:ownFloor};
+ const our={...own,score:score.our,margin:score.our-score.opp,kills:tagCount('Kill'),charges:tagCount('Charge Taken'),floor:ownFloor};
  const other={...opp,score:score.opp,margin:score.opp-score.our,kills:count('Opponent Kill'),charges:count('Opponent Charge Taken'),floor:oppFloor};
  const shooting=(v)=>{v.twoM=v.fgm-v.tpm;v.twoA=v.fga-v.tpa;v.fgPts=2*v.fgm+v.tpm;v.threePts=3*v.tpm;v.ftPts=v.ftm;v.missedFG=v.fga-v.fgm;v.missedFT=v.fta-v.ftm;v.poss=v.fga-v.oreb+v.to+.44*v.fta;v.tsAttempts=2*(v.fga+.44*v.fta);v.tovDen=v.fga+.44*v.fta+v.to;v.efgMade=v.fgm+.5*v.tpm;};
  shooting(our);shooting(other);
@@ -88,7 +88,7 @@ function build(games,teamFor,tagsFor){
  countRow('Assists','ast'),rr('Assisted FG%','ast','fgm',own,never),countRow('Turnovers','to',own,oppTO),rr('Assist / turnover ratio','ast','to',own,never,'decimal'),rr('Turnover rate','to','tovDen',own,both(oppTO,both(oppFG,oppFT)),'pct','TO / (FGA + 0.44 × FTA + TO)')
  ]);
  group('Defense & coaching',[
- countRow('Steals','stl',ownDef),countRow('Blocks','blk',ownDef),countRow('Personal fouls','pf',ownDef),countRow('Missed open passes','missedPass',coach),countRow('Kills','kills',coach,oppCoach),countRow('Charges taken','charges',coach,oppCoach),countRow('Floor Touches','floor',ofloor,pfloor)
+ countRow('Steals','stl',ownDef),countRow('Blocks','blk',ownDef),countRow('Personal fouls','pf',ownDef),countRow('Kills','kills',coach,oppCoach),countRow('Charges taken','charges',coach,oppCoach),countRow('Floor Touches','floor',ofloor,pfloor)
  ]);
  group('Estimated possession efficiency',[
  { ...countRow('Estimated possessions','poss',ownPoss,oppPoss),kind:'estimate',note:'FGA − OREB + TO + 0.44 × FTA'},

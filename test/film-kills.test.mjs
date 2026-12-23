@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {compute,projection,killReport} from '../public/film-stats.mjs';
-import {comparison,values} from '../public/film-report.mjs';
+import {columns,comparison,values} from '../public/film-report.mjs';
 import {readPlays} from '../public/film-vision.mjs';
 const play=(kind,side,left,q=1)=>({kind,side,left,q,n:'',a:'',at:null,origin:'film',note:''});
 const ours=(k,s,q)=>play(k,'us',s,q);
@@ -25,7 +25,7 @@ test('both teams can earn kills during the same scoreless stretch',()=>{
  const rows=stops.slice(0,3).flatMap(e=>[e,ours('to',e.left-5)]);
  assert.deepEqual(compute(rows).kills.totals,{us:1,opp:1});
  const r=projection(rows);
- assert.equal(values(r.us,r.us,'coach')[3],1);
+ assert.equal(values(r.us,r.us,'coach')[columns.coach.indexOf('Kills')],1);
  assert.deepEqual(comparison(r).find(row=>row[0]==='Kills'),['Kills',1,1]);
 });
 test('the third stop gets the kill across quarters, halftime and overtime',()=>{
@@ -59,4 +59,21 @@ test('manual stops cover other changes of possession, legacy tags never double t
  assert.equal(projection([...rows,theirs('ft',355)]).us.kill,0);
  assert.equal(projection(rows).us.kill,1);
  for(const kind of ['stop','kill'])assert.equal(readPlays({plays:[{kind,side:'us',period:1,clock:'3:40'}]},12)[0].kind,'check');
+});
+
+test('retired missed passes stay in old logs but never enter new AI results or stat columns',async()=>{
+ const old=ours('pass',380);
+ const input=[stops[0],stops[1],old,stops[2],{...ours('two',365),n:'1',a:'2'}];
+ const r=projection(input);
+ assert.equal(r.us.kill,1);assert.equal(r.us.ast,1);
+ assert.ok(!columns.coach.some(name=>/pass/i.test(name)));
+ assert.deepEqual(readPlays({plays:[{kind:'pass',side:'us',period:1,clock:'6:20'}]},0),[]);
+ assert.equal(input[2].kind,'pass');
+ await import('../public/team-season.js');
+ const events=['Missed Open Pass','Kill','Charge Taken','On the Floor'].map((type,id)=>({type,id,team:'Our Team'}));
+ const stats=globalThis.CourtsideTeamSeason.build([{events,date:'2026-12-15'}],()=>({}),()=>[]);
+ const rows=stats.groups.flatMap(g=>g.rows);
+ assert.ok(!JSON.stringify(rows).includes('Missed open passes'));
+ assert.equal(rows.find(row=>row.label==='Kills').our.v,1);
+ assert.equal(events.length,4);
 });

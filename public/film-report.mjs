@@ -14,7 +14,7 @@ export const columns={
  box:['PTS','REB','AST','STL','BLK','TO','PF','FG','3PT','FT','OREB','DREB','eFG%','TS%','GmSc'],
  shooting:['PTS','FG','FG%','2PT','2P%','3PT','3P%','FT','FT%','eFG%','TS%','3PAr','FTr','PPS'],
  advanced:['GmSc','EFF','AST/TO','TOV%','STL+BLK','rTS (pp)','PTS share','REB share','AST share','STL share','BLK share','End share'],
- coach:['Charges taken','Floor touches','Missed open passes','Kills','Deflections'],
+ coach:['Charges taken','Floor touches','Kills','Deflections'],
  court:['OREB%','DREB%','TRB%','AST%','On PTS','Opp PTS','Teammate FGM','Off. reb chances','Def. reb chances']
 };
 export function values(p,t,mode){
@@ -22,7 +22,7 @@ export function values(p,t,mode){
   case 'box':return [p.pts,reb(p),p.ast,p.stl,p.blk,p.to,p.pf,pair(p.fgm,p.fga),pair(p.tpm,p.tpa),pair(p.ftm,p.fta),p.orb,p.drb,pct(p.fgm+.5*p.tpm,p.fga),pct(p.pts,2*tsa(p)),gm(p).toFixed(1)];
   case 'shooting':return [p.pts,pair(p.fgm,p.fga),pct(p.fgm,p.fga),pair(p.fgm-p.tpm,p.fga-p.tpa),pct(p.fgm-p.tpm,p.fga-p.tpa),pair(p.tpm,p.tpa),pct(p.tpm,p.tpa),pair(p.ftm,p.fta),pct(p.ftm,p.fta),pct(p.fgm+.5*p.tpm,p.fga),pct(p.pts,2*tsa(p)),pct(p.tpa,p.fga),ratio(p.fta,p.fga),ratio(p.pts,tsa(p))];
   case 'advanced':return [gm(p).toFixed(1),eff(p),ratio(p.ast,p.to),pct(p.to,used(p)),p.stl+p.blk,ts(p)!=null&&ts(t)!=null?(100*(ts(p)-ts(t))).toFixed(1):'—',pct(p.pts,t.pts),pct(reb(p),reb(t)),pct(p.ast,t.ast),pct(p.stl,t.stl),pct(p.blk,t.blk),pct(used(p),used(t))];
-  case 'coach':return [p.charge,p.floor,p.pass,p.id==null?p.kill:'—',p.deflect];
+  case 'coach':return [p.charge,p.floor,p.id==null?p.kill:'—',p.deflect];
   case 'court':return [pct(p.orb,p.orbCh),pct(p.drb,p.drbCh),pct(reb(p),p.orbCh+p.drbCh),pct(p.ast,p.mates),p.pfOn,p.paOn,p.mates,p.orbCh,p.drbCh];
  }
 }

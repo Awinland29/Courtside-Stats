@@ -415,7 +415,7 @@ const addTypes=[
  'Offensive Rebound','Defensive Rebound','Assist','Steal','Block','Turnover','Foul',
  'Opponent 2PT Made','Opponent 2PT Missed','Opponent 3PT Made','Opponent 3PT Missed','Opponent FT Made','Opponent FT Missed',
  'Opponent Offensive Rebound','Opponent Defensive Rebound',
- 'Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','Box Out','Contested Shot','Screen Assist'
+ 'Kill','Gap','Tag','Deflection','Charge Taken','Box Out','Contested Shot','Screen Assist'
 ];
 function showAddFilmPlay(){
  const panel=$r('filmAddPanel');panel.hidden=false;

@@ -14,7 +14,11 @@ test('private film save is versioned, never part of live, audit or partner respo
   env:{NODE_ENV:'test',DATA_DIR:dir,PORT:String(port)}
  });
  try{
-  await once(child.stdout,'data');
+  let ready='';
+  while(!ready.includes('server running on port '+port)){
+   const [output]=await once(child.stdout,'data');
+   ready+=output.toString();
+  }
   const host='http://127.0.0.1:'+port;
   let base=host+'/api/rooms';
   async function call(path,key,body,method='GET',status=200){
@@ -33,7 +37,7 @@ test('private film save is versioned, never part of live, audit or partner respo
   assert.equal(result.games[0].url,'https://example.org/watch');
   for(const k of ['events','score','entries','boxOverrides','lineups'])assert.equal(result.games[0][k],undefined);
   const row={kind:'lineup',q:1,left:480,n:'0 1 2 3 4',a:'',side:'us',note:'',at:null,origin:'film'};
-  const draft={color:'white',rows:[row],pending:[{...row,left:null,kind:'check',origin:'ai'}]};
+  const draft={color:'white',rows:[row,{...row,kind:'pass',left:345,n:''}],pending:[{...row,left:null,kind:'check',origin:'ai'}]};
   await call('/film/g1',coach,{draft,revision:0},'PUT',403);
   await call('/film/g1',owner,{draft:{...draft,rows:[{...row,n:'1 2'}]},revision:0},'PUT',400);
   assert.deepEqual(await call('/film/g1',owner,{draft,revision:0},'PUT'),{revision:1});

@@ -143,7 +143,7 @@ function supportEvent(raw,room){
 // A coach-facing report contains only aggregate basketball statistics, not event
 // timelines, session keys, or any edit permissions. Every report link has a
 // distinct, high-entropy key, separate from both operators' credentials.
-const REPORT_TAGS=['Missed Open Pass','Kill','Gap','Tag','Deflection','Charge Taken','On the Floor','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other'];
+const REPORT_TAGS=['Kill','Gap','Tag','Deflection','Charge Taken','On the Floor','Box Out','Contested Shot','Screen Assist','Potential Assist','Forced Pickup','Paint Touch','Other'];
 const STAT_FIELDS=['pts','oreb','dreb','ast','stl','blk','to','pf','fgm','fga','tpm','tpa','ftm','fta'];
 function sameReportSchool(name){return name==='Heritage Hall'||name==='Heritage Hall Varsity'?'Heritage Hall':String(name||'');}
 function reportPercent(a,b){return b>0?Number((100*a/b).toFixed(1)):null;}
