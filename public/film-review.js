@@ -506,7 +506,7 @@ refreshFilmPermission();
 window.CourtsideFilmReview={show:showFilmReview,render:renderFilmReview,refresh:refreshFromCollab,rows:allEntries};
 function checkFilmLink(){
  if(location.hash.startsWith('#film='))showDraft();
- else if(['#film','#film-review'].includes(location.hash))showIndependent();
+ else if(location.hash.startsWith('#film-review=')||['#film','#film-review'].includes(location.hash))showIndependent();
 }
 window.addEventListener('hashchange',checkFilmLink);
 checkFilmLink();

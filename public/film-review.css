@@ -258,3 +258,13 @@ body.collab-coach #filmReviewNav,body.collab-coach #filmReview{display:none!impo
  #filmIndependent #fi-ai-status{width:100%}
  #filmIndependent :is(input,button,select),#filmSources button{padding:8px}
 }
+#fi-board{margin-top:10px;padding-top:10px;border-top:1px solid #e4e9ef}
+#fi-left,#fi-right{position:absolute;pointer-events:none;outline:2px solid #ffce44;box-shadow:0 0 0 3px #071a33a6}
+#fi-right{outline-color:#72ffdc}
+#fi-draw{position:absolute;inset:0;cursor:crosshair;touch-action:none}
+#filmIndependent #fi-reading{font-size:13px}
+#fi-reference{border-bottom:1px solid #e0e6ee;margin:0 0 15px;padding:0 0 14px}
+#fi-reference table{min-width:360px;width:100%}
+#fi-reference :is(th,td):last-child{font-weight:850;background:#fff5dc;color:#183a56}
+#fi-reference .fi-marks{margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px}
+#fi-reference small{font-weight:500;display:block;color:#5b6d83}

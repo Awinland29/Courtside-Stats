@@ -81,3 +81,37 @@ test('full-file loop samples consecutive windows including last partial window, 
   }
  }finally{delete globalThis.document;}
 });
+
+import {scoreTracker,readNumber,scoreboard} from '../public/film-score.mjs';
+import {sameVideo,scoring} from '../public/film-checkpoints.mjs';
+test('score updates need sustained reads and never manufacture player credits',()=>{
+ const t=scoreTracker();
+ const make=(us,opp=0)=>({q:2,left:261,us,opp});
+ const sample=(us,n,at,opp)=>t.process(Array(n).fill(make(us,opp)),at);
+ assert.deepEqual(sample(0,4,0),[]);
+ assert.deepEqual(sample(8,2,2),[]);
+ assert.deepEqual(sample(0,2,3),[]);
+ assert.deepEqual(sample(3,2,4),[]);
+ const resume=scoreTracker(t.state),plays=resume.process([make(3),make(3)],5);
+ assert.equal(plays.length,1);assert.equal(plays[0].at,4);assert.equal(plays[0].kind,'check');assert.equal(plays[0].n,'');
+ assert.equal(resume.process(Array(8).fill(make(3,9)),6)[0].side,'opp');
+ assert.deepEqual(resume.process(Array(10).fill(make(1,null)),11),[]);
+ assert.equal(resume.state.us.score,3);assert.equal(resume.state.opp.score,9);
+ assert.ok(validate(plays[0]));
+ assert.equal(projection(plays).us.pts,0);
+});
+test('read digit areas, reject flat pictures, correctly orient visitor vs home',()=>{
+ const zero=['0011100','0111110','1110111','1100011','1100011','1100011','1110111','0111110','0011100'];
+ const three=['0111110','1111111','0000111','0001110','0011110','0000111','0000111','1111111','0111110'];
+ const pixels=lines=>lines.map(s=>s.split('').map(c=>c==='0'?114:240));
+ assert.equal(readNumber(pixels(zero)),0);
+ assert.equal(readNumber(pixels(three.map((s,i)=>s+'00'+zero[i]))),30);
+ assert.equal(readNumber(pixels(Array(9).fill('00000'))),null);
+ assert.deepEqual(scoreboard(x=>x,{left:3,right:6},'right'),{us:6,opp:3,q:null,left:null});
+});
+test('broadcast references match on the same video and compute independent quarter totals',()=>{
+ assert.equal(sameVideo('https://app.hudl.com/watch?v=abc%3D','https://app.hudl.com/watch?v=abc=&team=1'),true);
+ assert.equal(sameVideo('https://app.hudl.com/watch?v=abc','https://app.hudl.com/watch?v=def'),false);
+ assert.equal(sameVideo('https://example.org/?v=abc','https://app.hudl.com/?v=abc'),false);
+ assert.deepEqual(scoring([[11,10],[22,23],[29,25],[50,48]]),[[11,10],[11,13],[7,2],[21,23],[50,48]]);
+});

@@ -61,7 +61,8 @@ export async function analyze(model,clip,config,signal){
   return readPlays(JSON.parse(result),clip.at,clip.count);
  }finally{session.destroy();}
 }
-function sheet(at){
+function sheet(at,reader){
+ if(reader)return {at,reader,count:0,samples:[]};
  const canvas=document.createElement('canvas');
  canvas.width=416*4;canvas.height=253*4;
  const ctx=canvas.getContext('2d',{alpha:false});
@@ -69,6 +70,13 @@ function sheet(at){
  return {canvas,ctx,at,count:0};
 }
 function frame(clip,video,crop,pre=false){
+ if(clip.reader){
+  if(!pre){
+   if(!video.videoWidth||video.readyState<2)throw Error('No video available. Check the source and try again.');
+   clip.samples.push(clip.reader(video,crop));clip.count++;
+  }
+  return;
+ }
  const {ctx}=clip;
  const i=pre?0:++clip.count,x=(i%4)*416,y=Math.floor(i/4)*253;
  const w=video.videoWidth,h=video.videoHeight;
@@ -89,13 +97,13 @@ function mediaWait(v,event,signal){
  });
 }
 // A second, silent decoder leaves the user's review player and playhead untouched.
-export async function scanFile(url,start,signal,process){
+export async function scanFile(url,start,signal,process,reader){
  const v=document.createElement('video');v.muted=true;v.preload='auto';v.playsInline=true;
  try{
   v.src=url;await mediaWait(v,'loadeddata',signal);
   if(!Number.isFinite(v.duration)||!v.duration)throw Error('Choose a video with a known duration.');
   for(let at=start;at<v.duration;at+=windowSec){
-   const clip=sheet(at);
+   const clip=sheet(at,reader);
    for(let i=at>0?-1:0;i<12&&at+i*.5<v.duration;i++){
     signal.throwIfAborted();
     const sec=at+i*.5;
@@ -106,16 +114,16 @@ export async function scanFile(url,start,signal,process){
    }
    const next=Math.min(v.duration,at+windowSec);
    await process(clip,next,v.duration);
-   clip.canvas.width=0;
+   if(clip.canvas)clip.canvas.width=0;
   }
  }finally{v.removeAttribute('src');v.load();}
 }
 
 // Collect consecutive frames while the previous set is being read. Stop and
 // expose the gap if sharing pauses, the browser throttles or AI falls behind.
-export async function scanTab(v,crop,offset,signal,process){
+export async function scanTab(v,crop,offset,signal,process,reader){
  const queue=[];
- let clip=sheet(offset),last=-1,working=false,finished=false;
+ let clip=sheet(offset,reader),last=-1,working=false,finished=false;
  return new Promise((resolve,reject)=>{
   function stop(error){
    if(finished)return;
@@ -131,7 +139,7 @@ export async function scanTab(v,crop,offset,signal,process){
     while(queue.length&&!finished){
      const current=queue.shift();
      await process(current,current.at+current.count/2,null);
-     current.canvas.width=0;
+     if(current.canvas)current.canvas.width=0;
     }
     if(!finished&&ending)stop();
    }catch(e){stop(e);}
@@ -149,7 +157,7 @@ export async function scanTab(v,crop,offset,signal,process){
     frame(clip,v,crop);
     if(clip.count===12){
      if(queue.length>=5)throw Error('AI fell behind. Use a file to scan at this device’s speed.');
-     queue.push(clip);clip=sheet(clip.at+windowSec);frame(clip,v,crop,true);
+     queue.push(clip);clip=sheet(clip.at+windowSec,reader);frame(clip,v,crop,true);
      consume();
     }
    }catch(e){stop(e);}

@@ -339,7 +339,7 @@ async function api(req,res,url){
   const {validate}=await import('./public/film-stats.mjs');
   const b=await readJson(req),d=b.draft;
   const isRow=e=>e&&typeof e==='object'&&['us','opp','unknown'].includes(e.side)&&
-   ['ai','film'].includes(e.origin)&&(e.at===null||Number.isFinite(e.at)&&e.at>=0)&&
+   ['ai','film','scoreboard'].includes(e.origin)&&(e.at===null||Number.isFinite(e.at)&&e.at>=0)&&
    (e.q===null||Number.isInteger(e.q))&&(e.left===null||Number.isInteger(e.left))&&
    ['note','n','a','kind'].every(k=>typeof e[k]==='string'&&e[k].length<160)&&
    Object.keys(e).every(k=>['q','left','kind','side','at','origin','note','n','a'].includes(k));
