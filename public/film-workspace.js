@@ -11,7 +11,10 @@ const rate=n=>n==null?'—':n.toFixed(1);
 const net=(a,b)=>a+'–'+b;
 const options=items=>items.map(([val,label])=>`<option value="${esc(val)}">${esc(label)}</option>`).join('');
 const table=(headers,rows)=>`<div class="tablewrap"><table><thead><tr>${headers.map(h=>'<th>'+esc(h)+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
-const box=p=>[p.pts,p.fgm+'/'+p.fga,p.tpm+'/'+p.tpa,p.ftm+'/'+p.fta,p.orb+p.drb,p.orb,p.drb,p.ast,p.stl,p.blk,p.to,p.pf,p.charge,p.floor,p.pass,p.kill];
+const box=p=>[p.pts,p.fgm+'/'+p.fga,p.tpm+'/'+p.tpa,p.ftm+'/'+p.fta,p.orb+p.drb,p.orb,p.drb,p.ast,p.stl,p.blk,p.to,p.pf,p.charge,p.floor,p.pass,p.id==null?p.kill:'—'];
+const killLabels=['Defense','Stop 1','Stop 2','Stop 3'];
+const killRows=(kills,opponent)=>kills.awards.map(a=>[a.side==='us'?'Our team':opponent,
+ ...a.stops.map(e=>period(e.q)+' '+stamp(e.left)+' · '+(e.kind==='to'?'Turnover':e.kind==='end'?'Buzzer':kinds[e.kind]))]);
 const labels=['PTS','FG','3PT','FT','REB','ORB','DRB','AST','STL','BLK','TO','PF','CHG','Floor','MOP','Kills'];
 const rotation=['lineup','sub','mark','end'];
 const fresh=()=>({rows:[],pending:[],color:''});
@@ -70,6 +73,11 @@ const html=`
   <p id="fi-explain"></p>
   <div id="fi-stats"></div>
   <p id="fi-method"></p>
+  <details id="fi-kills" hidden><summary id="fi-kill-count"></summary>
+   <p>Three consecutive scoreless possessions by the opposing team earn one kill. The next three earn another. Streaks carry across periods. Your own offense never changes your defensive streak. One opposing free throw made resets it.</p>
+   <p id="fi-kill-status"></p>
+   <div id="fi-kill-table"></div>
+  </details>
  </section>
  <section class="card">
   <div id="fi-reference" hidden></div>
@@ -151,7 +159,7 @@ const html=`
    <p>Review all four quarters and any overtime. Enter each period’s five, every substitution and the last buzzer. Use the game clock at the stoppage. The time on the video only locates a clip. For a substitution between free throws, record the plays in the order they happened.</p>
    <p>Minutes run to the last confirmed clock. On/off Δ/32 is the team’s point margin per 32 minutes with the player on court minus the rate while seated. A dash means one of those intervals is missing. Short stints can produce extreme rates. USG% is the player’s share of team attempts plus 0.44 × free throw attempts plus turnovers during their stints.</p>
    <p>BPM* is an experimental game estimate, in points per 100 estimated possessions. It uses <a href="https://www.basketball-reference.com/about/bpm2.html" target="_blank" rel="noopener noreferrer">Myers’ NBA coefficients</a>, roster positions (neutral if missing), a neutral creation role, both teams’ combined scoring efficiency and half the game net rating as the team target. It has no high school league or strength-of-schedule adjustment. Read it only when both teams’ box scores are complete.</p>
-   <p>MOP means missed open passes. Add kills manually using your coach’s definition. Unreadable jerseys can stay blank for team credit. Match duplicate numbers to the correct player before using individual stats.</p>
+   <p>MOP means missed open passes. Film counts team kills from three straight stops, including across quarters. Use a defensive rebound, steal, charge taken or the other team’s turnover to record a stop. An offensive rebound continues the possession. For a stop with no other box score event, use Other scoreless stop and select the defense. Do not log the same stop twice. Unreadable jerseys can stay blank for team credit. Match duplicate numbers to the correct player before using individual stats.</p>
    <p>Scan film uses Chrome’s local image model on sampled frames. It can miss plays, misread jerseys and count replays. Check the film before confirming. Suggestions and edits stay separate from Live, Hudl reference and season reports.</p>
   </details>
  </section>`;
@@ -585,7 +593,9 @@ export function mount(root,api,localGames){
   $('clock').disabled=lineup||k==='end';
   if($('clock').disabled)$('clock').value=q?stamp(lineup?lengthOf(q):0):'';
   $('which').hidden=rotation.includes(k);
-  $('who').hidden=['mark','end'].includes(k);
+  $('who').hidden=['mark','end','stop'].includes(k);
+  const legacy=$('kind').querySelector('option[value="kill"]');
+  if(legacy)legacy.hidden=legacy.disabled=editing?.kind!=='kill';
   $('other').hidden=!(sub||k==='two'||k==='three');
   $('n').placeholder=lineup?'0 2 3 4 5':'#';
   $('n').maxLength=lineup?22:2;
@@ -594,6 +604,8 @@ export function mount(root,api,localGames){
   $('other').querySelector('span').textContent=sub?'In':'Assist';
   $('advice').textContent=(editing?.note?editing.note+' · ':'')+(lineup?
    'Separate jersey numbers with spaces. '+Object.keys(unique).map(name).join(', '):
+   k==='stop'?'Choose the defense that got the stop. Use only for a scoreless possession with no other ending recorded.':
+   k==='kill'?'Previous manual tag. Automatic totals use possession endings only.':
    sub?'Use the game clock when the player enters.':'Use the scoreboard clock. Leave an unclear jersey blank for team credit.');
  }
  $('kind').onchange=()=>{$('n').value='';$('a').value='';fields();};
@@ -663,13 +675,33 @@ export function mount(root,api,localGames){
   const queue=draft.pending.filter(inSpan);
   const proposed=!minutes&&ui('include')==='draft'?queue.filter(e=>e.kind!=='check'&&e.side!=='unknown'&&!rotation.includes(e.kind)&&!flags.get(e)?.some(m=>m.startsWith('Check #')||m.startsWith('Possible duplicate'))):[];
   const input=[...rows,...proposed];
-  const r=minutes?result:projection(input);
+  // Count over the entire timeline, then filter on the third stop so a
+  // streak spanning two periods is credited exactly once.
+  const withDraft=!minutes&&ui('include')==='draft';
+  const timeline=withDraft?[...draft.rows,...draft.pending.filter(e=>!flags.get(e)?.some(msg=>msg.startsWith('Possible duplicate')))]:draft.rows;
+  const r=minutes?result:projection(input,timeline,inSpan);
   const roster=Object.keys(unique);
   const players=new Map(r.players.map(p=>[p.id,p]));
   const ids=[...new Set([...players.keys(),...roster,...rows.filter(e=>e.kind==='lineup').flatMap(e=>e.n.split(/[\s,]+/).filter(jersey))])].sort((a,b)=>+a- +b);
   const hasActions=input.some(e=>!rotation.includes(e.kind));
   const hasLineups=minutes&&result.clean&&result.time>0;
   const opponent=game.id===newGame.id?'Opponent':game.opponent||'Opponent';
+  const kills=r.kills;
+  $('kills').hidden=!['coach','teams'].includes(cat);
+  if(!$('kills').hidden){
+   const counts=kills.totals;
+   const evidence=killRows(kills,opponent);
+   const provisional=withDraft&&draft.pending.length>0;
+   $('kill-count').textContent=(provisional?'Draft kills':'Kills from confirmed plays')+' · '+(hasActions?'Our team '+counts.us+' · '+opponent+' '+counts.opp:'No plays in selection');
+   $('kill-table').innerHTML=evidence.length?table(killLabels,evidence):'';
+   $('kill-status').textContent=[
+    full&&hasActions?'Stops toward the next kill · Our team '+kills.streak.us.length+'/3 · '+opponent+' '+kills.streak.opp.length+'/3.':'',
+    !full?'Each kill counts in the period of its third stop.':'',
+    kills.uncertain?'Check missing clocks or unclear plays. The count may change.':'',
+    provisional?'Includes unverified suggestions.':'',
+    kills.tags.length?kills.tags.length+' earlier manual kill tags remain in the log and are excluded from automatic totals.':''
+   ].filter(Boolean).join(' ');
+  }
   const sample=input.length===1&&input[0].note?.startsWith('Film sample');
   const info=sample&&!minutes?'One possession only · '+(proposed.length?'Unconfirmed':'Confirmed')+' film observation at '+stamp(input[0].at)+'. Zeros reflect this play only.':
    minutes?(hasLineups?'Full game · confirmed clocks and substitutions only.':'Confirm the five starters for each period, substitutions and elapsed game clock to show minutes.'):
@@ -704,7 +736,7 @@ export function mount(root,api,localGames){
   $('download').disabled=minutes?!hasLineups:!hasActions;
   const methods={
    shooting:'3PAr is the share of field goal attempts from three. FTr is free throws attempted per field goal attempt. PPS uses FGA + 0.44 × FTA.',
-   coach:'Counts reflect tagged plays only. Confirm kills manually using your coach’s definition.',
+   coach:'Team kills count every three consecutive defensive stops. Expand the kill total below to see all three clocks.',
    impact:'On/off is the margin difference per 32 minutes. BPM* is a game estimate and requires complete lineups and resolved player credits.',
    advanced:'rTS is true shooting minus team true shooting in percentage points. End share uses attempts, weighted free throws and turnovers. EFF is box score efficiency.',
    court:'Only rebounds recorded during a player’s stints count toward their rebound opportunities. AST% uses made shots by teammates on court.',
@@ -730,7 +762,7 @@ export function mount(root,api,localGames){
    (!filter||(filter==='issues'?flags.has(e):involved(e,filter))));
   const list=$('list'),top=list.scrollTop;
   list.innerHTML=visible.map((e,i)=>{
-   const needs=flags.has(e)||!!validate(e)||e.kind==='check'||(!e.n&&!rotation.includes(e.kind));
+   const needs=flags.has(e)||!!validate(e)||e.kind==='check'||(!e.n&&!rotation.includes(e.kind)&&e.kind!=='stop');
    return `<div class="fi-play" data-i="${i}">
     <span>${e.q?period(e.q):'Q?'} · ${stamp(e.left)}</span>
     <span>${esc(describe(e))}${flags.has(e)?'<small class="fi-flag">'+esc(flags.get(e).join(' · '))+'</small>':''}${e.note?'<small>'+esc(e.note)+'</small>':''}</span>
@@ -804,6 +836,7 @@ export function mount(root,api,localGames){
   const all=[['Film only',game.date,game.opponent],...reference,['Confirmed box score'],['Player',...labels],...boxRows(r),[],
    ...['box','advanced','shooting','coach',...(r.clean?['court']:[])].flatMap(k=>[[k,...columns[k]],...r.players.map(p=>[name(p.id),...values(p,r.us,k)]),[]]),
    ['Team comparison','Us','Opponent'],...comparison(r),[],
+   ['Kills from confirmed possessions'],killLabels,...killRows(r.kills,game.opponent||'Opponent'),[],
    [$('checks').textContent],...(r.clean?[impactLabels,...impact(r,name),[],stintLabels,...lineups(r)]:[]),
    ['BPM* is an experimental game estimate using NBA weights and equal opponent strength.'],[],
    ['Review','Source','Period','Clock','Team','Play','Jersey / out','Assist / in','Video time','Evidence']];

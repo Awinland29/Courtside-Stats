@@ -5,7 +5,7 @@ export const kinds = {
  three:'3pt make', threeMiss:'3pt miss', ft:'FT make', ftMiss:'FT miss',
  orb:'Offensive rebound', drb:'Defensive rebound', to:'Turnover', stl:'Steal',
  blk:'Block', deflect:'Deflection', pf:'Foul', charge:'Charge taken', floor:'Floor touch',
- pass:'Missed open pass', kill:'Kill', mark:'Clock check', end:'End of period'
+ pass:'Missed open pass', kill:'Manual kill tag', stop:'Other scoreless stop', mark:'Clock check', end:'End of period'
 };
 export const scores={two:2,three:3,ft:1};
 export const lengthOf=q=>q<=4?480:240;
@@ -41,6 +41,75 @@ export function ordered(rows) {
  const edge=e=>e.kind==='lineup'?-1:e.kind==='end'?1:0;
  return rows.slice().sort((a,b)=>a.q-b.q||b.left-a.left||edge(a)-edge(b));
 }
+// Each side has an independent defensive streak. Only an opposing point
+// clears it. Use the third stop's game clock for quarter/half attribution.
+export function killReport(rows,include=()=>true){
+ const streak={us:[],opp:[]},awards=[],tags=[],totals={us:0,opp:0};
+ const other=s=>s==='us'?'opp':'us';
+ let period=0,last=null,open=null,scored=null,uncertain=false;
+ function stop(side,e){
+  // A steal or charge and its corresponding turnover describe one stop.
+  if(last?.side===side&&last.q===e.q&&
+     (last.left===e.left||(Math.abs(last.left-e.left)<=2&&
+     [last.kind,e.kind].some(k=>k==='stl'||k==='charge')&&[last.kind,e.kind].includes('to'))))return;
+  last={...e,side};
+  const run=streak[side];
+  run.push(last);
+  if(run.length===3){
+   if(include(last)){
+    awards.push({side,q:e.q,left:e.left,stops:run});
+    totals[side]++;
+   }
+   streak[side]=[];
+  }
+ }
+ // Unknown clocks cannot be placed safely between the other possessions.
+ const timed=rows.filter(e=>{
+  if(!['two','three','ft','twoMiss','threeMiss','ftMiss','to','stl','drb','charge','orb','end','stop','kill','check'].includes(e.kind))return false;
+  if(!Number.isInteger(e.q)||e.q<1||e.q>14||!Number.isInteger(e.left)||e.left<0||e.left>lengthOf(e.q)){
+   uncertain=true;return false;
+  }
+  return true;
+ });
+ for(const e of ordered(timed)){
+  const {side,kind:k,q,left}=e;
+  if(q!==period){period=q;last=open=scored=null;}
+  if(k==='check'||!['us','opp'].includes(side)){
+   uncertain=true;
+   // Unknown plays are not evidence of either a stop or a score.
+   // Flag provisional results, but never reset a run on a guess.
+   continue;
+  }
+  if(k==='kill'){if(include(e))tags.push(e);continue;}
+  if(k==='end'){
+   // A missed shot still live at the horn ends that possession. An empty
+   // end-period marker by itself gives neither team a stop.
+   if(open&&!open.points){
+    if(open.left<=2)stop(other(open.side),e);
+    else uncertain=true;
+   }
+   open=scored=last=null;continue;
+  }
+  if(scores[k]){
+   streak[other(side)]=[];
+   open=last=null;
+   scored=e;continue;
+  }
+  if(['twoMiss','threeMiss','ftMiss','orb'].includes(k)){
+   const sameTrip=k==='ftMiss'&&scored?.side===side&&scored.left===left;
+   open={side,left,points:!!(sameTrip||(open?.side===side&&open.points))};
+   if(!sameTrip)scored=null;
+   last=null;
+   continue;
+  }
+  // A turnover belongs to the offense. All other endings name the defense.
+  const defense=k==='to'?other(side):side;
+  if(!(open?.points&&open.side===other(defense)))stop(defense,e);
+  open=scored=null;
+ }
+ return {totals,awards,tags,streak,uncertain};
+}
+
 const blank=()=>({pts:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0,orb:0,drb:0,ast:0,stl:0,blk:0,deflect:0,to:0,pf:0,charge:0,floor:0,pass:0,kill:0});
 const rotation=new Set(['lineup','sub','mark','end']);
 const used=p=>p.fga+.44*p.fta+p.to;
@@ -127,7 +196,7 @@ export function compute(rows,positions={},pending=0){
    if(a)team.ast++;
    if(ours){
     if(n)add(person(n),k);
-    else if(!['kill','floor','pass','charge'].includes(k))unassigned++;
+    else if(!['kill','stop','floor','pass','charge'].includes(k))unassigned++;
     if(a)person(a).ast++;
     for(const id of [n,a])if(id&&court.length&&!court.includes(id))
      flag(stamp(left)+' · #'+id+' appears off court');
@@ -163,13 +232,15 @@ export function compute(rows,positions={},pending=0){
  }
  if(finished&&!pending&&!unassigned&&!players.some(p=>!p.sec&&Object.keys(blank()).some(k=>p[k])))
   estimateBPM(players,us,opp,time,positions);
- return {players,us,opp,time,stints:stints.filter(s=>s.start!==s.end||s.us||s.opp),
+ const kills=killReport(valid);
+ us.kill=kills.totals.us;opp.kill=kills.totals.opp;
+ return {players,us,opp,kills,time,stints:stints.filter(s=>s.start!==s.end||s.us||s.opp),
   issues,periods,clean,finished,unassigned};
 }
 
 // Tentative scoring can be seen even when no game clock was visible. Never
 // make up clock values, assign people to a lineup or award minutes here.
-export function projection(rows){
+export function projection(rows,killRows=rows,include){
  const us=blank(),opp=blank(),people=new Map();
  let unresolved=0;
  const person=id=>{
@@ -186,5 +257,7 @@ export function projection(rows){
    team.ast++;if(side==='us'&&jersey(a))person(a).ast++;
   }
  }
- return {us,opp,unresolved,players:[...people.values()]};
+ const kills=killReport(killRows,include);
+ us.kill=kills.totals.us;opp.kill=kills.totals.opp;
+ return {us,opp,kills,unresolved,players:[...people.values()]};
 }
