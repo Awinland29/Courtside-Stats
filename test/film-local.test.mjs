@@ -37,8 +37,9 @@ test('full report scans a local file with a simulated image model, keeps unverif
   pause(){},load(){},removeAttribute(){},setAttribute(){},querySelector:()=>({}),scrollIntoView(){}});
  const root={querySelector(k){if(!elements.has(k))elements.set(k,fake());return elements.get(k);},querySelectorAll:()=>[]};
  const $=k=>root.querySelector('#fi-'+k);
+ let duration=12;
  class Video extends EventTarget{
-  duration=12;readyState=4;videoWidth=1280;videoHeight=720;
+  duration=duration;readyState=4;videoWidth=1280;videoHeight=720;
   set src(x){assert.ok(x.startsWith('blob:'));queueMicrotask(()=>this.dispatchEvent(new Event('loadeddata')));}
   set currentTime(t){this.t=t;queueMicrotask(()=>this.dispatchEvent(new Event('seeked')));}
   get currentTime(){return this.t||0;}
@@ -74,7 +75,13 @@ test('full report scans a local file with a simulated image model, keeps unverif
   const file=new Blob(['test'],{type:'video/mp4'});$('input').files=[file];$('input').onchange();
   $('local-color').value='dark';$('local-color').onchange();
   assert.equal($('generate').disabled,false);
+  assert.equal($('speed').value,'single');
+  assert.match($('plan').textContent,/2 AI reads/);
   await $('generate').onclick();
+  assert.equal($('generate').textContent,'Resume full report');
+  assert.equal(JSON.parse(stored.get(savedKey)).checkpoint.next,6);
+  $('speed').value='quick';$('speed').onchange();
+  assert.match($('plan').textContent,/Resume at 0:06/);
   assert.equal($('generate').textContent,'Resume full report');
   await $('generate').onclick();
   assert.match($('summary').textContent,/File scanned.*2 timed AI player plays/);
@@ -84,8 +91,33 @@ test('full report scans a local file with a simulated image model, keeps unverif
   const saved=JSON.parse([...stored.values()][0]);
   assert.equal(saved.draft.pending.length,2);assert.equal(saved.draft.rows.length,0);
   assert.equal(saved.checkpoint.report.done,true);
-  assert.deepEqual(saved.draft.pending.map(e=>e.at),[2,8]);
+  assert.deepEqual(saved.draft.pending.map(e=>e.at),[2,10]);
+  assert.equal(saved.checkpoint.report.mixed,true);
+  assert.match($('summary').textContent,/Mixed speeds/);
   assert.ok(!JSON.stringify(saved).includes('blob:'));
+  // Simulate reopening a previous-version two-pass scan partway through a game.
+  $('close').onclick();
+  duration=$('video').duration=144;
+  const id=file.size+'-'+file.lastModified+'|vision|double|dark';
+  stored.set(savedKey,JSON.stringify({dirty:true,rev:0,
+   checkpoint:{id,next:60,done:false,report:{id,next:60,duration,done:false}},
+   draft:{rows:[],pending:[],color:'dark'}}));
+  await $('game').onchange();
+  $('input').files=[file];$('input').onchange();
+  assert.match($('plan').textContent,/Resume at 1:00/);
+  assert.equal($('speed').value,'single');
+  $('speed').value='quick';$('speed').onchange();
+  const feedback=[];
+  globalThis.LanguageModel.create=async()=>({destroy(){},clone:async()=>({destroy(){},prompt:async()=>{
+   feedback.push([$('ready').textContent,$('issues').textContent]);
+   return '{"plays":[]}';
+  }})});
+  await $('generate').onclick();
+  assert.equal(feedback.length,7);
+  assert.match(feedback[2][0],/min left/);
+  assert.match(feedback[3][1],/No timed player credits/);
+  assert.equal(JSON.parse(stored.get(savedKey)).checkpoint.report.done,true);
+  assert.equal(uploads,0);
   $('close').onclick();
  }finally{Object.assign(globalThis,old);}
 });

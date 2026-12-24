@@ -65,3 +65,82 @@ test('slow tab inference drains more than five queued clips including a short fi
   assert.equal(video.onfilmfinish,null);
  }finally{delete globalThis.document;delete globalThis.createImageBitmap;}
 });
+
+function localVideo(t,duration){
+ const canvases=[],times=[];
+ class Video extends EventTarget{
+  duration=duration;videoWidth=1920;videoHeight=1080;readyState=4;
+  set src(_){queueMicrotask(()=>this.dispatchEvent(new Event('loadeddata')));}
+  set currentTime(sec){this.time=sec;queueMicrotask(()=>this.dispatchEvent(new Event('seeked')));}
+  get currentTime(){return this.time||0;}
+  load(){} removeAttribute(){}
+ }
+ const old=globalThis.document;
+ globalThis.document={createElement:tag=>{
+  if(tag==='video')return new Video();
+  const canvas={getContext:()=>({drawImage:v=>times.push(v.currentTime),fillText(){}})};
+  canvases.push(canvas);return canvas;
+ }};
+ t.after(()=>{if(old)globalThis.document=old;else delete globalThis.document;});
+ return {times,canvases};
+}
+test('a full minute uses 5 quick, 10 standard or 20 double reads without gaps in the timeline',async t=>{
+ const {times,canvases}=localVideo(t,60);
+ for(const [quick,twice,expected] of [[true,false,5],[false,false,10],[false,true,20]]){
+  let cursor=0,reads=0;
+  times.length=0;
+  await scanFile('blob:game',0,new AbortController().signal,async(clip,next)=>{
+   assert.equal(clip.at,cursor);cursor=next;
+   assert.equal(clip.count,12);
+   assert.equal(clip.step,quick?1:.5);
+   assert.equal(!!clip.second,twice);
+   reads+=clip.second?2:1;
+  },null,twice,Infinity,quick);
+  assert.equal(cursor,60);assert.equal(reads,expected);
+  assert.ok(canvases.every(c=>c.width===0));
+  assert.deepEqual([...new Set(times)],Array.from({length:expected*12},(_,i)=>60*i/(expected*12)));
+ }
+});
+test('quick draft maps the local and browser model frames to the right time including a short last window',async t=>{
+ localVideo(t,19.2);
+ const signal=new AbortController().signal;
+ const results=[];
+ await scanFile('blob:trimmed',6,signal,async c=>{
+  const prompt=p=>{assert.ok(p.includes('1 frame per second'));return JSON.stringify({plays:[{...event,frame:c.count}]});};
+  const local={infer:async(_,p)=>prompt(p)};
+  const native={clone:async()=>({destroy(){},prompt:async m=>prompt(m[0].content[0].value)})};
+  const times=[];
+  for(const model of [local,native]){
+   const [p]=await analyze(model,c,{color:'dark',nums:['7']},signal);
+   times.push(p.at);
+  }
+  results.push(times);
+ },null,false,Infinity,true);
+ assert.deepEqual(results,[[17,17],[19,19]]);
+});
+test('prefetch overlaps analysis, keeps only one window ahead and drops unprocessed frames on pause',async t=>{
+ const {times,canvases}=localVideo(t,180);
+ const controller=new AbortController();
+ const completed=[];
+ await assert.rejects(scanFile('blob:game',0,controller.signal,async(c,next)=>{
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(times.at(-1),next+5.5);
+  assert.equal(canvases.filter(c=>c.width).length,2);
+  if(next===12){controller.abort();return;}
+  completed.push(next);
+ }),{name:'AbortError'});
+ assert.deepEqual(completed,[6]);
+ assert.ok(canvases.every(c=>c.width===0));
+});
+test('failure while preparing the next clip does not discard the last successful result',async t=>{
+ const {canvases}=localVideo(t,60);
+ const create=globalThis.document.createElement;
+ globalThis.document.createElement=tag=>{
+  if(tag==='canvas'&&canvases.length===1)throw Error('Out of memory');
+  return create(tag);
+ };
+ const completed=[];
+ await assert.rejects(scanFile('blob:game',0,new AbortController().signal,async(c,next)=>completed.push(next)),/Out of memory/);
+ assert.deepEqual(completed,[6]);
+ assert.ok(canvases.every(c=>c.width===0));
+});
