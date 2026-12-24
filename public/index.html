@@ -615,9 +615,9 @@ body{overflow-x:clip}
 
 <section id="playlog" class="view">
   <div class="card"><div class="tap-title"><h2>Play-by-play</h2><span class="pill">Recorded automatically</span></div>
-    <p class="muted">Every tap updates player and team totals automatically. Use Edit to correct a play. There is no quarter or clock tracking required.</p>
-    <div class="tap-log-toolbar"><div style="flex:1;min-width:220px;max-width:420px"><label for="tapLogSearch">Find a play</label><input id="tapLogSearch" type="search" placeholder="Search player, event, period…"></div><button id="tapLogDownload">Export Excel/CSV</button></div>
-    <div class="tablewrap" style="max-height:70vh"><table class="tap-log-table"><thead><tr><th>Play</th><th>Quarter</th><th>Clock</th><th>Team</th><th>Player</th><th>Action</th><th>Pts</th><th>Assist / related</th><th>Detail</th><th></th></tr></thead><tbody id="tapLogRows"></tbody></table></div>
+    <p class="muted">Includes partner stats and coaching tags. The score shows our points first, based on the order plays were logged. Late entries may appear out of sequence.</p>
+    <div class="tap-log-toolbar"><div style="flex:1;min-width:220px;max-width:420px"><label for="tapLogSearch">Find a play</label><input id="tapLogSearch" type="search" placeholder="Search player, charge, partner, score…"></div><button id="tapLogDownload">Export Excel/CSV</button></div>
+    <div class="tablewrap" style="max-height:70vh"><table class="tap-log-table"><thead><tr><th>Play</th><th>Quarter</th><th>Clock</th><th>Score</th><th>Team</th><th>Player</th><th>Action</th><th>Pts</th><th>Assist / related</th><th>Detail</th><th></th></tr></thead><tbody id="tapLogRows"></tbody></table></div>
   </div>
 </section>
 <div id="tapDialogBackdrop" class="tap-dialog-backdrop tap-hidden" role="presentation">
@@ -902,7 +902,36 @@ function saveLineup(markStart=false){let players=[...document.querySelectorAll("
 function csv(rows){return rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n")}
 function download(name,data,type="text/csv;charset=utf-8"){let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function eventRows(list){return [["Date","Our Team","Opponent","Period","Clock","Team","Player","Event","Points","Related Player","Detail","Tag","Notes"],...list.map(e=>[e.date,$("ourName").value,$("oppName").value,e.period,e.clock,e.team,e.player,statDisplayName(e.type),e.points,e.related,e.detail,e.tag,e.notes])]}
-function exportEvents(){download("play_by_play.csv",csv(eventRows(events)))}
+// Partner tags stay separate in storage. Only the timeline and its CSV use this view.
+// Hold on to the index in events for the original edit and delete handlers.
+function loggedTimeline(plays,tags){
+ const rows=plays.map((e,i)=>({e,i,origin:e.source==='coach-support'?'Partner':'Box score'}));
+ const ids=new Set(plays.map(e=>String(e.id)));
+ for(const tag of tags){
+  if(ids.has(String(tag.id)))continue;
+  ids.add(String(tag.id));
+  rows.push({e:{...tag,team:'Our Team',player:'Team',points:0},i:null,origin:'Partner tag'});
+ }
+ const when=({e})=>Number(e.ts)||Number(e.id)||0;
+ rows.sort((a,b)=>when(a)-when(b));
+ let our=0,opp=0;
+ return rows.map((row,j)=>{
+  const {e}=row;
+  if(e.team==='Opponent')opp+=Number(e.points)||0;
+  else if(e.team==='Our Team')our+=Number(e.points)||0;
+  return {...row,num:j+1,score:when(row)?our+'–'+opp:'—'};
+ });
+}
+function activeTimeline(){
+ const sync=window.CourtsideCollabReview;
+ return loggedTimeline(events,sync?.role()==='box'?sync.getCoachRows(activeGameId):[]);
+}
+function exportEvents(){
+ const log=activeTimeline(),data=eventRows(log.map(row=>row.e));
+ data[0].push('Source','Logged score (us first)');
+ log.forEach(({origin,score},i)=>data[i+1].push(origin,score));
+ download("play_by_play.csv",csv(data));
+}
 function exportBox(){
  const players=roster.map(r=>calc().b[r[0]]).filter(Boolean),team=teamFromPlayers(players);
  const header=["Player","PTS","OREB","DREB","REB","AST","STL","BLK","TO","PF","FGM","FGA","3PM","3PA","FTM","FTA","eFG%","TS%","Game Score"];
@@ -1074,8 +1103,19 @@ function tapRefresh(){
  const canAssist=!!(shot&&["2PT Made","3PT Made"].includes(shot.type)&&!shot.assistPlayer);
  $("tapAssistStrip").classList.toggle("show",canAssist);
  if(canAssist)$("tapAssistText").textContent=`${shot.player} made a shot. Add an assist if someone set it up.`;
- const search=$("tapLogSearch").value.toLowerCase().trim();
- $("tapLogRows").innerHTML=events.map((e,i)=>({e,i})).filter(({e,i})=>!search||`${i+1} ${e.period} ${e.clock} ${e.team} ${e.player} ${statDisplayName(e.type)} ${e.type} ${e.related} ${e.detail} ${e.notes}`.toLowerCase().includes(search)).reverse().map(({e,i})=>`<tr><td>${i+1}</td><td>${esc(e.period)}</td><td>${esc(e.clock)||"—"}</td><td>${esc(e.team)}</td><td>${esc(e.player)}</td><td>${esc(statDisplayName(e.type))}${e.source==='coach-support'?'<span class="collab-play-origin">Partner</span>':''}</td><td>${e.points||"—"}</td><td>${esc(e.assistPlayer||e.related)||"—"}</td><td>${esc(e.detail||e.tag||e.notes)||"—"}</td><td><button class="small secondary" data-tap-edit="${i}" ${e.source==='coach-support'?'disabled title="Delete and re-enter to correct a partner play"':''}>Edit</button> <button class="small danger" data-tap-delete="${i}">Delete</button></td></tr>`).join("")||'<tr><td colspan="10" style="text-align:center">No plays recorded.</td></tr>';
+ renderPlayLog();
+}
+function renderPlayLog(){
+ const query=$("tapLogSearch").value.trim().toLowerCase().replaceAll("–","-");
+ $("tapLogRows").innerHTML=activeTimeline().reverse().map(({e,i,origin,num,score})=>{
+  const fields=[num,score,e.period,e.clock,e.team,e.player,statDisplayName(e.type),e.type,e.assistPlayer,e.related,e.detail,e.tag,e.notes,origin];
+  if(query&&!fields.join(' ').toLowerCase().replaceAll('–','-').includes(query))return '';
+  const partner=origin!=='Box score';
+  const controls=i===null
+   ? `<button type="button" class="small danger" data-owner-delete-coach="${esc(e.id)}">Delete</button>`
+   : `<button class="small secondary" data-tap-edit="${i}" ${partner?'disabled title="Delete and re-enter to correct a partner play"':''}>Edit</button> <button class="small danger" data-tap-delete="${i}">Delete</button>`;
+  return `<tr><td>${num}</td><td>${esc(e.period)||"—"}</td><td>${esc(e.clock)||"—"}</td><td>${score}</td><td>${esc(e.team)}</td><td>${esc(e.player)}</td><td>${esc(statDisplayName(e.type))}${partner?'<span class="collab-play-origin">'+origin+'</span>':''}</td><td>${esc(e.points||"—")}</td><td>${esc(e.assistPlayer||e.related)||"—"}</td><td>${esc(e.detail||e.tag||e.notes)||"—"}</td><td>${controls}</td></tr>`;
+ }).join("")||'<tr><td colspan="11" style="text-align:center">'+(query?'No matching plays.':'No plays recorded.')+'</td></tr>';
 }
 // Attach after all existing UI listeners; reused event data and calculation functions.
 $("tapBoard").addEventListener("click",e=>{

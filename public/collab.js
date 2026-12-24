@@ -470,6 +470,7 @@ async function deletePartnerCoachTag(id,gameId=activeGameId){
  try{
   await request('/coach-event/'+encodeURIComponent(id),{method:'DELETE',body:{gameId}});
   coachEvents[gameId]=(coachEvents[gameId]||[]).filter(ev=>String(ev.id)!==String(id));
+  renderPlayLog();
   refreshCoach();
   status('● Deleted coach tag · Report synced');
  }catch(err){
@@ -478,31 +479,27 @@ async function deletePartnerCoachTag(id,gameId=activeGameId){
   fetchState(true);
  }
 }
-const partnerTagsInLog=document.createElement('div');
-partnerTagsInLog.className='card collab-partner-tags-card';
-partnerTagsInLog.innerHTML='<h2>Coaching tags · partner entries</h2><p class="muted">Partner coaching tags appear separately from player box-score events. You can remove mistakes here.</p><div id="collabPartnerTagsInLog" class="collab-partner-tag-list"></div>';
-$c('playlog')?.append(partnerTagsInLog);
 const partnerTagsInCoach=document.createElement('div');
 partnerTagsInCoach.className='card collab-partner-tags-card';
 partnerTagsInCoach.innerHTML='<h2>Manage partner coaching tags</h2><p class="muted">Use Delete to remove an incorrect coaching tag from the shared report.</p><div id="collabPartnerTagsInCoach" class="collab-partner-tag-list"></div>';
 $c('coach')?.append(partnerTagsInCoach);
 function renderPartnerTagsForOwner(){
  const box=shared?.role==='box';
- for(const panel of [partnerTagsInLog,partnerTagsInCoach])panel.hidden=!box;
+ partnerTagsInCoach.hidden=!box;
  if(!box)return;
  const list=[...(coachEvents[activeGameId]||[])].reverse();
  const html=list.length?list.map(ev=>
   '<div class="collab-partner-tag-row"><div><b>'+esc(statDisplayName(ev.type))+'</b><span>'+esc('Team')+'</span></div>'+
   '<button type="button" data-owner-delete-coach="'+esc(ev.id)+'" class="small danger">Delete</button></div>'
  ).join(''):'<p class="muted">No coaching tags recorded for this game.</p>';
- $c('collabPartnerTagsInLog').innerHTML=html;
+
  $c('collabPartnerTagsInCoach').innerHTML=html;
 }
 function handleOwnerTagDeletion(e){
  const button=e.target.closest('[data-owner-delete-coach]');
  if(button&&shared?.role==='box')deletePartnerCoachTag(button.dataset.ownerDeleteCoach);
 }
-partnerTagsInLog.addEventListener('click',handleOwnerTagDeletion);
+$c('tapLogRows')?.addEventListener('click',handleOwnerTagDeletion);
 partnerTagsInCoach.addEventListener('click',handleOwnerTagDeletion);
 // The standard Play Log and the older compact event table both expose Delete.
 // Let the original handlers edit/remove our own plays; route only partner plays
