@@ -492,69 +492,6 @@ const server=http.createServer((req,res)=>{
  if(url.pathname.startsWith('/api/'))api(req,res,url).catch(e=>{console.error('API error',e);if(!res.headersSent)err(res,500,e.message)});
  else if(req.method==='GET'||req.method==='HEAD')serve(req,res,url);else err(res,405,'Method not allowed');
 });
-// One approved, private film replacement. No HTTP import or client-supplied data.
-function stageFilm(state,packed){
- const data=JSON.parse(require('node:zlib').gunzipSync(Buffer.from(packed,'base64'),{maxOutputLength:500000}));
- const targets=[];
- for(const r of Object.values(state))for(const g of r.box?.season||[]){
-  if(g.date===data.date&&g.opponent===data.opp&&isHeritageRoster(g.rosterName)&&filmDefaults(g).length)targets.push([r,g]);
- }
- if(targets.length!==1)throw Error('matches '+targets.length);
- const [r,g]=targets[0],b=r.box,id=g.id,active=b.activeGameId===id;
- if(r.filmReplacement)return false;
- if(!id||b.season.filter(x=>x.id===id||x.date===g.date&&x.opponent===g.opponent).length!==1)throw Error('duplicate');
- const tags=r.coach?.[id]||[],support=r.support?.[id]||[];
- const counts=['Charge Taken','On the Floor','Kill'].map(t=>tags.filter(e=>e.type===t).length);
- if(tags.length!==7||counts.join()!=='1,4,2')throw Error('partner counts '+counts.join());
- if(g.status==='Final'||g.events.length>220||active&&b.events.length>220)throw Error('game changed');
- const lookup=new Map(g.roster.map(p=>[String(p[1]),p[0]]));
- const player=n=>{
-  if(!Object.hasOwn(data.ticks,n)||!lookup.get(n)||g.roster.filter(p=>String(p[1])===n).length!==1)throw Error('roster mismatch');
-  return lookup.get(n);
- };
- const t0=Math.min(...g.events.map(e=>Number(e.ts)||Number(e.id)).filter(t=>t>1e12),...tags.map(t=>t.ts));
- if(!Number.isFinite(t0))throw Error('timeline');
- const rows=data.events.map(({sec,...e},i)=>{
-  const assistPlayer=e.assistPlayer?player(e.assistPlayer):'';
-  return {...e,id:'film-'+id+'-'+i,gameId:id,date:g.date,ts:t0+1000*(sec-data.events[0].sec)+i,
-   source:'film-review',player:['Opponent','Team'].includes(e.player)?e.player:player(e.player),assistPlayer,related:assistPlayer,detail:'',tag:''};
- });
- const lineups=data.lineups.map(l=>({...l,players:l.players.map(player)}));
- const roster=g.roster.map(p=>{const row=p.slice();row[4]=(data.ticks[p[1]]||0)/600;row[5]=lineups[0].players.includes(p[0]);return row;});
- const before={game:g,coach:tags,support,review:r.review?.[id],active:active?{events:b.events,roster:b.roster,lineups:b.lineups,boxOverrides:b.boxOverrides,finalScoreOverride:b.finalScoreOverride,status:b.activeGameStatus,note:b.resultNote,setup:b.setup}:null};
- r.filmReplacement=structuredClone(before);
- const changes={events:rows,lineups,roster,boxOverrides:{},finalScoreOverride:{our:null,opp:null}};
- Object.assign(g,changes,{score:data.score,status:'Final',note:[g.note,data.note].filter(Boolean).join(' · '),updatedAt:Date.now()});
- if(active)Object.assign(b,structuredClone(changes),{activeGameStatus:g.status,resultNote:g.note});
- (r.support||={})[id]=[];
- if(r.review?.[id])r.review[id].entries={};
- r.revision=(r.revision||0)+1;r.updatedAt=Date.now();
- return true;
-}
-function verifyFilm(state){
- const rs=Object.values(state).filter(r=>r.filmReplacement);
- if(rs.length!==1)throw Error('backup count');
- const r=rs[0],id=r.filmReplacement.game.id;
- const saved=r.box.season.filter(g=>g.id===id);
- const games=buildReport(r).games.filter(g=>g.id===id);
- if(saved.length!==1||games.length!==1||games[0].status!=='Final')throw Error('season');
- const g=games[0],a=g.totals,o=g.opponent,c=g.coach.totals;
- const values=[g.score.our,g.score.opp,a.pts,a.fgm,a.fga,a.tpm,a.tpa,a.ftm,a.fta,a.reb,a.ast,a.stl,a.blk,a.to,a.pf,c.Kill,c['Charge Taken'],c['On the Floor'],o.reb,o.to,o.kills,o.chargesTaken,o.onFloor];
- if(values.join()!=='57,71,57,20,61,7,29,10,13,29,7,10,4,18,15,6,1,6,30,17,7,4,1')throw Error('totals '+values.join());
- return 'one final, backup retained, totals '+values.join();
-}
-async function replaceFilm(){
- const packed=process.env.FILM_REPLACEMENT_V1;
- if(!pool||!packed)return;
- const next=structuredClone(rooms);
- if(!stageFilm(next,packed)){console.log('Film result already saved');return;}
- verifyFilm(next);
- const result=await pool.query("UPDATE courtside_state SET state=$1::jsonb WHERE id='all_rooms' AND state=$2::jsonb RETURNING state",[JSON.stringify(next),JSON.stringify(rooms)]);
- if(result.rowCount!==1)throw Error('concurrent save');
- rooms=result.rows[0].state;
- console.log('Film result '+verifyFilm(rooms));
-}
-
 async function boot(){
  if(cloud){
   const {Pool}=require('pg');
@@ -581,7 +518,18 @@ async function boot(){
  }
  if(migrated){await save();console.log('Updated varsity rosters for '+migrated+' shared session(s).');}
  if(process.env.NODE_ENV==='production'&&!process.env.ADMIN_SETUP_KEY)throw new Error('ADMIN_SETUP_KEY must be set in production.');
- try{await replaceFilm();}catch(e){console.warn('Film result skipped',e.message.slice(0,100));}
+ // Check restored film edits after loading persistent storage. Only log aggregate counts.
+ const replaced=Object.values(rooms).filter(r=>r.filmReplacement?.game);
+ if(replaced.length){
+  const intact=replaced.filter(r=>{
+   const games=(r.box?.season||[]).filter(g=>g.id===r.filmReplacement.game.id);
+   if(games.length!==1||games[0].status!=='Final')return false;
+   const game=games[0],score=game.score;
+   return game.events?.some(e=>e.source==='film-review')&&['Our Team','Opponent'].every((side,i)=>
+    game.events.reduce((n,e)=>n+(e.team===side?Number(e.points)||0:0),0)===score?.[i?'opp':'our']);
+  });
+  console.log('Film backup check: '+intact.length+' unique scored finals for '+replaced.length+' backups.');
+ }
  server.listen(PORT,'0.0.0.0',()=>console.log(`Courtside shared server running on port ${PORT}`));
 }
 boot().catch(e=>{console.error('Startup failed:',e.message);process.exit(1);});
