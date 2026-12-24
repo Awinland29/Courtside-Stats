@@ -1,3 +1,4 @@
+import {autoPace,paceText} from './film-pace.mjs';
 import {localReport,removePendingSample,isBroadcastSample} from './film-local.mjs';
 import {gpuReady,startGPU} from './film-gpu.mjs';
 import {columns,values,comparison,involved,inspect} from './film-report.mjs';
@@ -57,10 +58,12 @@ const html=`
   <button id="fi-choose">Choose game video</button>
   <label id="fi-local-label" hidden>Our jerseys <select id="fi-local-color"><option value="">Choose color</option>${['white','navy','light','dark','gold','black','blue'].map(c=>'<option>'+c+'</option>').join('')}</select></label>
   <label id="fi-speed-label" hidden>Scan speed <select id="fi-speed" aria-describedby="fi-plan">
-   <option value="quick">Quick draft</option><option value="single" selected>Standard</option><option value="double">Double-check</option>
+   <option value="auto" selected>Auto · 30 min target</option><option value="quick">Quick draft</option><option value="single">Standard</option><option value="double">Double-check</option>
   </select></label>
   <button id="fi-generate" type="button" disabled>Generate full report</button>
   <button id="fi-pause" class="secondary" hidden>Pause</button>
+  <button class="fi-link" id="fi-reset" type="button" hidden>Reset scan</button>
+  <button class="fi-link" id="fi-undo-reset" type="button" hidden>Undo reset</button>
   <button class="secondary" id="fi-setup">Scan options</button>
   <button class="secondary" id="fi-split" type="button">Split MP4</button>
   <input type="file" id="fi-clip-input" accept="video/mp4,.mp4" hidden>
@@ -70,8 +73,13 @@ const html=`
   <div id="fi-filename"></div>
   <div id="fi-plan"></div>
   <progress id="fi-meter" max="1" value="0" hidden></progress>
+  <div id="fi-pace"></div>
   <div id="fi-summary"></div>
   <div id="fi-issues"></div>
+ </div>
+ <div class="fi-row" id="fi-review-actions" hidden>
+  <button class="secondary" id="fi-flagged" type="button"></button>
+  <span>Check these first. Other plays can still be wrong or missing.</span>
  </div>
  <div id="fi-clips" class="card" hidden>
   <div class="fi-row">
@@ -247,7 +255,7 @@ export function mount(root,api,localGames){
  const name=n=>'#'+n+(unique[n]?' '+unique[n].name:unique[n]===null?' · check jersey':'');
  const positions=()=>Object.fromEntries(Object.entries(unique).map(([n,p])=>[n,p?.pos]));
  function persist(change=true){
-  if(change)dirty=true;
+  if(change){dirty=true;delete checkpoint.undo;}
   try{
    localStorage.setItem(key,JSON.stringify({draft,rev,dirty,checkpoint,localUrl}));
    status();
@@ -256,6 +264,7 @@ export function mount(root,api,localGames){
  function status(){
   $('sync').textContent=shared()?(dirty?'Saved on this device · changes waiting to save to game':rev?'Saved to this game · film only':'Separate film review · Live stays unchanged'):'Saved on this device · use your box-score link for shared games';
   $('save').hidden=!shared();$('save').disabled=saving||!dirty;
+  resetControls();
   $('reload').hidden=!shared()||!game.saved;
  }
  function link(){
@@ -269,13 +278,15 @@ export function mount(root,api,localGames){
  // Preserve per-file progress, including earlier double-pass scans. A speed
  // change affects only the remaining windows, never the timeline or jersey color.
  function matchesScan(id){
-  return !!source?.file&&['single','double','quick'].some(pace=>id===scanKey(pace));
+  return !!source?.file&&['auto','single','double','quick'].some(pace=>id===scanKey(pace));
  }
  function plan(){
   if(!source?.file||boardMode()||!Number.isFinite(video.duration))return '';
   const pace=speed(),offset=matchesScan(checkpoint.id)&&!checkpoint.done?checkpoint.next||0:0;
   const remaining=Math.max(0,video.duration-offset);
   if(matchesScan(checkpoint.id)&&checkpoint.done)return 'Scan complete. Select a speed only if you want to scan again.';
+  if(pace==='auto')return (offset?'Resume at '+stamp(offset)+' · ':'')+
+   'Targets 30 min after model setup. Uses 1–2 frames/sec and may shrink images to keep up. Check jerseys and substitutions.';
   const reads=Math.ceil(remaining/(pace==='quick'?12:6))+(pace==='double'?Math.ceil(Math.max(0,remaining-.25)/6):0);
   const description=pace==='quick'?'1 frame/sec. Quick plays and substitutions can be missed.':
    pace==='double'?'Two passes. Conflicting reads are flagged for review.':'One pass at 2 frames/sec. Check player credits before saving.';
@@ -309,7 +320,7 @@ export function mount(root,api,localGames){
   $('setup').textContent=busy?'View scan':'Scan options';
   boardSettings();
   $('speed-label').hidden=board||!source?.file||!support;
-  $('speed').disabled=busy;
+  $('speed').disabled=busy;resetControls();
   $('plan').textContent=$('speed-label').hidden||busy?'':plan();
   for(const field of ['file','tab','game','color','court','full'])$(field).disabled=busy;
   $('close').hidden=!source;$('screen').hidden=!source;
@@ -449,7 +460,7 @@ export function mount(root,api,localGames){
   try{
    const data=await api.storeFilm(current.id,rev,JSON.parse(snap));
    if(current!==game)return;
-   game.saved=true;rev=data.revision;dirty=JSON.stringify(draft)!==snap;persist(false);
+   game.saved=true;rev=data.revision;dirty=JSON.stringify(draft)!==snap;delete checkpoint.undo;persist(false);
   }catch(e){if(current===game)warn(e.message);}
   finally{saving=false;status();}
  };
@@ -509,6 +520,35 @@ export function mount(root,api,localGames){
  $('choose').onclick=()=>{fromTop=true;$('input').click();};
  $('file').onclick=()=>{fromTop=false;$('input').click();};
  $('pause').onclick=()=>run?.abort();
+ function resetControls(){
+  const blocked=!loaded||!!run||saving||!!source?.stream;
+  $('reset').hidden=blocked||!!checkpoint.undo||!(checkpoint.report||checkpoint.next||checkpoint.tabEnd||draft.pending.some(e=>e.origin==='ai'||e.origin==='scoreboard'));
+  $('undo-reset').hidden=blocked||!checkpoint.undo;
+ }
+ function replaceScan(nextDraft,nextCheckpoint,nextDirty){
+  // Write a single scoped record first. A quota failure must leave the old scan usable.
+  try{localStorage.setItem(key,JSON.stringify({draft:nextDraft,rev,dirty:nextDirty,checkpoint:nextCheckpoint,localUrl}));}
+  catch{warn('Could not update this device. The scan was left unchanged.');return;}
+  draft=nextDraft;checkpoint=nextCheckpoint;dirty=nextDirty;
+  cancel();warn('');progress('');$('trial').hidden=true;
+  $('span').value='all';$('filter').value='';$('include').value='draft';
+  $('speed').value=checkpoint.report?.pace||'auto';
+  pending=!!draft.pending.length||!draft.rows.length;
+  if(source?.file){video.pause();video.currentTime=0;}
+  status();settings();render();
+ }
+ $('reset').onclick=()=>{
+  if(run||saving||!loaded||source?.stream||checkpoint.undo)return;
+  const kept=draft.pending.filter(e=>!['ai','scoreboard'].includes(e.origin));
+  const count=draft.pending.length-kept.length;
+  if(!confirm('Reset the scan for '+(game.opponent||'this game')+' to 0:00 and clear '+count+' unconfirmed scan suggestions? Confirmed and manual plays stay. You can undo before scanning, editing or saving.'))return;
+  replaceScan({...draft,pending:kept},{undo:{pending:draft.pending,checkpoint,dirty}},dirty||count>0);
+ };
+ $('undo-reset').onclick=()=>{
+  const undo=checkpoint.undo;
+  if(!undo||run||saving||!loaded||source?.stream)return;
+  replaceScan({...draft,pending:undo.pending},undo.checkpoint,undo.dirty);
+ };
  $('generate').onclick=()=>{
   if(run||$('generate').disabled)return;
   if(!source?.file){$('choose').onclick();return;}
@@ -522,7 +562,7 @@ export function mount(root,api,localGames){
   source={file,url:URL.createObjectURL(file),id:file.size+'-'+file.lastModified};
   video.controls=true;video.src=source.url;
   if(!fromTop)$('controls').scrollIntoView({block:'start'});
-  $('speed').value=matchesScan(checkpoint.id)&&!checkpoint.done&&checkpoint.report?.id===checkpoint.id?checkpoint.report.pace||'single':'single';
+  $('speed').value=matchesScan(checkpoint.id)&&!checkpoint.done&&checkpoint.report?.id===checkpoint.id?checkpoint.report.pace||'single':'auto';
   if(matchesScan(checkpoint.id))progress('Last file scan reached '+stamp(checkpoint.next)+'.');
   else progress('');
   settings();
@@ -600,6 +640,7 @@ export function mount(root,api,localGames){
   }
   if(!file)start=Number(checkpoint.tabEnd)||0;
   const mixed=!!start&&(checkpoint.id!==id||!!checkpoint.report?.mixed);
+  const auto=full&&pace==='auto'?autoPace(start&&checkpoint.id===id?checkpoint.report?.timing:undefined):null;
   const config={color:draft.color,nums:Object.keys(unique)};
   if(!test&&!board){
    $('include').value='draft';$('span').value='all';$('filter').value='';$('category').value='box';pending=true;render();
@@ -629,14 +670,17 @@ export function mount(root,api,localGames){
     unreadable=failed?unreadable+1:0;
     if(unreadable>=3)throw Error('The model returned unreadable results repeatedly. Try the other AI mode or a short test.');
     $('meter').value=next/duration;
-    checkpoint.report={id,pace,mixed,done:next>=duration,next,duration};
+    const now=performance.now();
+    const timing=auto?.record(now-started,next,duration,clip);
+    if(auto)started=now;
+    checkpoint.report={id,pace,mixed,done:next>=duration,next,duration,timing};
    }
    const fresh=newSuggestions(seen,plays);
    draft.pending.push(...fresh);
    last=next;
    if(file)checkpoint={...checkpoint,id,next,done:next>=duration,tabEnd:checkpoint.tabEnd,scores:tracker?.state};
    else checkpoint.tabEnd=next;
-   persist(fresh.length>0);
+   delete checkpoint.undo;persist(fresh.length>0);
    if(fresh.length){
     if(!draft.rows.length)pending=true;
     render();
@@ -644,11 +688,11 @@ export function mount(root,api,localGames){
    let eta='';
    if(full){
     if(!fresh.length)scanSummary();
-    const now=performance.now();
-    timings.push((now-started)/(next-clip.at));
-    if(timings.length>12)timings.shift();
-    started=now;
-    if(next<duration){
+    if(!auto&&next<duration){
+     const now=performance.now();
+     timings.push((now-started)/(next-clip.at));
+     if(timings.length>12)timings.shift();
+     started=now;
      const remaining=timings.reduce((sum,n)=>sum+n,0)/timings.length*(duration-next)/60000;
      eta=timings.length<2?' · Measuring speed…':' · About '+Math.max(1,Math.ceil(remaining))+' min left';
     }
@@ -665,7 +709,7 @@ export function mount(root,api,localGames){
    }
    started=performance.now();
    progress(file?'Reading game frames…':'Scanning shared tab. Play the film at normal speed.');
-   if(file)await scanFile(file,start,signal,consume,read,twice,test?start+18:Infinity,quick);
+   if(file)await scanFile(file,start,signal,consume,read,twice,test?start+18:Infinity,quick,auto);
    else await scanTab(video,crop,start,signal,consume,read,(count,ending)=>{
     if(!signal.aborted)progress((ending?'Finishing':'Scanning')+' · '+stamp(last)+' processed · '+count+' clips waiting');
    });
@@ -854,10 +898,18 @@ export function mount(root,api,localGames){
  for(const k of ['span','include','category'])$(k).onchange=()=>{displayStats();renderList();};
  $('download').onclick=()=>download('Film-'+ui('category')+'.csv',csv([[game.date,game.opponent,$('span').disabled?'Full game':$('span').selectedOptions[0].textContent],[$('explain').textContent],...reportRows]),'text/csv;charset=utf-8');
  $('filter').onchange=()=>{cancel();renderList();};
+ $('flagged').onclick=()=>{
+  cancel();$('span').value='all';$('filter').value='issues';
+  pending=draft.pending.some(e=>flags.has(e));
+  displayStats();renderList();$('list').scrollTop=0;
+  $('filter').scrollIntoView({block:'center'});
+ };
  let visible=[];
  function renderList(){
-  $('queue').textContent='Suggestions ('+draft.pending.length+')';
-  $('log').textContent='Confirmed ('+draft.rows.length+')';
+  const shown=e=>(ui('filter')!=='issues'||flags.has(e))&&($('span').disabled||inSpan(e));
+  const n=list=>ui('filter')==='issues'?list.filter(shown).length:list.length;
+  $('queue').textContent='Suggestions ('+n(draft.pending)+')';
+  $('log').textContent='Confirmed ('+n(draft.rows)+')';
   $('queue').setAttribute('aria-pressed',pending);
   $('log').setAttribute('aria-pressed',!pending);
   const filter=ui('filter');
@@ -874,7 +926,7 @@ export function mount(root,api,localGames){
     <button class="secondary" data-act="edit">${pending&&needs?'Review':'Edit'}</button>
     <button class="fi-link" data-act="remove">${pending?'Dismiss':'Remove'}</button></div>
    </div>`;
-  }).join('')||'<p>'+(pending?'Scan the footage for a new draft, or start with the five players on the floor.':'No confirmed plays yet.')+'</p>';
+  }).join('')||'<p>'+(filter==='issues'?'No flags in this view. Check the other tab or select All players.':pending?'Scan the footage for a new draft, or start with the five players on the floor.':'No confirmed plays yet.')+'</p>';
   list.scrollTop=top;
  }
  $('list').onclick=ev=>{
@@ -902,7 +954,8 @@ export function mount(root,api,localGames){
  function scanSummary(){
   const scan=checkpoint.report;
   $('local').hidden=!source?.file&&!scan;
-  const label=scan?.mixed?'Mixed speeds':scan?.pace==='quick'?'Quick draft':scan?.pace==='double'?'Double-check':scan?.pace==='single'?'Standard':'';
+  $('pace').textContent=paceText(scan?.timing,scan?.done);
+  const label=scan?.mixed?'Mixed speeds':scan?.pace==='auto'?'Auto':scan?.pace==='quick'?'Quick draft':scan?.pace==='double'?'Double-check':scan?.pace==='single'?'Standard':'';
   $('summary').textContent=scan?[scan.done?'File scanned':'Partial scan',label,stamp(scan.next)+' / '+stamp(scan.duration),report.summary].filter(Boolean).join(' · '):'';
   $('issues').textContent=scan?.done?report.issues.join(' · '):
    scan?.next>=90&&!report.detected?'No timed player credits yet. If play has started, check our jersey color and whether the clock and numbers are readable.':'';
@@ -914,6 +967,8 @@ export function mount(root,api,localGames){
  function render(){
   const {rows,pending:queue}=draft;
   flags=inspect([...rows,...queue],game.roster);
+  $('review-actions').hidden=!flags.size;
+  $('flagged').textContent='Review flagged plays ('+flags.size+')';
   const r=result=compute(rows,positions(),queue.length);
   report=localReport(draft,game.roster,positions(),review&&sameVideo(game.url||localUrl,review.url)?review:null,flags);
   scanSummary();

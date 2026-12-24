@@ -72,19 +72,24 @@ export async function analyze(model,clip,config,signal){
  const session=await model.clone({signal});
  try{
   const result=await session.prompt([{role:'user',content:[
-   {type:'text',value:prompt(config.color,config.nums.filter(jersey),clip.step)},
+   {type:'text',value:prompt(config.color,config.nums.filter(jersey),clip.step)+' Only use numbered frames 1 through '+clip.count+'.'},
    {type:'image',value:clip.canvas}
   ]}],{responseConstraint:schema,signal});
-  return readPlays(JSON.parse(result),clip.at,clip.count,clip.step);
+  const parsed=JSON.parse(result);
+  if(Array.isArray(parsed?.plays))parsed.plays=parsed.plays.map(p=>
+   Number.isInteger(p?.frame)&&p.frame>=1&&p.frame<=clip.count?p:
+    {frame:1,period:0,side:'unknown',kind:'check',note:'Frame outside this clip. Check the video.'});
+  return readPlays(parsed,clip.at,clip.count,clip.step);
  }finally{session.destroy();}
 }
-function sheet(at,reader){
+function sheet(at,reader,columns=4){
  if(reader)return {at,reader,count:0,samples:[]};
  const canvas=document.createElement('canvas');
- canvas.width=416*4;canvas.height=253*4;
+ const cellWidth=columns===5?320:416,cellHeight=columns===5?200:253;
+ canvas.width=cellWidth*columns;canvas.height=cellHeight*columns;
  const ctx=canvas.getContext('2d',{alpha:false});
  ctx.font='bold 17px sans-serif';ctx.fillStyle='#fff';
- return {canvas,ctx,at,count:0};
+ return {canvas,ctx,at,count:0,columns,cellWidth,cellHeight};
 }
 function frame(clip,video,crop,pre=false){
  if(clip.reader){
@@ -94,13 +99,13 @@ function frame(clip,video,crop,pre=false){
   }
   return;
  }
- const {ctx}=clip;
- const i=pre?0:++clip.count,x=(i%4)*416,y=Math.floor(i/4)*253;
+ const {ctx,columns,cellWidth,cellHeight}=clip;
+ const i=pre?0:++clip.count,x=(i%columns)*cellWidth,y=Math.floor(i/columns)*cellHeight;
  const w=video.videoWidth,h=video.videoHeight;
  if(!w||!h||video.readyState<2)throw Error('Waiting for a readable frame. Check the source and try again.');
  const [l,t,r,b]=crop||[0,0,1,1];
- const sw=(r-l)*w,sh=(b-t)*h,scale=Math.min(416/sw,233/sh);
- ctx.drawImage(video,l*w,t*h,sw,sh,x+(416-sw*scale)/2,y+20+(233-sh*scale)/2,sw*scale,sh*scale);
+ const sw=(r-l)*w,sh=(b-t)*h,scale=Math.min(cellWidth/sw,(cellHeight-20)/sh);
+ ctx.drawImage(video,l*w,t*h,sw,sh,x+(cellWidth-sw*scale)/2,y+20+(cellHeight-20-sh*scale)/2,sw*scale,sh*scale);
  ctx.fillText(pre?'PRE':String(i),x+8,y+16);
 }
 function mediaWait(v,event,signal){
@@ -114,10 +119,9 @@ function mediaWait(v,event,signal){
  });
 }
 // A second, silent decoder leaves the user's review player and playhead untouched.
-export async function scanFile(url,start,signal,process,reader,doubleRead=false,until=Infinity,quick=false){
+export async function scanFile(url,start,signal,process,reader,doubleRead=false,until=Infinity,quick=false,auto=null){
  const v=document.createElement('video');v.muted=true;v.preload='auto';v.playsInline=true;
- const step=quick&&!reader&&!doubleRead?1:.5;
- const span=12*step;
+ const fixed={columns:4,frames:12,step:quick&&!reader&&!doubleRead?1:.5};
  // Prefetch at most one window. Only the consumer can advance the saved cursor.
  // The decoder has its own cancellation so a failed inference ends a pending seek.
  const decoder=new AbortController();
@@ -138,11 +142,12 @@ export async function scanFile(url,start,signal,process,reader,doubleRead=false,
    let clip;
    try{
     decoder.signal.throwIfAborted();
-    clip=sheet(at,reader);
+    const {columns,frames,step}=auto&&!reader&&!doubleRead?auto.layout():fixed;
+    clip=sheet(at,reader,columns);
     clip.step=step;
     if(doubleRead&&!reader&&at+.25<limit)clip.second=sheet(at+.25);
     const targets=clip.second?[clip,clip.second]:[clip];
-    for(let i=at>=step&&!reader?-1:0;i<12&&at+i*step<limit;i++){
+    for(let i=at>=step&&!reader?-1:0;i<frames&&at+i*step<limit;i++){
      for(const target of targets){
       const sec=target.at+i*step;
       if(sec>=limit)continue;
@@ -153,20 +158,20 @@ export async function scanFile(url,start,signal,process,reader,doubleRead=false,
       frame(target,v,null,i<0);
      }
     }
-    return {clip};
+    return {clip,next:Math.min(limit,at+frames*step)};
    }catch(error){
     release(clip);
     return {error};
    }
   }
   ahead=prepare(start);
-  for(let at=start;at<limit;at+=span){
+  while(ahead){
    const item=await ahead;
    ahead=null;
    if(item.error)throw item.error;
    try{
     signal.throwIfAborted();
-    const next=Math.min(limit,at+span);
+    const {next}=item;
     if(!reader&&next<limit)ahead=prepare(next);
     await process(item.clip,next,limit);
     signal.throwIfAborted();

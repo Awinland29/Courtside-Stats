@@ -46,7 +46,9 @@ test('full report scans a local file with a simulated image model, keeps unverif
   load(){} removeAttribute(){}
  }
  let calls=0,uploads=0;
+ let agree=false;
  const globals={
+  confirm:()=>agree,
   location:{hash:''},window:{addEventListener(){}},Option:class {constructor(label,value){this.value=value;}},
   localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)},
   fetch:()=>{uploads++;throw Error('No network allowed');},
@@ -75,6 +77,9 @@ test('full report scans a local file with a simulated image model, keeps unverif
   const file=new Blob(['test'],{type:'video/mp4'});$('input').files=[file];$('input').onchange();
   $('local-color').value='dark';$('local-color').onchange();
   assert.equal($('generate').disabled,false);
+  assert.equal($('speed').value,'auto');
+  assert.match($('plan').textContent,/Targets 30 min/);
+  $('speed').value='single';$('speed').onchange();
   assert.equal($('speed').value,'single');
   assert.match($('plan').textContent,/2 AI reads/);
   await $('generate').onclick();
@@ -117,6 +122,56 @@ test('full report scans a local file with a simulated image model, keeps unverif
   assert.match(feedback[2][0],/min left/);
   assert.match(feedback[3][1],/No timed player credits/);
   assert.equal(JSON.parse(stored.get(savedKey)).checkpoint.report.done,true);
+  assert.equal(uploads,0);
+  $('close').onclick();
+  // Protect all confirmed events and manual pending work, even after reload.
+  const before=JSON.parse(stored.get(savedKey));
+  const manual={...play('floor','8',1,328),origin:'film'};
+  const confirmed=play('three','8',1,324);
+  before.draft.rows=[confirmed];
+  before.draft.pending=[play('two','7',1,345),{...play('check','',1,150),origin:'scoreboard'},manual];
+  stored.set(savedKey,JSON.stringify(before));
+  stored.set('unrelated-game','untouched');
+  await $('game').onchange();
+  assert.equal($('reset').hidden,false);
+  assert.equal($('review-actions').hidden,false);
+  $('flagged').onclick();
+  assert.equal($('filter').value,'issues');
+  assert.match($('list').innerHTML,/against roster/);
+  assert.ok(!$('list').innerHTML.includes('Floor touch'));
+  $('reset').onclick();
+  assert.deepEqual(JSON.parse(stored.get(savedKey)),before);
+  agree=true;
+  const writer=globalThis.localStorage.setItem;
+  globalThis.localStorage.setItem=()=>{throw Error('quota');};
+  $('reset').onclick();
+  assert.deepEqual(JSON.parse(stored.get(savedKey)),before);
+  assert.match($('warning').textContent,/left unchanged/);
+  globalThis.localStorage.setItem=writer;
+  $('reset').onclick();
+  const after=JSON.parse(stored.get(savedKey));
+  assert.deepEqual(after.draft.rows,[confirmed]);
+  assert.deepEqual(after.draft.pending,[manual]);
+  assert.equal(after.checkpoint.next,undefined);
+  assert.equal(after.checkpoint.report,undefined);
+  await $('game').onchange();
+  assert.equal($('undo-reset').hidden,false);
+  $('undo-reset').onclick();
+  assert.deepEqual(JSON.parse(stored.get(savedKey)),before);
+  $('input').files=[file];$('input').onchange();
+  $('reset').onclick();
+  assert.equal($('speed').value,'auto');
+  assert.equal($('generate').textContent,'Generate full report');
+  assert.equal($('video').currentTime,0);
+  await $('generate').onclick();
+  const rescanned=JSON.parse(stored.get(savedKey));
+  assert.equal(rescanned.checkpoint.report.pace,'auto');
+  assert.equal(rescanned.checkpoint.next,144);
+  assert.equal(rescanned.checkpoint.undo,undefined);
+  assert.match($('pace').textContent,/Scan time/);
+  assert.deepEqual(rescanned.draft.rows,[confirmed]);
+  assert.deepEqual(rescanned.draft.pending,[manual]);
+  assert.equal(stored.get('unrelated-game'),'untouched');
   assert.equal(uploads,0);
   $('close').onclick();
  }finally{Object.assign(globalThis,old);}

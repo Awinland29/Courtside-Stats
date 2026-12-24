@@ -25,3 +25,16 @@ test('second read disagreement keeps uncertain points out of player box',()=>{
  assert.equal(rows.length,3);
  assert.equal(projection(reconcile([three],[{...three,at:10.25}])).us.pts,3);
 });
+
+test('review list locates suspect clock reads, off-court credits and invalid exchanges',()=>{
+ const lineup=evt('lineup','0 1 2 3 4','','us',480);
+ const swapped={...evt('sub','1','5','us',410),at:11,origin:'ai'};
+ const suspect={...three,at:15,origin:'ai'};
+ const badTime={...evt('orb','4','','us',405),at:20,origin:'ai'};
+ const invalid=evt('sub','1','6','us',300);
+ const flags=inspect([lineup,swapped,suspect,badTime,invalid],[]);
+ assert.equal(flags.size,3);
+ assert.match(flags.get(suspect)[0],/off court/);
+ assert.match(flags.get(badTime)[0],/clock/);
+ assert.match(flags.get(invalid)[0],/Substitution/);
+});

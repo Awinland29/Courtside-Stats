@@ -1,5 +1,5 @@
 // Only the independent film ledger feeds these views.
-import {period,five,validate} from './film-stats.mjs';
+import {period,five,validate,ordered} from './film-stats.mjs';
 const div=(a,b)=>b>0?a/b:null;
 const pct=(a,b)=>b>0?(100*a/b).toFixed(1)+'%':'—';
 const ratio=(a,b)=>div(a,b)?.toFixed(2)??'—';
@@ -48,7 +48,8 @@ export function inspect(rows,roster){
  const count=new Map();
  for(const [,n] of roster||[])count.set(String(n),1+(count.get(String(n))||0));
  for(const e of rows){
-  if(validate(e))add(e,'Check play, period and clock');
+  if(e.kind==='check')add(e,'Unclear action. Review the clip.');
+  else if(validate(e))add(e,validate(e));
   if(e.side==='us'){
    const ids=e.kind==='lineup'?five(e.n):[e.n,e.a].filter(Boolean);
    if(!e.n&&!['end','mark','kill','stop','pass','charge','floor'].includes(e.kind))add(e,'Missing jersey');
@@ -57,6 +58,32 @@ export function inspect(rows,roster){
   const sig=JSON.stringify([e.q,e.left,e.kind,e.side,e.n,e.a]);
   if(e.q&&e.left!=null&&seen.has(sig)&&!['ft','ftMiss','mark'].includes(e.kind))add(e,'Possible duplicate at the same clock');
   seen.set(sig,e);
+ }
+ // Use source order to locate possible replays or clock misreads. The
+ // confirmed box score is still computed from the game clock.
+ let prior;
+ for(const e of rows.filter(e=>e.origin==='ai'&&Number.isFinite(e.at)&&!validate(e)).sort((a,b)=>a.at-b.at)){
+  if(prior&&e.at>prior.at&&(e.q<prior.q||e.q===prior.q&&e.left>prior.left+2))
+   add(e,'Period or clock out of sequence. Check for a replay or a clock error.');
+  prior=e;
+ }
+ // Flag the specific credit or exchange when a usable lineup contradicts it.
+ let q=0,court=null,started=false;
+ for(const e of ordered(rows.filter(e=>!validate(e)&&e.side==='us'))){
+  if(q!==e.q){q=e.q;court=null;started=false;}
+  if(e.kind==='lineup'){
+   if(started){add(e,'Multiple starting fives in this period.');court=null;}
+   else court=new Set(five(e.n));
+   started=true;continue;
+  }
+  if(!court)continue;
+  if(e.kind==='sub'){
+   if(!court.has(e.n)||court.has(e.a)){
+    add(e,'Substitution conflicts with the five on court.');court=null;
+   }else{court.delete(e.n);court.add(e.a);}
+   continue;
+  }
+  for(const id of [e.n,e.a])if(id&&!court.has(id))add(e,'#'+id+' appears off court. Check the jersey or a missing sub.');
  }
  return issues;
 }

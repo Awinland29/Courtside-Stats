@@ -144,3 +144,40 @@ test('failure while preparing the next clip does not discard the last successful
  assert.deepEqual(completed,[6]);
  assert.ok(canvases.every(c=>c.width===0));
 });
+
+import {autoPace,paceText} from '../public/film-pace.mjs';
+test('Auto uses real clip times to change sampling without skipping or repeating video',async t=>{
+ const {times}=localVideo(t,3600.4);
+ const runner=autoPace();
+ const steps=new Set();
+ let cursor=0,measurement,calls=0;
+ await scanFile('blob:game',0,new AbortController().signal,async(clip,next,total)=>{
+  assert.equal(clip.at,cursor);
+  assert.ok(clip.count>=1&&clip.count<=24);
+  assert.equal(next,Math.min(total,cursor+clip.count*clip.step));
+  assert.ok(clip.canvas.width*clip.canvas.height<=1664*1012);
+  steps.add(clip.columns+'x'+clip.step);
+  calls++;
+  const delay=calls<18?10000:1800;
+  measurement=runner.record(delay,next,total,clip);
+  cursor=next;
+ },null,false,Infinity,false,runner);
+ assert.equal(cursor,3600.4);
+ assert.ok(steps.has('4x1')&&steps.has('5x1')&&steps.has('4x0.5'));
+ assert.ok(times.every(t=>t>=0&&t<3600.4));
+ assert.equal(measurement.remaining,0);
+ assert.match(paceText(measurement,true),/Scan time/);
+});
+test('Auto reports a slow device honestly and carries active time across pauses',()=>{
+ const speed=autoPace();
+ const clip={columns:4,step:1};
+ const first=speed.record(18000,15,3600,clip);
+ assert.match(paceText(first,false),/Measuring/);
+ speed.record(18000,30,3600,clip);
+ const third=speed.record(18000,45,3600,clip);
+ assert.equal(third.over,true);
+ assert.match(paceText(third,false),/over 30 min/);
+ const reloaded=autoPace(third);
+ assert.equal(reloaded.layout().frames,24);
+ assert.equal(reloaded.record(17000,69,3600,clip).elapsed,71000);
+});
