@@ -34,6 +34,18 @@ function token(){return crypto.randomBytes(24).toString('base64url');}
 // Historical play logs, coach tags, box corrections, opponents and scores stay
 // untouched. The original full roster remains in the roster library as backup.
 const VARSITY_ROSTER_NAME='Heritage Hall Varsity';
+// Game-specific Film defaults, matched only against the operator's roster.
+// One-way lookup keeps literal roster names out of the source. A saved DNP
+// list (including an empty list) always supersedes the initial suggestion.
+const filmDnpKeys=new Set(['d928e65931f8743276ce92cd89922f3a58faca63daace3242376380b8a9f3f72']);
+function filmDefaults(g){
+ const ids=[];
+ for(const [name,n] of g.roster||[]){
+  const entry=[g.date,g.opponent,n,name].map(x=>String(x).trim().toLowerCase().replace(/\s+/g,' ')).join('|');
+  if(filmDnpKeys.has(crypto.createHash('sha256').update(entry).digest('hex')))ids.push(String(n));
+ }
+ return ids;
+}
 function isHeritageRoster(name){return name==='Heritage Hall'||name===VARSITY_ROSTER_NAME;}
 function sameRoster(a,b){return JSON.stringify(a)===JSON.stringify(b);}
 function normalizeVarsityGames(box){
@@ -327,7 +339,7 @@ async function api(req,res,url){
   if(!eventId&&req.method==='GET'){
    return json(res,200,{games:games.map(g=>({
     id:g.id,date:g.date,opponent:g.opponent,rosterName:g.rosterName,
-    roster:(g.roster||[]).map(p=>p.slice(0,3)),
+    roster:(g.roster||[]).map(p=>p.slice(0,3)),defaultDnp:filmDefaults(g),
     url:room.review?.[g.id]?.hudlUrl||'',saved:!!room.film?.[g.id]
    }))});
   }
@@ -345,12 +357,14 @@ async function api(req,res,url){
    Object.keys(e).every(k=>['q','left','kind','side','at','origin','note','n','a'].includes(k));
   if(!d||!Array.isArray(d.rows)||!Array.isArray(d.pending)||d.rows.length+d.pending.length>4000||
     !['','white','navy','dark','light','gold','blue','black'].includes(d.color)||
+    (d.dnp!==undefined&&(!Array.isArray(d.dnp)||d.dnp.length>110||!d.dnp.every(n=>typeof n==='string'&&/^\d{1,2}$/.test(n))||new Set(d.dnp).size!==d.dnp.length))||
+    (d.fullGame!==undefined&&typeof d.fullGame!=='boolean')||
     !d.rows.every(e=>isRow(e)&&!validate(e))||!d.pending.every(isRow)||
     JSON.stringify(d).length>800000)return err(res,400,'Invalid film data');
   room.film||={};
   const revision=room.film[gid]?.revision||0;
   if(b.revision!==revision)return err(res,409,'A newer film review is saved. Export this copy before reloading the saved review.');
-  room.film[gid]={revision:revision+1,draft:{rows:d.rows,pending:d.pending,color:d.color}};
+  room.film[gid]={revision:revision+1,draft:{rows:d.rows,pending:d.pending,color:d.color,dnp:d.dnp,fullGame:d.fullGame}};
   await save();
   return json(res,200,{revision:revision+1});
  }

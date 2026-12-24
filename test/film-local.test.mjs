@@ -176,3 +176,40 @@ test('full report scans a local file with a simulated image model, keeps unverif
   $('close').onclick();
  }finally{Object.assign(globalThis,old);}
 });
+
+import {screenFilm,inactiveCredit} from '../public/film-local.mjs';
+test('game DNP blocks both sides of our substitutions, starters and assists but not opponents or #00',()=>{
+ const excluded=[play('two','0',1,405),play('drb','0',1,392),play('two','4',1,394,'us','0'),
+ play('sub','0',1,335,'us','4'),play('sub','4',1,332,'us','0'),play('lineup','0 1 2 3 4',1,480)];
+ const keep=[play('two','00',1,412),play('three','0',1,376,'opp')];
+ const draft={dnp:['0'],rows:excluded.slice(0,1),pending:[...excluded.slice(1),...keep]};
+ const screen=screenFilm(draft,[]);
+ assert.equal(screen.blocked.size,6);
+ assert.deepEqual(screen.rows,[]);assert.deepEqual(screen.accepted,keep);
+ const r=localReport(draft,[],{},null,screen);
+ assert.equal(r.box.us.pts,2);assert.equal(r.box.opp.pts,3);
+ assert.equal(r.box.us.ast,0);assert.equal(r.box.us.drb,0);
+ assert.equal(r.canShowImpact,false);assert.ok(!r.projected.players.some(e=>e.id==='0'));
+ assert.match(inactiveCredit(excluded[4],draft.dnp),/DNP/);
+ assert.equal(inactiveCredit(excluded[4],[]),'');
+ assert.equal(draft.rows.length,1);assert.equal(draft.pending.length,7);
+});
+test('two impossibly early buzzers hold AI totals and leave confirmed evidence intact',()=>{
+ const confirmed=play('two','4',1,424);
+ const draft={fullGame:true,rows:[confirmed],pending:[play('end','',1,0),play('end','',2,0),play('three','1',1,390)]};
+ const screen=screenFilm(draft,[]);
+ assert.equal(screen.hold,true);
+ assert.equal(screen.earlyEnds,2);
+ const report=localReport(draft,[],{},null,screen);
+ assert.equal(report.box.us.pts,2);
+ assert.equal(report.projected.periods.filter(p=>p.complete).length,0);
+ assert.equal(screenFilm({...draft,fullGame:false},[]).earlyEnds,0);
+});
+test('a large majority of suspect AI reads is held without deleting or reallocating credits',()=>{
+ const pending=Array.from({length:118},(_,i)=>play('drb',i<82?'0':'4',1,480-i));
+ const draft={dnp:['0'],pending,rows:[]};
+ const screen=screenFilm(draft,[]);
+ assert.equal(screen.bad,82);assert.equal(screen.hold,true);assert.equal(screen.accepted.length,0);
+ assert.equal(localReport(draft,[],{},null,screen).box.us.drb,0);
+ assert.equal(pending.length,118);
+});

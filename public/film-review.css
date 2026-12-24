@@ -288,3 +288,8 @@ body.collab-coach #filmReviewNav,body.collab-coach #filmReview{display:none!impo
 #fi-meter{width:100%;accent-color:#193d61;height:10px}
 #fi-summary{color:#183453;font-weight:700}
 #fi-issues{color:#8c4a04}
+#fi-availability summary{cursor:pointer;width:fit-content;color:#173653;font-weight:700;font-size:13px}
+#filmIndependent #fi-dnp{border:0;display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 0;margin:0;min-width:0}
+#filmIndependent #fi-dnp label{font-size:13px;cursor:pointer}
+#filmIndependent #fi-dnp input{min-height:0;margin:0;accent-color:#193d61}
+#fi-quality{padding:10px 14px;color:#714009;background:#fff4dc;border-left:3px solid #bc8025;font-size:13px;font-weight:650}

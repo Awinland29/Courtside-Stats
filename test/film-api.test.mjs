@@ -43,6 +43,10 @@ test('private film save is versioned, never part of live, audit or partner respo
   assert.deepEqual(await call('/film/g1',owner,{draft,revision:0},'PUT'),{revision:1});
   await call('/film/g1',owner,{draft,revision:0},'PUT',409);
   assert.deepEqual(await call('/film/g1',owner),{revision:1,draft});
+  await call('/film/g1',owner,{draft:{...draft,dnp:['0','0']},revision:1},'PUT',400);
+  await call('/film/g1',owner,{draft:{...draft,dnp:['00'],fullGame:true},revision:1},'PUT');
+  const stored=(await call('/film/g1',owner)).draft;
+  assert.deepEqual(stored.dnp,['00']);assert.equal(stored.fullGame,true);
   assert.deepEqual(await call('/review',owner),links);
   assert.deepEqual(await call('/state',owner),prior);
   assert.equal((await call('/state',coach)).film,undefined);

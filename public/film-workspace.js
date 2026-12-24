@@ -1,7 +1,7 @@
 import {autoPace,paceText} from './film-pace.mjs';
-import {localReport,removePendingSample,isBroadcastSample} from './film-local.mjs';
+import {screenFilm,inactiveCredit,localReport,removePendingSample,isBroadcastSample} from './film-local.mjs';
 import {gpuReady,startGPU} from './film-gpu.mjs';
-import {columns,values,comparison,involved,inspect} from './film-report.mjs';
+import {columns,values,comparison,involved} from './film-report.mjs';
 import {readCheckpoints,sameVideo,scoring} from './film-checkpoints.mjs';
 import {reader,layout,scoreTracker} from './film-score.mjs';
 import {kinds,period,lengthOf,stamp,parseClock,jersey,ordered,validate,compute,projection} from './film-stats.mjs';
@@ -54,6 +54,12 @@ const html=`
  </div>
  <div class="fi-row fi-small"><span id="fi-sync" role="status"></span><button type="button" class="fi-link" id="fi-reload" hidden>Load saved copy</button></div>
  <div id="fi-warning" role="alert" hidden></div>
+ <details id="fi-availability" hidden>
+  <summary id="fi-dnp-title">Did not play</summary>
+  <p>Check players who sat out this game. Their credits stay in the log for review and are excluded from film totals.</p>
+  <fieldset id="fi-dnp" aria-label="Players who did not play"></fieldset>
+ </details>
+ <div id="fi-quality" role="alert" hidden></div>
  <div class="fi-row" id="fi-start">
   <button id="fi-choose">Choose game video</button>
   <label id="fi-local-label" hidden>Our jerseys <select id="fi-local-color"><option value="">Choose color</option>${['white','navy','light','dark','gold','black','blue'].map(c=>'<option>'+c+'</option>').join('')}</select></label>
@@ -253,6 +259,22 @@ export function mount(root,api,localGames){
   }
  }
  const name=n=>'#'+n+(unique[n]?' '+unique[n].name:unique[n]===null?' · check jersey':'');
+ const inactive=()=>draft.dnp||[];
+ const activeNumbers=()=>Object.keys(unique).filter(n=>!inactive().includes(n)&&unique[n]);
+ function availability(){
+  const ids=[...new Set([...Object.keys(unique),...inactive()])].sort((a,b)=>+a- +b);
+  $('availability').hidden=!ids.length;
+  $('dnp-title').textContent='Did not play · '+(inactive().length?inactive().map(n=>'#'+n).join(', '):'Select players');
+  $('dnp').innerHTML=ids.map(n=>'<label><input type="checkbox" value="'+esc(n)+'" '+(inactive().includes(n)?'checked':'')+'>'+esc(name(n))+'</label>').join('');
+ }
+ $('dnp').onchange=event=>{
+  if(!loaded||run||saving)return;
+  const n=event.target.value;
+  if(!jersey(n))return;
+  const ids=new Set(inactive());
+  if(event.target.checked)ids.add(n);else ids.delete(n);
+  draft.dnp=[...ids];persist();availability();render();
+ };
  const positions=()=>Object.fromEntries(Object.entries(unique).map(([n,p])=>[n,p?.pos]));
  function persist(change=true){
   if(change){dirty=true;delete checkpoint.undo;}
@@ -264,6 +286,7 @@ export function mount(root,api,localGames){
  function status(){
   $('sync').textContent=shared()?(dirty?'Saved on this device · changes waiting to save to game':rev?'Saved to this game · film only':'Separate film review · Live stays unchanged'):'Saved on this device · use your box-score link for shared games';
   $('save').hidden=!shared();$('save').disabled=saving||!dirty;
+  $('dnp').disabled=!!run||saving||!loaded;
   resetControls();
   $('reload').hidden=!shared()||!game.saved;
  }
@@ -320,7 +343,7 @@ export function mount(root,api,localGames){
   $('setup').textContent=busy?'View scan':'Scan options';
   boardSettings();
   $('speed-label').hidden=board||!source?.file||!support;
-  $('speed').disabled=busy;resetControls();
+  $('speed').disabled=busy;$('dnp').disabled=busy||saving||!loaded;resetControls();
   $('plan').textContent=$('speed-label').hidden||busy?'':plan();
   for(const field of ['file','tab','game','color','court','full'])$(field).disabled=busy;
   $('close').hidden=!source;$('screen').hidden=!source;
@@ -402,6 +425,9 @@ export function mount(root,api,localGames){
   rev=(useLocal?local.rev:data?.revision)||0;
   dirty=!!(useLocal&&local.dirty);
   checkpoint=useLocal?local.checkpoint||{}:{};
+  if(!Array.isArray(draft.dnp)&&g.defaultDnp?.length)draft.dnp=[...g.defaultDnp];
+  if(checkpoint.report?.duration>=1920)draft.fullGame=true;
+  $('availability').open=false;availability();
   localUrl=shared()?'':local?.localUrl||'';
   if(dirty&&data&&rev!==data.revision)warn('Another copy changed. Export your local review before loading the saved copy.');
   // Older versions inserted a broadcast example into otherwise empty drafts.
@@ -641,7 +667,7 @@ export function mount(root,api,localGames){
   if(!file)start=Number(checkpoint.tabEnd)||0;
   const mixed=!!start&&(checkpoint.id!==id||!!checkpoint.report?.mixed);
   const auto=full&&pace==='auto'?autoPace(start&&checkpoint.id===id?checkpoint.report?.timing:undefined):null;
-  const config={color:draft.color,nums:Object.keys(unique)};
+  const config={color:draft.color,nums:activeNumbers()};
   if(!test&&!board){
    $('include').value='draft';$('span').value='all';$('filter').value='';$('category').value='box';pending=true;render();
   }
@@ -651,7 +677,8 @@ export function mount(root,api,localGames){
   run=controller;warn('');settings();progress(board?'Reading scoreboard…':'Preparing the on-device model…');
   if(full){$('meter').hidden=false;$('meter').value=start/(video.duration||1);}
   let model,wake,last=start,unreadable=0;
-  const seen=[...draft.rows,...draft.pending].filter(e=>board?e.origin==='scoreboard':e.origin!=='scoreboard');
+  const seen=[...draft.rows,...draft.pending].filter(e=>!inactiveCredit(e,inactive())&&(board?e.origin==='scoreboard':e.origin!=='scoreboard'));
+  const alreadyHeld=!!screen?.hold;
   const consume=async(clip,next,duration)=>{
    signal.throwIfAborted();
    let plays=board?tracker.process(clip.samples,clip.at):await analyze(model,clip,config,signal);
@@ -673,6 +700,7 @@ export function mount(root,api,localGames){
     const now=performance.now();
     const timing=auto?.record(now-started,next,duration,clip);
     if(auto)started=now;
+    draft.fullGame=duration>=1920;
     checkpoint.report={id,pace,mixed,done:next>=duration,next,duration,timing};
    }
    const fresh=newSuggestions(seen,plays);
@@ -684,6 +712,8 @@ export function mount(root,api,localGames){
    if(fresh.length){
     if(!draft.rows.length)pending=true;
     render();
+    if(full&&!alreadyHeld&&screen.hold&&next<duration)
+     throw Error('Too many conflicting reads. Review the flagged clips before continuing.');
    }
    let eta='';
    if(full){
@@ -750,7 +780,7 @@ export function mount(root,api,localGames){
   $('who').querySelector('span').textContent=lineup?'Five jersey numbers':sub?'Out':'Jersey';
   $('other').querySelector('span').textContent=sub?'In':'Assist';
   $('advice').textContent=(editing?.note?editing.note+' · ':'')+(lineup?
-   'Separate jersey numbers with spaces. '+Object.keys(unique).map(name).join(', '):
+   'Separate jersey numbers with spaces. '+activeNumbers().map(name).join(', '):
    k==='stop'?'Choose the defense that got the stop. Use only for a scoreless possession with no other ending recorded.':
    k==='kill'?'Previous manual tag. Automatic totals use possession endings only.':
    sub?'Use the game clock when the player enters.':'Use the scoreboard clock. Leave an unclear jersey blank for team credit.');
@@ -785,9 +815,11 @@ export function mount(root,api,localGames){
  for(const [id,k] of [['five','lineup'],['sub','sub'],['end','end'],['add','two']])$(id).onclick=()=>edit(null,k);
  $('cancel').onclick=cancel;
  function commit(next,old){
+  const why=inactiveCredit(next,inactive());
+  if(why)return why;
   const rows=draft.rows.slice(),index=rows.indexOf(old);
   if(index===-1)rows.push(next);else rows[index]=next;
-  const current=rows.filter(r=>r.q===next.q);
+  const current=rows.filter(r=>r.q===next.q&&!inactiveCredit(r,inactive()));
   if(['lineup','end'].includes(next.kind)&&current.filter(e=>e.kind===next.kind).length>1)
    return 'That period already has this marker. Edit it in Confirmed.';
   const check=compute(current);
@@ -813,7 +845,7 @@ export function mount(root,api,localGames){
  };
  $('queue').onclick=()=>{pending=true;cancel();renderList();};
  $('log').onclick=()=>{pending=false;cancel();renderList();};
- let reportRows=[],flags=new Map();
+ let reportRows=[],flags=new Map(),screen=null;
  const inSpan=e=>{
   const v=ui('span');
   return v==='all'||(v==='first'?e.q===1||e.q===2:v==='second'?e.q===3||e.q===4:v==='ot'?e.q>4:e.q===+v);
@@ -822,17 +854,17 @@ export function mount(root,api,localGames){
   const cat=ui('category'),full=ui('span')==='all',minutes=cat==='impact'||cat==='court';
   $('span').disabled=minutes;
   $('include').disabled=false;
-  const rows=draft.rows.filter(e=>minutes||inSpan(e));
+  const rows=screen.rows.filter(e=>minutes||inSpan(e));
   const queue=draft.pending.filter(inSpan);
-  const proposed=!minutes&&ui('include')==='draft'?queue.filter(e=>(!checkpoint.report||e.origin!=='ai'||!validate(e))&&e.kind!=='check'&&e.side!=='unknown'&&!rotation.includes(e.kind)&&!flags.get(e)?.some(m=>m.startsWith('Check #')||m.startsWith('Possible duplicate'))):[];
+  const proposed=!minutes&&ui('include')==='draft'?screen.accepted.filter(e=>inSpan(e)&&!rotation.includes(e.kind)):[];
   const input=[...rows,...proposed];
   // Count over the entire timeline, then filter on the third stop so a
   // streak spanning two periods is credited exactly once.
   const withDraft=!minutes&&ui('include')==='draft';
-  const timeline=withDraft?[...draft.rows,...draft.pending.filter(e=>!flags.get(e)?.some(msg=>msg.startsWith('Possible duplicate')))]:draft.rows;
+  const timeline=withDraft?[...screen.rows,...screen.accepted]:screen.rows;
   const draftMinutes=minutes&&ui('include')==='draft'&&draft.pending.length>0;
   const r=minutes?(draftMinutes?report.projected:result):projection(input,timeline,inSpan);
-  const roster=Object.keys(unique);
+  const roster=[...Object.keys(unique),...inactive()];
   const players=new Map(r.players.map(p=>[p.id,p]));
   const ids=[...new Set([...players.keys(),...roster,...rows.filter(e=>e.kind==='lineup').flatMap(e=>e.n.split(/[\s,]+/).filter(jersey))])].sort((a,b)=>+a- +b);
   const hasActions=input.some(e=>!rotation.includes(e.kind));
@@ -868,6 +900,7 @@ export function mount(root,api,localGames){
    const blank=()=>header.slice(1).map(()=>'—');
    const pm=hasLineups?new Map(impact(r,id=>id).map(([id,...vals])=>[id,vals])):null;
    body=ids.map(id=>{
+    if(inactive().includes(id))return [name(id)+' · DNP',...blank()];
     const p=players.get(id);
     if(!p||minutes&&!hasLineups)return [name(id),...blank()];
     return [name(id),...(cat==='impact'?pm.get(id):values(p,r.us,cat))];
@@ -965,12 +998,17 @@ export function mount(root,api,localGames){
   }
  }
  function render(){
-  const {rows,pending:queue}=draft;
-  flags=inspect([...rows,...queue],game.roster);
+  screen=screenFilm(draft,game.roster);
+  const {rows,hold,bad,aiCount,blocked}=screen;
+  const queue=draft.pending;
+  flags=screen.flags;
+  const warning=hold?'Unreliable scan · '+bad+' of '+aiCount+' AI suggestions flagged. All unconfirmed AI plays are excluded. Check the video before crediting any play.':
+   blocked.size?blocked.size+' plays excluded for a DNP or an impossible game clock. Review the clips to correct them.':'';
+  $('quality').hidden=!warning;$('quality').textContent=warning;
   $('review-actions').hidden=!flags.size;
   $('flagged').textContent='Review flagged plays ('+flags.size+')';
   const r=result=compute(rows,positions(),queue.length);
-  report=localReport(draft,game.roster,positions(),review&&sameVideo(game.url||localUrl,review.url)?review:null,flags);
+  report=localReport(draft,game.roster,positions(),review&&sameVideo(game.url||localUrl,review.url)?review:null,screen);
   scanSummary();
   if(r.players.some(p=>unique[p.id]===null))for(const p of r.players)delete p.bpm;
   const current=r.periods.at(-1);
@@ -1014,7 +1052,7 @@ export function mount(root,api,localGames){
     ['Draft team comparison','Us','Opponent'],...comparison(p),[]);
    if(report.canShowImpact)draftRows.push(['Unverified minutes and impact'],impactLabels,...impact(report.projected,name),[],stintLabels,...lineups(report.projected),[]);
   }
-  const all=[['Film only',game.date,game.opponent],...reference,...draftRows,['Confirmed box score'],['Player',...labels],...boxRows(r),[],
+  const all=[['Film only',game.date,game.opponent],['Did not play',...inactive().map(name)],...reference,...draftRows,['Confirmed box score'],['Player',...labels],...boxRows(r),[],
    ...['box','advanced','shooting','coach',...(r.clean?['court']:[])].flatMap(k=>[[k,...columns[k]],...r.players.map(p=>[name(p.id),...values(p,r.us,k)]),[]]),
    ['Team comparison','Us','Opponent'],...comparison(r),[],
    ['Kills from confirmed possessions'],killLabels,...killRows(r.kills,game.opponent||'Opponent'),[],
@@ -1022,7 +1060,7 @@ export function mount(root,api,localGames){
    ['BPM* is an experimental game estimate using NBA weights and equal opponent strength.'],[],
    ['Review','Source','Period','Clock','Team','Play','Jersey / out','Assist / in','Video time','Evidence']];
   for(const [list,state] of [[ordered(draft.rows),'Confirmed'],[draft.pending,'Suggested']])
-   for(const e of list)all.push([state,e.origin,e.q?period(e.q):'',stamp(e.left),e.side,kinds[e.kind]||'Check',e.n,e.a,isBroadcastSample(e)?'':stamp(e.at),e.note]);
+   for(const e of list)all.push([screen.blocked.has(e)||state==='Suggested'&&!screen.accepted.includes(e)?'Excluded · '+state:state,e.origin,e.q?period(e.q):'',stamp(e.left),e.side,kinds[e.kind]||'Check',e.n,e.a,isBroadcastSample(e)?'':stamp(e.at),e.note]);
   download('Film-'+(game.date||'review')+'.csv',csv(all),'text/csv;charset=utf-8');
  };
  window.addEventListener('pagehide',leave);
