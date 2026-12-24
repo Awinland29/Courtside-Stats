@@ -423,9 +423,11 @@ async function api(req,res,url){
   const prior=room.filmReplacement?.game;
   if(prior){
    const correction=room.filmReplacement.boardCorrection;
-   if(correction){
+   const current=room.box.season?.find(g=>g.id===prior.id);
+   const incoming=b.box.season?.find(g=>g.id===prior.id);
+   if(correction&&current?.events?.some(e=>e.id===correction.id)&&incoming?.updatedAt<=current.updatedAt){
     const uncorrected=arr=>Array.isArray(arr)&&arr.length===correction.previous.length&&arr.every((e,i)=>e.id===correction.previous[i]);
-    if(uncorrected(b.box.season?.find(g=>g.id===prior.id)?.events)||b.box.activeGameId===prior.id&&uncorrected(b.box.events))
+    if(uncorrected(incoming.events)||b.box.activeGameId===prior.id&&uncorrected(b.box.events))
      return err(res,409,'Film correction saved. Refresh this tab before saving.');
    }
    const stale=arr=>Array.isArray(arr)&&arr.some(e=>oldIds.has(e.id))&&!arr.some(e=>e.source==='film-review');
@@ -498,38 +500,6 @@ const server=http.createServer((req,res)=>{
  if(url.pathname.startsWith('/api/'))api(req,res,url).catch(e=>{console.error('API error',e);if(!res.headersSent)err(res,500,e.message)});
  else if(req.method==='GET'||req.method==='HEAD')serve(req,res,url);else err(res,405,'Method not allowed');
 });
-// One-time correction of a controlled rebound following a reviewed miss.
-function addControlledBoard(state){
- const targets=Object.values(state).filter(r=>r.filmReplacement?.game&&filmDefaults(r.filmReplacement.game).length);
- if(targets.length!==1)return false;
- const r=targets[0],archive=r.filmReplacement,b=r.box,id=archive.game.id;
- if(archive.boardCorrection)return false;
- const g=b.season.find(x=>x.id===id);
- if(!g||g.status!=='Final'||g.events.length!==306)return false;
- const i=g.events.findIndex(e=>e.source==='film-review'&&e.type==='2PT Missed'&&e.notes?.startsWith('Original film 49:29'));
- if(i<0||g.events[i+1]?.type!=='Foul'||!g.events[i+1].notes?.startsWith('Original film 49:36'))return false;
- const active=b.activeGameId===id;
- if(active&&(!require('node:util').isDeepStrictEqual(b.events,g.events)||!require('node:util').isDeepStrictEqual(b.lineups,g.lineups)))return false;
- const row={...g.events[i],id:'film-'+id+'-board',ts:g.events[i].ts+1000,player:'Opponent',team:'Opponent',type:'Opponent Defensive Rebound',notes:'Original film 49:30 · Opponent secured the miss and advanced the ball.'};
- archive.boardCorrection={id:row.id,previous:g.events.map(e=>e.id)};
- g.events.splice(i+1,0,row);
- for(const l of g.lineups)if(l.eventIndex>i)l.eventIndex++;
- if(active){b.events=structuredClone(g.events);b.lineups=structuredClone(g.lineups);}
- r.revision++;r.updatedAt=g.updatedAt=Date.now();
- const result=buildReport(r).games.find(x=>x.id===id);
- return result?.totals.reb===29&&result.opponent.reb===31&&result.opponent.dreb===21&&result.score.our===57&&result.score.opp===71;
-}
-async function correctBoard(){
- if(!pool)return;
- const staged=structuredClone(rooms);
- if(!addControlledBoard(staged))return console.log('Board check skipped');
- const out=await pool.query("UPDATE courtside_state SET state=$1::jsonb WHERE id='all_rooms' AND state=$2::jsonb RETURNING state",[JSON.stringify(staged),JSON.stringify(rooms)]);
- if(!out.rowCount)return console.log('Board check concurrent save');
- rooms=out.rows[0].state;
- const r=Object.values(rooms).find(x=>x.filmReplacement?.boardCorrection);
- const g=buildReport(r).games.find(x=>x.id===r.filmReplacement.game.id);
- console.log('Board check saved',g.totals.reb,g.opponent.reb,g.opponent.dreb,g.score.our,g.score.opp);
-}
 async function boot(){
  if(cloud){
   const {Pool}=require('pg');
@@ -556,7 +526,6 @@ async function boot(){
  }
  if(migrated){await save();console.log('Updated varsity rosters for '+migrated+' shared session(s).');}
  if(process.env.NODE_ENV==='production'&&!process.env.ADMIN_SETUP_KEY)throw new Error('ADMIN_SETUP_KEY must be set in production.');
- try{await correctBoard();}catch{console.warn("Board check failed");}
  // Check restored film edits after loading persistent storage. Only log aggregate counts.
  const replaced=Object.values(rooms).filter(r=>r.filmReplacement?.game);
  if(replaced.length){
