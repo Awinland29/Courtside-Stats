@@ -96,9 +96,10 @@ const html=`
   <p id="fi-clip-status" role="status"></p>
   <div id="fi-clip-list"></div>
  </div>
+ <div id="fi-remote" class="card" hidden></div>
  <section class="card" id="fi-players">
   <div class="fi-row">
-   <h2>Player stats</h2>
+   <h2>Local player stats</h2>
    <select aria-label="Player stat category" id="fi-category">
     <option value="box">Box score</option><option value="shooting">Shooting</option>
     <option value="advanced">Advanced</option><option value="coach">Coach stats</option>
@@ -290,6 +291,48 @@ export function mount(root,api,localGames){
   resetControls();
   $('reload').hidden=!shared()||!game.saved;
  }
+ function showRemote(){
+  const panel=$('remote');
+  panel.hidden=!shared();if(panel.hidden)return;
+  const j=game.reviewJob,connected=game.reviewConnected;
+  const label={queued:'Queued for review',blocked:'Review needs attention',partial:'Partial review',ready:'Film report · estimates'};
+  panel.innerHTML='<div class="fi-row"><strong>'+esc(j?label[j.status]:'Independent film review')+'</strong><button class="secondary" id="fi-refreshReview">Refresh</button>'+
+    (!connected?'<button id="fi-pair">Connect reviewer</button>':'<button class="fi-link" id="fi-unpair">Disconnect reviewer</button>')+
+    (game.url&&(!j||j.status==='blocked')?'<button id="fi-retry">Request review</button>':'')+'</div>'+
+    '<p>'+(connected?'Review browser connected. New Hudl links are checked hourly.':'Connect the ChatGPT review browser once to process saved Hudl links.')+' Live and season stats stay separate.</p>';
+  $('refreshReview').onclick=()=>updateRemote();
+  if(!connected)$('pair').onclick=()=>{
+   const code=prompt('Enter the connection code from the ChatGPT film inbox. Only connect your own reviewer. It can read queued links and save film reports for 90 days.');
+   if(code?.trim()&&/^[a-f0-9]{16}$/i.test(code.replace(/[- ]/g,'')))updateRemote({action:'pairFilm',code});
+   else if(code!==null)warn('Enter all 16 characters of the connection code.');
+  };
+  else $('unpair').onclick=()=>{if(confirm('Revoke the review browser’s access to this team?'))updateRemote({action:'pairFilm',code:''})};
+  if($('retry'))$('retry').onclick=()=>updateRemote({action:'hudl',url:game.url,retry:true});
+  if(!j)return;
+  const r=compute(j.rows,positions());
+  panel.insertAdjacentHTML('beforeend','<p>'+esc(j.note||'Waiting for the first film check.')+'</p>');
+  if(!j.rows.length)return;
+  panel.insertAdjacentHTML('beforeend','<h3>Heritage Hall '+r.us.pts+' · '+esc(game.opponent)+' '+r.opp.pts+'</h3>'+
+   '<p>'+j.rows.length+' plays · '+esc(r.periods.map(x=>period(x.q)+' '+net(x.us,x.opp)).join(' · '))+' · '+r.unassigned+' unassigned plays</p>'+
+   table(['Player',...columns.box],[...r.players.map(p=>[name(p.id),...values(p,r.us,'box')]),['Heritage Hall',...values(r.us,r.us,'box')],[game.opponent,...values(r.opp,r.opp,'box')]])+
+   table(['Team','Charges','Floor touches','Kills'],[['Heritage Hall',r.us.charge,r.us.floor,r.us.kill],[game.opponent,r.opp.charge,r.opp.floor,r.opp.kill]])+
+   '<details><summary>Advanced stats and rotations</summary>'+table(['Player',...columns.advanced],r.players.map(p=>[name(p.id),...values(p,r.us,'advanced')]))+
+   (r.finished?table(impactLabels,impact(r,name))+table(stintLabels,lineups(r)):'<p>Complete lineups and game clocks are required for minutes and on/off.</p>')+'</details>'+
+   '<details><summary>Film play log</summary>'+table(['Video','Q','Clock','Side','Play','Player','Assist / In','Notes'],j.rows.map(e=>[stamp(e.at),e.q,stamp(e.left),e.side==='us'?'HH':game.opponent,kinds[e.kind],e.n,e.a,e.note]))+'</details>');
+ }
+ async function updateRemote(body){
+  const g=game;
+  try{
+   if(scope!==api.filmScope())return;
+   if(body)await api.save({...body,gameId:g.id});
+   const latest=(await api.filmGames()).games.find(x=>x.id===g.id);
+   if(g!==game||!latest)return;
+   Object.assign(g,latest);
+   for(const item of games)item.reviewConnected=g.reviewConnected;
+   showRemote();
+   if(body?.retry&&!g.reviewJob)warn('Use a full HTTPS Hudl link for automatic review.');
+  }catch(e){warn(e.message)}
+ }
  function link(){
   const u=validUrl(game.url||localUrl);
   $('open').hidden=!u;$('link').hidden=!!game.local;
@@ -404,7 +447,7 @@ export function mount(root,api,localGames){
  async function select(g,force=false){
   if(!g)return;
   const ticket=++serial;
-  loaded=false;cancel();disconnect();warn('');progress('');
+  $('remote').hidden=true;loaded=false;cancel();disconnect();warn('');progress('');
   $('game').value=g.id;
   game=g;players();
   key='hh-film-v1:'+JSON.stringify([scope,g.id]);
@@ -440,7 +483,7 @@ export function mount(root,api,localGames){
   $('color').value=draft.color;$('filter').value='';$('span').value='all';loaded=true;
   if(force&&data)persist(false);
   root.querySelectorAll('section').forEach(s=>s.hidden=false);
-  status();link();settings();render();
+  status();link();settings();render();showRemote();
  }
  async function open(id){
   const nextScope=api?.filmScope?.()||null;
@@ -475,6 +518,9 @@ export function mount(root,api,localGames){
   await select(games.find(g=>g.id===(id||game?.id))||games[0]);
   if(notice)warn(notice);
  }
+ setInterval(()=>{
+  if(loaded&&shared()&&root.getClientRects().length&&!document.hidden&&['queued','partial'].includes(game.reviewJob?.status))updateRemote();
+ },60000).unref?.();
  $('game').onchange=()=>select(games.find(g=>g.id===ui('game')));
  $('reload').onclick=()=>{
   if(!dirty||confirm('Replace the local copy with the last saved film review?'))select(game,true);
@@ -499,7 +545,7 @@ export function mount(root,api,localGames){
    if(shared()){
     if(scope!==api.filmScope())throw Error('Reopen the game to refresh your session.');
     await api.save({action:'hudl',gameId:current.id,url});
-    current.url=url;
+    current.url=url;if(current===game)await updateRemote();
    }else{localUrl=url;game.url=url;persist(false);}
    if(current===game){link();render();warn('');}
   }catch(e){warn(e.message);}

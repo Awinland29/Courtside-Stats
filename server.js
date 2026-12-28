@@ -304,7 +304,9 @@ function validShareKey(room,key){
 function auth(req,room,role,url){const key=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||url.searchParams.get('key')||'';if(!key)return false;const expected=role==='box'?room.boxKey:role==='coach'?room.coachKey:'';try{return key.length===expected.length && crypto.timingSafeEqual(Buffer.from(key),Buffer.from(expected));}catch{return false;}}
 function readJson(req){return new Promise((resolve,reject)=>{let size=0;let body='';req.on('data',part=>{size+=part.length;if(size>3_000_000){reject(new Error('Request too large'));req.destroy();return;}body+=part;});req.on('end',()=>{try{resolve(JSON.parse(body||'{}'));}catch{reject(new Error('Invalid JSON'));}});req.on('error',reject);});}
 const err=(res,status,msg)=>json(res,status,{error:msg});
+const reviewer=require('./reviewer.js');
 async function api(req,res,url){
+ if(url.pathname==='/api/film-inbox')return reviewer.service({rooms,save,readJson,json,err,filmDnp:filmDefaults})(req,res);
  if(url.pathname==='/api/rooms'&&req.method==='POST'){
   const b=await readJson(req);if(!b.box||typeof b.box!=='object')return err(res,400,'Missing game data');
   const setupKey=process.env.ADMIN_SETUP_KEY||'';
@@ -340,7 +342,7 @@ async function api(req,res,url){
    return json(res,200,{games:games.map(g=>({
     id:g.id,date:g.date,opponent:g.opponent,rosterName:g.rosterName,
     roster:(g.roster||[]).map(p=>p.slice(0,3)),defaultDnp:filmDefaults(g),
-    url:room.review?.[g.id]?.hudlUrl||'',saved:!!room.film?.[g.id]
+    reviewConnected:reviewer.paired(room),reviewJob:room.filmJobs?.[g.id]||null,url:room.review?.[g.id]?.hudlUrl||'',saved:!!room.film?.[g.id]
    }))});
   }
   const gid=decodeURIComponent(eventId||'');
@@ -376,18 +378,21 @@ async function api(req,res,url){
   if(role!=='box')return err(res,403,'Only the box-score operator can review game film');
   const b=await readJson(req);
   const gameId=String(b.gameId||'').slice(0,120);
-  const isKnown=gameId&&(room.box?.activeGameId===gameId||
+  const isKnown=gameId&&!Object.hasOwn(Object.prototype,gameId)&&gameId!=='prototype'&&(room.box?.activeGameId===gameId||
    (room.box?.season||[]).some(g=>g.id===gameId));
   if(!isKnown)return err(res,404,'Unknown game');
   room.review ||= {};
   const record=room.review[gameId] ||= {hudlUrl:'',entries:{}};
-  if(b.action==='hudl'){
+  if(b.action==='pairFilm'){
+   try{reviewer.pair(room,String(b.code||'').replace(/[^a-z0-9]/gi,'').toUpperCase());}catch(e){return err(res,400,e.message);}
+  }else if(b.action==='hudl'){
    const urlText=String(b.url||'').trim();
    if(urlText.length>1000)return err(res,400,'Film link is too long');
    if(urlText){
     let u;try{u=new URL(urlText)}catch{return err(res,400,'Use the full HTTPS link copied from Hudl')}
     if(u.protocol!=='https:'||!u.hostname)return err(res,400,'Film link must start with https://');
    }
+   reviewer.attach(room,gameId,urlText,b.retry===true);
    record.hudlUrl=urlText;
   }else if(b.action==='event'){
    const kind=String(b.kind||''),eventId=String(b.eventId??'');

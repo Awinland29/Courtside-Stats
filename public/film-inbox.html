@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Film inbox · Heritage Hall</title>
+<style>body{font:16px/1.5 system-ui;color:#122943;background:#f5f4ef;margin:auto;max-width:940px;padding:26px}header{border-bottom:4px solid #d4ac56}article{background:white;border-radius:10px;padding:20px;margin-top:14px}h1,h2{margin:8px 0}button,a{background:#132c48;color:white;padding:10px 14px;border:none;border-radius:7px;font-weight:bold;cursor:pointer}textarea{width:100%;min-height:135px;display:block;margin:15px 0}pre{overflow:auto;max-height:240px}code{font-size:22px}</style>
+<header><h1>Film inbox</h1></header><p id="status" role="status"></p><button id="reload">Refresh inbox</button><main></main>
+<script type="module">
+const main=document.querySelector('main'),status=document.querySelector('#status');
+async function send(body){
+ const r=await fetch('/api/film-inbox',{method:'POST',headers:{'Content-Type':'application/json','X-Film-Review':'1'},body:JSON.stringify(body)});
+ const data=await r.json();if(!r.ok)throw Error(data.error);return data;
+}
+function el(parent,tag,text){const x=document.createElement(tag);x.textContent=text;parent.append(x);return x}
+async function load(message=''){
+ main.replaceChildren();
+ try{
+ const d=await send({action:'list'});
+ status.textContent=message+(d.code?'Connect this browser':d.jobs.length+' pending reviews');
+ if(d.code){
+ const card=el(main,'article','');el(card,'p','Enter this code in Film → Connect reviewer on the box-score device. It expires in 30 minutes.');el(card,'code',d.code.match(/..../g).join('-'));return;
+ }
+ for(const j of d.jobs){
+ const card=el(main,'article','');el(card,'h2',j.date+' · '+j.opponent);
+ el(card,'p','Roster numbers '+j.jerseys.join(', ')+' · DNP '+(j.dnp.join(', ')||'none marked'));
+ const a=el(card,'a','Open Hudl film');a.href=j.url;a.target='_blank';a.rel='noreferrer noopener';
+ el(card,'p',j.status+' · '+j.rows.length+' plays saved. '+j.note);
+ if(j.rows.length){const det=el(card,'details','');el(det,'summary','Previous plays');el(det,'pre',JSON.stringify(j.rows));}
+ el(card,'p','Append new plays in chronological order. Use original film seconds, quarter, seconds remaining, side, kind, jersey, assist or incoming jersey, note.');
+ el(card,'pre','{"action":"partial","note":"Coverage and uncertain calls","plays":[[120,1,480,"us","lineup","1 2 3 4 5"]]}');
+ el(card,'p','Actions are partial, blocked or ready. For ready include numeric our and opp final scores. Sides are us or opp. Kinds are lineup, sub, two, twoMiss, three, threeMiss, ft, ftMiss, orb, drb, to, stl, blk, pf, charge, floor, stop, mark and end. Use empty strings for unknown players.');
+ const input=el(card,'textarea','');input.setAttribute('aria-label','Review JSON for '+j.opponent);
+ const save=el(card,'button','Save to Film');const feedback=el(card,'p','');
+ save.onclick=async()=>{save.disabled=true;try{const result=await send({...JSON.parse(input.value),id:j.id,revision:j.revision});await load('Saved '+result.saved+' plays · '+result.status+' · ')}catch(e){feedback.textContent=e.message;save.disabled=false}};
+ }
+ }catch(e){status.textContent=e.message}
+}
+document.querySelector('#reload').onclick=()=>load();load();
+</script></html>
