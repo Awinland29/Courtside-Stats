@@ -650,9 +650,9 @@ body{overflow-x:clip}
 <section id="season" class="view">
   <div class="season-hero"><div><span class="eyebrow">THE FULL SEASON</span><h2><span id="seasonTeamName">Heritage Hall</span> <em>Season center</em></h2><p>Record each game once. Every saved matchup feeds the season totals automatically.</p></div><div class="hero-actions"><button id="seasonNewGame">＋ Start new game</button><button id="seasonBackup" class="secondary">Download backup</button></div></div>
   <div class="season-summary" id="seasonSummary"></div><div class="card"><div class="section-header"><div><span class="section-kicker">TEAM EFFICIENCY</span><h2>Season rebound and assist rates</h2></div></div><div id="seasonRateMetrics" class="metrics"></div><p id="seasonRateNote" class="muted"></p><p class="muted">These are weighted from season totals (not averages of each game’s percentages). They include postgame player corrections.</p></div>
-  <div class="card season-roster-card"><div class="section-header"><div><span class="section-kicker">SEASON PERFORMANCE</span><h2>Player season stats</h2><p class="muted">Combined totals and per-game averages. Select a player to see which games make up their season.</p></div><div class="inline-filter"><label for="seasonFilter">Find player</label><input type="search" id="seasonFilter" placeholder="Search roster..."></div></div>
-  <div class="tablewrap season-tablewrap"><table><thead><tr><th>Player</th><th>GP</th><th>PTS</th><th>PPG</th><th>REB</th><th>RPG</th><th>AST</th><th>APG</th><th>STL</th><th>BLK</th><th>TO</th><th>FG</th><th>FG%</th><th>3PT</th><th>3P%</th><th>FT</th><th>FT%</th><th>eFG%</th><th>TS%</th><th>GmScr</th></tr></thead><tbody id="seasonPlayerRows"></tbody><tfoot id="seasonTeamTotalRow"></tfoot></table></div>
-  <p class="muted" style="margin:10px 0 0">Team season totals add together every player’s stats across saved games, including game corrections.</p><div id="seasonPlayerDetail" class="season-detail" hidden></div></div>
+  <div class="card season-roster-card"><div class="section-header"><div><span class="section-kicker">SEASON PERFORMANCE</span><h2>Player season stats</h2><p class="muted">Per-game averages and season shooting percentages. Select a player to see their individual game stats.</p></div><div class="inline-filter"><label for="seasonFilter">Find player</label><input type="search" id="seasonFilter" placeholder="Search roster..."></div></div>
+  <div class="tablewrap season-tablewrap"><table><thead><tr><th>Player</th><th>GP</th><th>PPG</th><th>RPG</th><th>APG</th><th>SPG</th><th>BPG</th><th>TOPG</th><th>FGM/A</th><th>FG%</th><th>3PM/A</th><th>3P%</th><th>FTM/A</th><th>FT%</th><th>eFG%</th><th>TS%</th><th>GmScr</th></tr></thead><tbody id="seasonPlayerRows"></tbody><tfoot id="seasonTeamTotalRow"></tfoot></table></div>
+  <p class="muted" style="margin:10px 0 0">Player averages use games played; team averages use games tracked. Makes/attempts and Game Score are per game. Shooting percentages use total season makes and attempts. Game corrections are included.</p><div id="seasonPlayerDetail" class="season-detail" hidden></div></div>
   <div class="card"><div class="section-header"><div><span class="section-kicker">GAME LIBRARY</span><h2>Saved games</h2><p class="muted">Mark a matchup Final when it's complete so the season win-loss record only counts finished games. Click Open to return to any game's box score, play log, or live entry. Changes automatically refresh your season stats.</p></div><span id="seasonGameCounter" class="count-pill">0 games</span></div>
     <div class="game-library" id="gameLibrary"></div>
     <details class="season-options"><summary>Export and game details</summary><div class="season-edit-controls"><div><label>Current game label</label><input id="gameLabel" placeholder="e.g. vs. rival · regular season"></div><div><label>Notes / result</label><input id="resultNote" placeholder="Optional note"></div></div><div class="actions"><button id="saveSeason">Save current game</button><button id="seasonCsv" class="secondary">Export all play logs CSV</button><button id="seasonBoxCsv" class="secondary">Export game box scores CSV</button><button id="seasonTotalsCsv" class="secondary">Export season totals CSV</button><button id="jsonBackup" class="secondary">Full JSON backup</button><button id="wipeSeason" class="danger">Delete all saved games</button></div>
@@ -1349,7 +1349,7 @@ function computeSeason(){
    const adv=advanced[name];if(adv){if(adv.scoringOn){target.pm+=(adv.pf-adv.pa);target.pmSeen++;}if(adv.scoringOff){target.offNet+=(adv.offPf-adv.offPa);target.offSeen++;}target.usageUsed+=adv.used;target.usageOpps+=adv.opps;}
   }
  }
- players.sort((a,b)=>b.pts-a.pts||b.gp-a.gp||a.name.localeCompare(b.name));
+ players.sort((a,b)=>(b.gp?b.pts/b.gp:-1)-(a.gp?a.pts/a.gp:-1)||b.gp-a.gp||a.name.localeCompare(b.name));
  const scored=games.reduce((a,g)=>{const s=g.score||calculateStats(g.events,g.roster||roster,g.boxOverrides).score;a.for+=s.our;a.against+=s.opp;const w=g.status==='Final'&&s.our>s.opp?1:0,l=g.status==='Final'&&s.our<s.opp?1:0;a.wins+=w;a.losses+=l;return a;},{for:0,against:0,wins:0,losses:0});
  return {games,players,...scored};
 }
@@ -1374,8 +1374,9 @@ function renderSeasonCenter(){
  const q=($('seasonFilter')?.value||'').toLowerCase().trim();
  $('seasonPlayerRows').innerHTML=d.players.filter(p=>p.name.toLowerCase().includes(q)).map(p=>{
   const fg=p.fga?100*p.fgm/p.fga:null,three=p.tpa?100*p.tpm/p.tpa:null,ft=p.fta?100*p.ftm/p.fta:null,efg=p.fga?100*(p.fgm+.5*p.tpm)/p.fga:null,ts=p.fga+.44*p.fta?100*p.pts/(2*(p.fga+.44*p.fta)):null;
-  return `<tr class="${selectedSeasonPlayer===p.name?'selected':''}"><td><button class="season-player-name" data-season-player="${esc(p.name)}">${esc(p.name)} ▸</button></td><td>${p.gp}</td><td><b>${p.pts}</b></td><td><b>${p.gp?displayNumber(p.pts/p.gp):'—'}</b></td><td>${p.reb}</td><td>${p.gp?displayNumber(p.reb/p.gp):'—'}</td><td>${p.ast}</td><td>${p.gp?displayNumber(p.ast/p.gp):'—'}</td><td>${p.stl}</td><td>${p.blk}</td><td>${p.to}</td><td>${p.fgm}/${p.fga}</td><td>${fg==null?'—':displayNumber(fg)+'%'}</td><td>${p.tpm}/${p.tpa}</td><td>${three==null?'—':displayNumber(three)+'%'}</td><td>${p.ftm}/${p.fta}</td><td>${ft==null?'—':displayNumber(ft)+'%'}</td><td>${efg==null?'—':displayNumber(efg)+'%'}</td><td>${ts==null?'—':displayNumber(ts)+'%'}</td><td>${displayNumber(p.gameScore)}</td><td>${p.pmSeen?advancedNum(p.pm,'sign'):'—'}</td><td>${p.pmSeen&&p.offSeen?advancedNum(p.pm-p.offNet,'sign'):'—'}</td><td>${p.usageOpps?displayNumber(100*p.usageUsed/p.usageOpps)+'%':'—'}</td></tr>`;
- }).join('')||'<tr><td colspan="23">No matching players.</td></tr>';
+  const avg=v=>p.gp?displayNumber(v/p.gp):'—',pair=(m,a)=>p.gp?avg(m)+'/'+avg(a):'—';
+  return `<tr class="${selectedSeasonPlayer===p.name?'selected':''}"><td><button class="season-player-name" data-season-player="${esc(p.name)}">${esc(p.name)} ▸</button></td><td>${p.gp}</td><td><b>${avg(p.pts)}</b></td><td>${avg(p.reb)}</td><td>${avg(p.ast)}</td><td>${avg(p.stl)}</td><td>${avg(p.blk)}</td><td>${avg(p.to)}</td><td>${pair(p.fgm,p.fga)}</td><td>${fg==null?'—':displayNumber(fg)+'%'}</td><td>${pair(p.tpm,p.tpa)}</td><td>${three==null?'—':displayNumber(three)+'%'}</td><td>${pair(p.ftm,p.fta)}</td><td>${ft==null?'—':displayNumber(ft)+'%'}</td><td>${efg==null?'—':displayNumber(efg)+'%'}</td><td>${ts==null?'—':displayNumber(ts)+'%'}</td><td>${avg(p.gameScore)}</td></tr>`;
+ }).join('')||'<tr><td colspan="17">No matching players.</td></tr>';
  const detail=$('seasonPlayerDetail');
  if(selectedSeasonPlayer){
   detail.hidden=false;const played=games.filter(g=>gamePlayerActive(g,selectedSeasonPlayer));
@@ -1458,9 +1459,9 @@ const originalSeasonCenter=renderSeasonCenter;
 renderSeasonCenter=function(){
  originalSeasonCenter();
  const d=computeSeason(),t=teamFromPlayers(d.players),n=d.games.length;
- for(const row of $("seasonPlayerRows").rows){for(let i=0;i<3;i++){if(row.cells.length>20)row.deleteCell(row.cells.length-1);}}
  const pct=(v,den)=>den?(100*v/den).toFixed(1)+"%":"—";
- const cells=["TEAM TOTALS",n,t.pts,n?(t.pts/n).toFixed(1):"—",t.reb,n?(t.reb/n).toFixed(1):"—",t.ast,n?(t.ast/n).toFixed(1):"—",t.stl,t.blk,t.to,t.fgm+"/"+t.fga,pct(t.fgm,t.fga),t.tpm+"/"+t.tpa,pct(t.tpm,t.tpa),t.ftm+"/"+t.fta,pct(t.ftm,t.fta),pct(t.fgm+.5*t.tpm,t.fga),pct(t.pts,2*(t.fga+.44*t.fta)),"—"];
+ const avg=v=>n?displayNumber(v/n):"—",pair=(m,a)=>n?avg(m)+"/"+avg(a):"—";
+ const cells=["TEAM AVERAGES",n,avg(t.pts),avg(t.reb),avg(t.ast),avg(t.stl),avg(t.blk),avg(t.to),pair(t.fgm,t.fga),pct(t.fgm,t.fga),pair(t.tpm,t.tpa),pct(t.tpm,t.tpa),pair(t.ftm,t.fta),pct(t.ftm,t.fta),pct(t.fgm+.5*t.tpm,t.fga),pct(t.pts,2*(t.fga+.44*t.fta)),"—"];
  $("seasonTeamTotalRow").innerHTML="<tr>"+cells.map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr>";
  const k=$("seasonSummary").querySelectorAll(".season-kpi strong");
  if(k[2])k[2].textContent=t.pts;
