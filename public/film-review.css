@@ -1,46 +1,9 @@
-#filmReview [hidden],#filmReviewNav[hidden],body.collab-coach #filmReviewNav,body.collab-coach #filmReview,body:not(.film-review-ready) .film-review-shortcut{display:none!important}
-#filmReview{min-width:0;grid-template-columns:minmax(0,1fr);align-content:start;color:#142b48}
-#filmReview .card{min-width:0;margin:0}
-#filmReview .fr-heading,#filmReview .fr-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-#filmReview .fr-heading{justify-content:space-between}
-#filmReview h1{font-size:clamp(23px,2.5vw,29px);letter-spacing:-.04em}
-#filmReview h2{margin:0;font-size:21px;letter-spacing:-.03em}
-#filmReview form{display:grid;align-items:end;grid-template-columns:minmax(190px,1fr) minmax(245px,2fr) auto;gap:14px}
-#filmReview label{display:grid;gap:7px;font-size:13px;font-weight:800;color:#203653;min-width:0}
-#filmReview input,#filmReview select{display:block;width:100%;min-width:0;min-height:45px;padding:10px 12px;font:inherit;font-size:14px;font-weight:500;color:#172e49}
-#filmReview input::placeholder{color:#687789}
-#filmReview button{min-height:40px;padding:10px 16px;cursor:pointer;white-space:nowrap;font-size:13px}
-#filmReview #fr-save,#filmReview #fr-confirm{background:#102744;border:1px solid #102744;color:#fff;min-height:45px}
-#filmReview #fr-connect{background:#efcf85;color:#162b46;border:1px solid #d6b360}
-#filmReview button:disabled{opacity:.48;cursor:default}
-#filmReview .fr-meta{margin-top:14px;font-size:13px;color:#4a6077;line-height:1.5}
-#fr-message{margin-right:auto}
-#filmReview a,#filmReview button.fr-link{border:none;background:none;box-shadow:none;min-height:0;color:#143c65;cursor:pointer;font-size:13px;font-weight:750;padding:3px 0;text-underline-offset:3px;text-decoration:underline}
-#filmReview #fr-pair{border-top:1px solid #e2e7ea;padding-top:16px;margin-top:16px;grid-template-columns:minmax(180px,360px) auto auto;justify-content:start}
-#fr-pair small{grid-column:1/-1;font-size:12px;color:#4f6277}
-#fr-error{color:#9c392d;margin-top:12px;font-weight:650}
-#filmReview #fr-settings{color:#58697b;font-size:13px}
-#filmReview summary{cursor:pointer;font-weight:700}
-#filmReview p{color:#4a6077;line-height:1.5;overflow-wrap:anywhere;margin:10px 0}
-#fr-report .tablewrap{max-height:65vh;overflow:auto;margin-top:14px}
-#fr-report th,#fr-report td{text-align:right;padding:10px 12px;white-space:nowrap}
-#fr-report tr>:first-child{text-align:left}
-#fr-report details{border-top:1px solid #e2e7ea;padding-top:14px;margin-top:14px}
-#fr-report details:last-child td:last-child{white-space:normal;min-width:180px;text-align:left}
-@media(max-width:1040px){
- #filmReview #fr-attach{grid-template-columns:minmax(0,1fr) auto}
- #fr-attach label:first-child{grid-column:1/-1}
-}
-@media(max-width:580px){
- #filmReview .fr-card{padding:16px}
- #filmReview #fr-attach{grid-template-columns:minmax(0,1fr)}
- #filmReview #fr-pair{grid-template-columns:1fr auto}
- #fr-pair label{grid-column:1/-1}
- #filmReview input,#filmReview select{font-size:16px}
- #fr-message{width:100%}
- #filmReview #fr-connect{padding-inline:10px}
-}
-@media print{
- #filmReview .fr-card,#filmReview #fr-settings,#filmReview button{display:none!important}
- #fr-report .tablewrap{overflow:visible;max-height:none}
-}
+#filmReviewNav[hidden], body.collab-coach #filmReviewNav, body.collab-coach #filmReview,
+body.collab-coach .film-review-shortcut, #filmReview [hidden]{display:none!important}
+#filmReview{min-width:0;grid-template-columns:minmax(0,1fr);align-content:start}
+#filmReview .film-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#filmReview h1{margin:0 auto 0 0;font-size:25px;letter-spacing:-.04em}
+#filmReview label{display:flex;align-items:center;gap:10px;max-width:100%;font-weight:700}
+#filmReview select{min-width:0;max-width:100%;width:320px;font-size:14px}
+#filmReview .film-holder{min-width:0}
+#filmReview .film-notice{color:#764c08;margin:0}

@@ -943,9 +943,6 @@ window.CourtsideCollabReview={
  filmScope:()=>shared?.role==='box'?shared.room:null,
  filmGames:()=>request('/film'),
  readFilm:id=>request('/film/'+encodeURIComponent(id)),
- storeFilm:(id,revision,draft)=>request('/film/'+encodeURIComponent(id),{method:'PUT',body:{revision,draft}}),
- load:()=>request('/review'),
- save:body=>request('/review',{method:'PATCH',body}),
  deleteSupport:(id,gameId)=>deletePartnerStat(id,gameId),
  deleteCoach:(id,gameId)=>deletePartnerCoachTag(id,gameId)
 };
