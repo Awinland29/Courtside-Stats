@@ -924,7 +924,7 @@ function loggedTimeline(plays,tags){
 }
 function activeTimeline(){
  const sync=window.CourtsideCollabReview;
- return loggedTimeline(events,sync?.role()==='box'?sync.getCoachRows(activeGameId):[]);
+ return loggedTimeline(events,sync?.role()?sync.getCoachRows(activeGameId):[]);
 }
 function exportEvents(){
  const log=activeTimeline(),data=eventRows(log.map(row=>row.e));
@@ -1093,10 +1093,11 @@ function tapRecord(type,player,team="Our Team",assister=""){
 }
 function tapOpenLog(){const b=document.querySelector('nav button[data-view="playlog"]');b?.click();}
 function tapRefresh(){
- const last=events.slice(-8).reverse();
- $("tapEventCount").textContent=events.length+" logged";
- $("tapRecent").innerHTML=last.length?last.map((e,i)=>{
- const idx=events.length-i;
+ const timeline=activeTimeline();
+ const last=timeline.slice(-8).reverse();
+ $("tapEventCount").textContent=timeline.length+" logged";
+ $("tapRecent").innerHTML=last.length?last.map(({e,num:idx})=>{
+ 
  return `<div class="tap-row"><span class="tap-index">${idx}</span><div><strong>${esc(e.team==="Opponent"?"Opponent":e.player)} · ${esc(statDisplayName(e.type).replace("Opponent ",""))}</strong><small>${e.assistPlayer?"AST: "+esc(e.assistPlayer):"Game totals"}</small></div><span class="tap-points ${e.team==="Opponent"?"opp":""}">${e.points?"+"+e.points:""}</span></div>`;
  }).join(""):'<div class="empty-activity" style="margin-top:8px">Nothing logged yet. Tap a play to begin.</div>';
  const shot=events.find(e=>e.id===tapAssistFor);
