@@ -247,8 +247,9 @@ function renderCoachWatch(){
   const score=g.score||calculateStats(g.events||[],g.roster||roster,g.boxOverrides||{}).score;
   return '<div class="coach-watch-game"><div><b>'+esc(g.opponent||g.label||'Opponent')+'</b><small>'+esc(g.date||'')+' · '+esc(g.status||'In progress')+'</small></div><strong>'+esc(score.our+' – '+score.opp)+'</strong><button data-watch-game="'+esc(g.id)+'" type="button">View box</button></div>';
  }).join(''):'<p>No games recorded yet.</p>';
- $c('coachWatchLogTitle').textContent=(g.opponent||'Current game')+' · '+(g.events||[]).length+' logged events';
- $c('coachWatchLogRows').innerHTML=(g.events||[]).map((e,i)=>({e,i})).reverse().map(({e,i})=>watchRow([i+1,e.period||'—',e.clock||'—',e.team||'—',e.player||'—',statDisplayName(e.type)||'—',e.points||'—',e.assistPlayer||e.related||'—'])).join('')||'<tr><td colspan="8">No plays recorded yet.</td></tr>';
+ const fullLog=loggedTimeline(g.events||[],coachTagRows(g.id||activeGameId));
+ $c('coachWatchLogTitle').textContent=(g.opponent||'Current game')+' · '+fullLog.length+' logged events';
+ $c('coachWatchLogRows').innerHTML=fullLog.reverse().map(({e,num})=>watchRow([num,e.period||'—',e.clock||'—',e.team||'—',e.player||'—',statDisplayName(e.type)||'—',e.points||'—',e.assistPlayer||e.related||'—'])).join('')||'<tr><td colspan="8">No plays recorded yet.</td></tr>';
 }
 // Shared support events appear in the full box score, not as duplicate coach tags.
 const supportPanel=document.createElement('div');
