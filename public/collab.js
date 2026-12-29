@@ -50,7 +50,7 @@ const coachNav=document.createElement('button');coachNav.setAttribute('data-view
 // Existing nav handlers were installed earlier. Register only the new nav button.
 coachNav.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===coachNav));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='collabCoachView'));refreshCoach();});
 const coachView=document.createElement('section');coachView.id='collabCoachView';coachView.className='view';
-coachView.innerHTML=`<div class="coach-hero"><div><div style="font-size:10px;letter-spacing:.18em;color:#edcd83;font-weight:900">HERITAGE HALL · LIVE COACH TRACKING</div><h2 id="collabMatch">Waiting for game…</h2><p id="collabPeriod">Waiting for scoreboard sync</p></div><div class="coach-score" id="collabScore">0 – 0</div></div><div class="coach-layout"><div class="coach-main"><h2 class="coach-title">What happened?</h2><div class="coach-sub">Tap a coaching stat once to record it for the team. Player selection is only needed for individual box-score stats.</div><div class="coach-action-grid" id="collabActions"></div><div class="coach-pick" id="collabPicker" hidden><h3 id="collabPickLabel">Choose a player</h3><input id="collabSearch" type="search" placeholder="Search player or jersey"><div class="coach-player-grid" id="collabPlayers"></div></div><div class="coach-actionbar"><span class="coach-sync" id="collabStatus">Connected</span><button id="collabDownload">Download coach CSV</button></div></div><div class="coach-side"><h2 class="coach-title">Coach report</h2><div class="coach-sub">Live totals for your tracked plays</div><div class="coach-totals" id="collabTotals"></div><div class="coach-my-log-head"><div><h3>My Play Log</h3><small id="collabMyPlayCount">0 plays recorded</small></div><button type="button" id="collabUndo" aria-label="Undo my latest play">↶ Undo latest</button></div><input type="search" id="collabMyPlaySearch" class="coach-my-log-search" placeholder="Search my plays or players…" aria-label="Search my plays"><div id="collabEventList" class="coach-list coach-all-my-plays"></div></div></div>`;
+coachView.innerHTML=`<div class="coach-hero"><div><div style="font-size:10px;letter-spacing:.18em;color:#edcd83;font-weight:900">HERITAGE HALL · LIVE COACH TRACKING</div><h2 id="collabMatch">Waiting for game…</h2><p id="collabPeriod">Waiting for scoreboard sync</p></div><div class="coach-score" id="collabScore">0 – 0</div></div><div class="coach-layout"><div class="coach-main"><h2 class="coach-title">What happened?</h2><div class="coach-sub">Tap a coaching stat once to record it for the team. Player selection is only needed for individual box-score stats.</div><div class="coach-action-grid" id="collabActions"></div><div class="coach-pick" id="collabPicker" hidden><h3 id="collabPickLabel">Choose a player</h3><input id="collabSearch" type="search" placeholder="Search player or jersey"><div class="coach-player-grid" id="collabPlayers"></div></div><div class="coach-actionbar"><span class="coach-sync" id="collabStatus">Connected</span><button id="collabDownload">Download coach CSV</button></div></div><div class="coach-side"><h2 class="coach-title">Coach report</h2><div class="coach-sub">Live totals for your tracked plays</div><div class="coach-totals" id="collabTotals"></div><div class="coach-my-log-head"><div><h3>Shared Play Log</h3><small id="collabMyPlayCount">0 plays recorded</small></div><button type="button" id="collabUndo" aria-label="Undo my latest play">↶ Undo latest</button></div><input type="search" id="collabMyPlaySearch" class="coach-my-log-search" placeholder="Search all plays or players…" aria-label="Search all plays"><div id="collabEventList" class="coach-list coach-all-my-plays"></div></div></div>`;
 document.querySelector('main').append(coachView);
 
 // The Coach Live sidebar displays every entry from this operator.
@@ -801,7 +801,9 @@ function coachOwnPlayRows(gameId){
 }
 function renderCoachSideLog(){
  if(shared?.role!=='coach')return;
- const all=coachOwnPlayRows(activeGameId);
+ const own=coachOwnPlayRows(activeGameId);
+ const ids=new Set(own.map(e=>String(e.id)));
+ const all=[...own,...events.filter(e=>!ids.has(String(e.id))).map(e=>({...e,id:String(e.id),kind:"partner"}))].sort((a,b)=>(Number(b.ts)||Number(b.id)||0)-(Number(a.ts)||Number(a.id)||0));
  const search=$c('collabMyPlaySearch').value.trim().toLowerCase();
  const visible=all.filter(e=>!search||[
   e.type,statDisplayName(e.type),e.player,e.related,e.assistPlayer,e.notes,
@@ -811,13 +813,14 @@ function renderCoachSideLog(){
  $c('collabMyPlayCount').textContent=all.length+' total · '+(all.length-coachTagCount)+' box stats · '+coachTagCount+' coach tags';
  $c('collabEventList').innerHTML=visible.length?visible.map(e=>{
   const related=e.assistPlayer||e.related;
-  const box=e.kind==='box';
+  const partner=e.kind==='partner';
+  const box=e.kind!=='tag';
   const pending=(box?supportQueue:queue).some(op=>op.type==='add'&&String(op.event.id)===e.id);
   return '<div class="coach-event coach-my-play">'+
    '<div class="coach-my-play-content">'+
-    '<div class="coach-my-play-title"><span class="coach-my-play-badge '+(box?'box':'tag')+'">'+(box?'Box stat':'Coach tag')+'</span><b>'+esc(statDisplayName(e.type))+'</b></div>'+
+    '<div class="coach-my-play-title"><span class="coach-my-play-badge '+(box?'box':'tag')+'">'+(partner?'Partner':box?'Box stat':'Coach tag')+'</span><b>'+esc(statDisplayName(e.type))+'</b></div>'+
     '<small>'+esc(box?(e.player||'Team'):'Team')+(related?' · AST/related: '+esc(related):'')+(Number(e.points)>0?' · +'+esc(e.points)+' pts':'')+(pending?' · Syncing…':'')+'</small>'+
-   '</div><button type="button" data-my-play-id="'+esc(e.id)+'" data-my-play-kind="'+e.kind+'" title="Delete this play">Delete</button></div>';
+   '</div>'+(partner?'<small>Ask partner to correct</small>':'<button type="button" data-my-play-id="'+esc(e.id)+'" data-my-play-kind="'+e.kind+'" title="Delete this play">Delete</button>')+'</div>';
  }).join(''):'<p class="collab-muted">'+(all.length?'No matching plays.':'No plays recorded yet. Your rebounds, defensive stats and coach tags will appear here.')+'</p>';
 }
 function seasonCoachEvents(){
@@ -839,7 +842,7 @@ function renderCoachSeason(){
  for(const root of [$c('collabSeasonCoachBox'),$c('collabSeasonCoachOperator')])if(root)root.innerHTML=`<div class="collab-season-heading"><b>Season coach stats</b><span>${all.length} tags recorded</span></div><div class="tablewrap"><table><thead><tr><th>Team</th>${labels.map(t=>`<th>${esc(statDisplayName(t))}</th>`).join('')}</tr></thead><tbody>${table}</tbody></table></div><button type="button" class="secondary collabExportSeason" style="margin-top:12px">Export coach season CSV</button>`;
 }
 
-function refreshCoach(){renderCoachBoxReport();renderPartnerTagsForOwner();
+function refreshCoach(){if(shared)tapRefresh();renderCoachBoxReport();renderPartnerTagsForOwner();
  renderTeamSeasonDashboard();
  const g={id:activeGameId,events,roster,boxOverrides,score:calcScore(),ourName:$c('ourName').value,opponent:$c('oppName').value,date:$c('date').value};
  ownerCoachSummary.innerHTML=coachSummaryHtml(g);ownerExtra.innerHTML=liveExtraHtml(g,teamFromPlayers(Object.values(calculateStats(events,roster,boxOverrides).b)));renderAdvancedAnalytics(advOwnerGame,[{...g,status:activeGameStatus,finalScoreOverride}]);if(!shared)return;lockCoachDashboardEditing();renderCoachSeason();renderCoachWatch();renderSupport();refreshWorkload();
